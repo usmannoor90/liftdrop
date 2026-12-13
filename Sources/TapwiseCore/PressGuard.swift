@@ -76,7 +76,9 @@ final class FinderKeys {
     }
 
     func shouldRemap() -> Bool {
-        guard let app = finder() else { return false }
+        // Free local check first, so Finder gets no AX messages while another app is in front.
+        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder",
+              let app = finder() else { return false }
         return FinderKeys.decide(
             frontmost: {
                 let (err, front) = attr(app, "AXFrontmost")

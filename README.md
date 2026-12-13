@@ -9,7 +9,7 @@
 - **Tapping something and then moving the cursor never drags it** (safe for chess, tabs and icons).
 - **Two-finger tap right-clicks.** It doesn't misfire at the end of a scroll.
 
-Native Swift app: about 0.8 MB, no Dock icon, no Python, Apple silicon and Intel, macOS 13 or later.
+Native Swift app: under 2 MB, about 13 MB of memory and no Dock icon, no Python, Apple silicon and Intel, macOS 13 or later.
 
 ## Install
 
@@ -27,7 +27,7 @@ Native Swift app: about 0.8 MB, no Dock icon, no Python, Apple silicon and Intel
    | Use trackpad for dragging | System Settings → Accessibility → Pointer Control → Trackpad Options | **Off** |
 
    You can still press the trackpad down to physically click.
-5. Click the **hand** icon in the menu bar and tick **Start at Login**.
+5. The Tapwise window opens on first launch with this checklist; each step ticks itself off. Switch on **Start at Login** there (or in the menu-bar menu).
 
 Now tap something. It clicks instantly.
 
@@ -46,23 +46,19 @@ Tapwise refuses to run while the old agent is still running (the menu says "anot
 
 Download the new zip and replace the app in Applications. Because the app is not signed with a paid certificate, macOS forgets the Accessibility permission for each new build: in **Privacy & Security → Accessibility**, select Tapwise, remove it with **−**, then open Tapwise again and allow it.
 
-## The menu
+## The Tapwise window
 
-| Item | What it does |
+Open it from the menu bar (**Open Tapwise…**) or by opening the app again from Applications.
+
+| Page | What's there |
 |---|---|
-| Status line | **on**, **paused**, **needs Accessibility permission**, **no trackpad found**, or **another copy or the old Python agent is running** |
-| Open Accessibility Settings… | Shown only while permission is missing |
-| Tap to click | One-finger tap = left click |
-| Double and triple tap | Quick taps in the same spot become a double-click / triple-click. Off: every tap is a single click |
-| Tap, tap and drag | Tap, then put your finger back down right away and slide to drag |
-| Two-finger tap = right click | |
-| Finder: Return opens, Delete goes back | Windows Explorer keys in Finder (see below) |
-| Raise double-click speed to 0.5 s | See [Double-click speed](#safeguards) |
-| Pause / Resume | Stops everything until you resume (macOS behaves as if Tapwise wasn't there) |
-| Start at Login | Uses macOS Login Items, like any other app |
-| Quit Tapwise | |
+| **General** | Live status (on, paused, needs permission…), a setup checklist that ticks itself off as you fix each step, Start at Login, Pause/Resume |
+| **Gestures** | An animated demo of every gesture next to a plain explanation and an on/off switch: tap to click, double/triple tap, tap-tap-drag (and the "tap, pause, move = no drag" rule), two-finger right-click |
+| **Finder & System** | Finder keys (Return opens, Delete goes back) and the double-click speed fix |
+| **Try It** | A small chess board: tap, double-tap, right-click, tap-tap-drag the knight. Tapwise lists what it understood and whether it came from a tap or a physical press |
+| **About** | Version, links, and **Diagnostics** (permission, press guard, click path check, trackpads found, double-click speed) with a Copy button for bug reports |
 
-Every switch is remembered.
+The menu-bar icon shows a warning triangle when something needs your attention. Its menu has the status and last gesture, one-click fixes for anything missing, quick switches for every feature, Pause, Start at Login and Quit. Every switch is remembered.
 
 ## Gestures
 
@@ -114,7 +110,7 @@ In Finder, **Return opens** the selected folder or file (⌘↓) and **Delete / 
 **Logs.** Tapwise logs to the system log:
 
 ```sh
-log stream --predicate 'subsystem == "io.github.usmannoor90.Tapwise"' --level debug
+/usr/bin/log stream --predicate 'subsystem == "io.github.usmannoor90.Tapwise"' --level debug
 ```
 
 ## Build from source

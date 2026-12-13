@@ -1,6 +1,6 @@
 import AppKit
 import ApplicationServices
-import ServiceManagement
+import SwiftUI
 import TapwiseCore
 
 // Child-process trust check used by the engine (see trustedInFreshProcess).
@@ -8,100 +8,175 @@ if CommandLine.arguments.contains("--ax-trusted") { exit(AXIsProcessTrusted() ? 
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let defaults = UserDefaults.standard
     private let engine = Engine.shared
-
-    // (UserDefaults key, menu title, Features key path)
-    private let toggles: [(String, String, WritableKeyPath<Features, Bool>)] = [
-        ("tapToClick", "Tap to click", \.tapToClick),
-        ("multiTap", "Double and triple tap", \.multiTap),
-        ("tapDrag", "Tap, tap and drag", \.tapDrag),
-        ("rightClick", "Two-finger tap = right click", \.rightClick),
-        ("finderKeys", "Finder: Return opens, Delete goes back", \.finderKeys),
-        ("raiseDoubleClick", "Raise double-click speed to 0.5 s", \.raiseDoubleClick),
-    ]
+    private var window: NSWindow?
 
     func applicationDidFinishLaunching(_ note: Notification) {
-        defaults.register(defaults: Dictionary(uniqueKeysWithValues: toggles.map { ($0.0, true) }))
-        for (key, _, path) in toggles { features[keyPath: path] = defaults.bool(forKey: key) }
-        statusItem.button?.image = NSImage(systemSymbolName: "hand.tap", accessibilityDescription: "Tapwise")
+        Prefs.load()
         let menu = NSMenu()
         menu.delegate = self
+        menu.autoenablesItems = false
         statusItem.menu = menu
+        updateIcon()
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.updateIcon() }
         engine.start()
+        // First launch, or something still needs doing: show the setup page.
+        if !UserDefaults.standard.bool(forKey: "welcomed") || !SetupCheck.allGood {
+            UserDefaults.standard.set(true, forKey: "welcomed")
+            open(.general)
+        }
+    }
+
+    // Opening the app again from Finder or Launchpad shows the window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        open(.general)
+        return false
     }
 
     func applicationWillTerminate(_ note: Notification) { engine.shutdown() }
 
+    private func updateIcon() {
+        let symbol = engine.paused ? "hand.raised.slash" : StatusInfo.needsAttention ? "exclamationmark.triangle" : "hand.tap"
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Tapwise")
+        image?.isTemplate = true
+        statusItem.button?.image = image
+        statusItem.button?.toolTip = "Tapwise: \(StatusInfo.current.title)"
+    }
+
+    // MARK: Window
+
+    private func open(_ page: Page) {
+        if window == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: RootView(page: page)))
+            w.title = "Tapwise"
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            w.setContentSize(NSSize(width: 820, height: 640))
+            w.isReleasedWhenClosed = false
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) {
+                [weak self] _ in
+                self?.window = nil  // frees the SwiftUI views and their animations
+                NSApp.setActivationPolicy(.accessory)  // back to menu-bar only
+            }
+            w.center()
+            window = w
+        } else {
+            window?.contentViewController = NSHostingController(rootView: RootView(page: page))
+        }
+        NSApp.setActivationPolicy(.regular)  // Dock icon and Cmd-Tab while the window is open
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    // MARK: Menu
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
-        menu.addItem(withTitle: "Tapwise \(version): \(statusText)", action: nil, keyEquivalent: "")
-        if !AXIsProcessTrusted() {
-            menu.addItem(item("Open Accessibility Settings…", #selector(openAccessibility)))
+        actions.removeAll()
+        let header = NSMenuItem()
+        header.view = headerView(StatusInfo.current)
+        menu.addItem(header)
+
+        var fixes: [NSMenuItem] = []
+        if !SetupCheck.accessibilityGranted {
+            fixes.append(item("Allow Accessibility Access\u{2026}", "Required to send clicks", "lock.shield") {
+                SetupCheck.open(SetupCheck.accessibilityPane)
+            })
         }
+        if SetupCheck.macTapToClickOn {
+            fixes.append(item("Turn Off macOS Tap to Click\u{2026}", "Otherwise every tap clicks twice", "exclamationmark.triangle") {
+                SetupCheck.open(SetupCheck.trackpadPane)
+            })
+        }
+        if SetupCheck.macDraggingOn {
+            fixes.append(item("Turn Off \u{201C}Use Trackpad for Dragging\u{201D}\u{2026}", "It delays every tap", "exclamationmark.triangle") {
+                SetupCheck.open(SetupCheck.pointerControlPane)
+            })
+        }
+        if !fixes.isEmpty {
+            menu.addItem(.separator())
+            menu.addItem(sectionHeader("Needs Your Attention"))
+            fixes.forEach(menu.addItem)
+        }
+
         menu.addItem(.separator())
-        for (i, t) in toggles.enumerated() {
-            let it = item(t.1, #selector(toggleFeature(_:)))
-            it.tag = i
-            it.state = defaults.bool(forKey: t.0) ? .on : .off
+        let openItem = item("Open Tapwise\u{2026}", nil, "macwindow") { [weak self] in self?.open(.general) }
+        openItem.keyEquivalent = ","
+        menu.addItem(openItem)
+        menu.addItem(item("Try Your Gestures\u{2026}", nil, "sparkles") { [weak self] in self?.open(.tryIt) })
+
+        menu.addItem(.separator())
+        menu.addItem(sectionHeader("Quick Switches"))
+        for t in Prefs.all {
+            let it = item(t.title, nil, t.symbol) { Prefs.set(t, !UserDefaults.standard.bool(forKey: t.key)) }
+            it.state = UserDefaults.standard.bool(forKey: t.key) ? .on : .off
+            it.isEnabled = !engine.paused
             menu.addItem(it)
         }
+
         menu.addItem(.separator())
-        menu.addItem(item(engine.paused ? "Resume" : "Pause", #selector(togglePause)))
-        let login = item("Start at Login", #selector(toggleLogin))
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        menu.addItem(item(engine.paused ? "Resume Tapwise" : "Pause Tapwise", nil,
+                          engine.paused ? "play.circle" : "pause.circle") { [weak self] in
+            self?.engine.paused.toggle()
+            self?.updateIcon()
+        })
+        let login = item("Start at Login", nil, "power") { Prefs.setStartAtLogin(!Prefs.startAtLogin) }
+        login.state = Prefs.startAtLogin ? .on : .off
         menu.addItem(login)
+        menu.addItem(item("About Tapwise", nil, "info.circle") { [weak self] in self?.open(.about) })
         menu.addItem(.separator())
-        menu.addItem(item("Quit Tapwise", #selector(quit), key: "q"))
+        let quit = item("Quit Tapwise", nil, nil) { NSApp.terminate(nil) }
+        quit.keyEquivalent = "q"
+        menu.addItem(quit)
     }
 
-    private var statusText: String {
-        switch engine.status {
-        case .starting: return "starting…"
-        case .running: return "on"
-        case .paused: return "paused"
-        case .needsAccessibility: return "needs Accessibility permission"
-        case .otherCopyRunning: return "off: another copy or the old Python agent is running"
-        case .noTrackpad: return "no trackpad found"
-        }
+    /// Status block at the top: colored dot, headline, one line of detail.
+    private func headerView(_ s: StatusInfo) -> NSView {
+        let dot = NSView()
+        dot.wantsLayer = true
+        dot.layer?.backgroundColor = s.color.cgColor
+        dot.layer?.cornerRadius = 5
+        dot.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([dot.widthAnchor.constraint(equalToConstant: 10),
+                                     dot.heightAnchor.constraint(equalToConstant: 10)])
+        let title = NSTextField(labelWithString: s.title)
+        title.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+        let detail = NSTextField(labelWithString: s.detail)
+        detail.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        detail.textColor = .secondaryLabelColor
+        let text = NSStackView(views: [title, detail])
+        text.orientation = .vertical
+        text.alignment = .leading
+        text.spacing = 2
+        let row = NSStackView(views: [dot, text])
+        row.alignment = .centerY
+        row.spacing = 8
+        row.edgeInsets = NSEdgeInsets(top: 6, left: 14, bottom: 6, right: 14)
+        row.frame.size = NSSize(width: max(row.fittingSize.width, 300), height: row.fittingSize.height)
+        return row
     }
 
-    private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
-        let it = NSMenuItem(title: title, action: action, keyEquivalent: key)
-        it.target = self
+    private func sectionHeader(_ title: String) -> NSMenuItem {
+        if #available(macOS 14, *) { return .sectionHeader(title: title) }
+        let it = NSMenuItem(title: title.uppercased(), action: nil, keyEquivalent: "")
+        it.isEnabled = false
         return it
     }
 
-    @objc private func toggleFeature(_ sender: NSMenuItem) {
-        let (key, _, path) = toggles[sender.tag]
-        let on = !defaults.bool(forKey: key)
-        defaults.set(on, forKey: key)
-        features[keyPath: path] = on
-        if path == \Features.finderKeys { engine.restartPressGuard() }
-        if path == \Features.raiseDoubleClick && on { engine.raiseDoubleClickNow() }
-    }
+    private var actions: [() -> Void] = []
 
-    @objc private func togglePause() { engine.paused.toggle() }
-
-    @objc private func toggleLogin() {
-        let service = SMAppService.mainApp
-        do {
-            if service.status == .enabled { try service.unregister() } else { try service.register() }
-        } catch {
-            let alert = NSAlert()
-            alert.messageText = "Couldn't change Start at Login"
-            alert.informativeText = "\(error.localizedDescription)\n\nMove Tapwise to the Applications folder and try again, or add it under System Settings › General › Login Items."
-            alert.runModal()
+    private func item(_ title: String, _ detail: String?, _ symbol: String?, _ action: @escaping () -> Void) -> NSMenuItem {
+        let it = NSMenuItem(title: title, action: #selector(run(_:)), keyEquivalent: "")
+        it.target = self
+        it.tag = actions.count
+        actions.append(action)
+        if let symbol { it.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
+        if let detail {
+            if #available(macOS 14.4, *) { it.subtitle = detail } else { it.toolTip = detail }
         }
-        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        return it
     }
 
-    @objc private func openAccessibility() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-    }
-
-    @objc private func quit() { NSApp.terminate(nil) }
+    @objc private func run(_ sender: NSMenuItem) { actions[sender.tag]() }
 }
 
 let app = NSApplication.shared

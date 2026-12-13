@@ -71,11 +71,14 @@ private let touchCallback: MTContactCallback = { device, fingers, n, timestamp, 
 }
 
 private var deviceList: CFArray?  // keeps the device refs alive
+var builtInTrackpads = 0, externalTrackpads = 0
 private var activeDevices: [UnsafeMutableRawPointer] = []
 
-func listDevices() -> [UnsafeMutableRawPointer] {
-    deviceList = MTDeviceCreateList()?.takeRetainedValue()
-    guard let list = deviceList else { return [] }
+/// A fresh device list; the array owns the device refs, so keep it alive while using them.
+func createDeviceList() -> CFArray? { MTDeviceCreateList()?.takeRetainedValue() }
+
+func devices(in list: CFArray?) -> [UnsafeMutableRawPointer] {
+    guard let list else { return [] }
     return (0..<CFArrayGetCount(list)).compactMap { UnsafeMutableRawPointer(mutating: CFArrayGetValueAtIndex(list, $0)) }
 }
 
@@ -91,6 +94,8 @@ func stopDevices() {
         _ = MTDeviceStop(dev)
     }
     activeDevices.removeAll()
+    builtInTrackpads = 0
+    externalTrackpads = 0
     stateLock.lock()
     gestures.values.forEach { $0.reset() }
     gestures.removeAll()
@@ -103,7 +108,8 @@ func stopDevices() {
 func startDevices(keepWaiting: () -> Bool = { true }) -> Bool {
     stopDevices()
     for _ in 0..<DEVICE_WAIT_SECONDS {
-        let devices = listDevices()
+        deviceList = createDeviceList()
+        let devices = devices(in: deviceList)
         if !devices.isEmpty {
             for dev in devices {
                 let d = describe(dev)
@@ -117,6 +123,7 @@ func startDevices(keepWaiting: () -> Bool = { true }) -> Bool {
                 MTRegisterContactFrameCallback(dev, touchCallback)
                 _ = MTDeviceStart(dev, 0)
                 activeDevices.append(dev)
+                if d.builtIn { builtInTrackpads += 1 } else { externalTrackpads += 1 }
                 log.info("attached to \(d.builtIn ? "built-in" : "external", privacy: .public) trackpad (family \(d.family))")
             }
             return !activeDevices.isEmpty
@@ -221,6 +228,49 @@ public final class Engine {
         }
         watchdog.qualityOfService = .userInteractive
         watchdog.start()
+    }
+
+    /// "built-in trackpad", "built-in + 1 external trackpad", or nil when none.
+    public var trackpads: String? {
+        switch (builtInTrackpads, externalTrackpads) {
+        case (0, 0): return nil
+        case (_, 0): return "Built-in trackpad"
+        case (0, let e): return e == 1 ? "Magic Trackpad" : "\(e) external trackpads"
+        case (_, let e): return "Built-in + \(e) external trackpad\(e == 1 ? "" : "s")"
+        }
+    }
+
+    /// True for clicks Tapwise posted (lets the Try It board say "tap" vs "press").
+    public static func isTapwiseEvent(_ e: CGEvent) -> Bool {
+        e.getIntegerValueField(.eventSourceUserData) == SYNTHETIC_TAG
+    }
+
+    /// What `instant_release.py --check` printed: one "label: value" per line.
+    public func diagnostics() -> [(String, String)] {
+        var rows: [(String, String)] = [
+            ("Version", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"),
+            ("macOS", ProcessInfo.processInfo.operatingSystemVersionString),
+            ("Accessibility", AXIsProcessTrusted() ? "granted" : "NOT granted"),
+            ("Press guard", pressGuard.port != nil ? "active" : "off"),
+            ("Click path", postCheck.verified ? "verified (macOS accepts Tapwise clicks)" : "not verified yet (tap once)"),
+        ]
+        let list = createDeviceList()
+        let devices = withExtendedLifetime(list) { TapwiseCore.devices(in: list).map(describe) }
+        for d in devices {
+            rows.append(("Device", "\(d.isMouse ? "mouse (ignored)" : d.builtIn ? "built-in trackpad" : "external trackpad"), family \(d.family)"))
+        }
+        if devices.allSatisfy(\.isMouse) { rows.append(("Device", "no trackpad found")) }
+        if let dct = hidClickTime() {
+            rows.append(("Double-click speed", String(format: "%.2f s%@", dct,
+                dct < MIN_DOUBLE_CLICK_TIME - 0.001 ? " (too fast for double-taps)" : "")))
+        }
+        return rows
+    }
+
+    /// The last gesture and how long ago it happened, for the menu.
+    public var lastGesture: (kind: GestureKind, secondsAgo: Double)? {
+        let kind = lastGestureKind
+        return kind == .none ? nil : (kind, env.monotonic() - lastGestureMono)
     }
 
     /// Finder keys were switched: the tap's event mask must change.

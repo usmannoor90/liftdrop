@@ -141,6 +141,17 @@ let postCheck = PostCheck()
 /// waits on the window server, which is itself waiting for the tap to answer.
 var dragFrameMono = 0.0
 
+/// What the last gesture was, for the menu ("last: double-click 3 s ago").
+/// Plain words written by the touch thread, read by the menu.
+public enum GestureKind: Int { case none, click, doubleClick, tripleClick, drag, rightClick }
+var lastGestureKind = GestureKind.none
+var lastGestureMono = 0.0
+
+func recordGesture(_ kind: GestureKind) {
+    lastGestureKind = kind
+    lastGestureMono = env.monotonic()
+}
+
 func anyDragActive() -> Bool {
     let t = dragFrameMono
     return t != 0 && env.monotonic() - t < PRESS_GUARD_FRESH_SECONDS
@@ -348,6 +359,7 @@ final class Gestures {
             isDragging = false
             dragFrameMono = 0
             forgetTaps()
+            recordGesture(.drag)
             log.debug("drag ended")
         } else if physicalClick || typing {
             forgetTaps()
@@ -370,6 +382,7 @@ final class Gestures {
             env.post(.leftMouseUp, pos, .left, Int64(clickCount), nil)
             lastTapUpTime = now
             lastTapPos = pos
+            recordGesture(clickCount == 1 ? .click : clickCount == 2 ? .doubleClick : .tripleClick)
             log.debug("tap x\(self.clickCount) (\(Int(duration * 1000)) ms)")
         } else if features.rightClick
             && maxFingers == 2
@@ -379,6 +392,7 @@ final class Gestures {
             env.post(.rightMouseUp, cur, .right, 1, nil)
             lastMultitouchTime = now
             forgetTaps()
+            recordGesture(.rightClick)
             log.debug("right click")
         } else {
             if maxFingers > 1 { lastMultitouchTime = now }

@@ -8,9 +8,10 @@ APP=dist/Tapwise.app
 rm -rf dist
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-# Universal binary: Apple silicon and Intel.
-swift build -c release --arch arm64 --arch x86_64
-cp "$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Tapwise" "$APP/Contents/MacOS/Tapwise"
+# Universal binary: Apple silicon and Intel (own scratch path: a multi-arch build
+# in .build breaks `swift test` with the Command Line Tools).
+swift build -c release --arch arm64 --arch x86_64 --scratch-path .build/universal
+cp "$(swift build -c release --arch arm64 --arch x86_64 --scratch-path .build/universal --show-bin-path)/Tapwise" "$APP/Contents/MacOS/Tapwise"
 cp App/Info.plist "$APP/Contents/"
 cp App/AppIcon.icns "$APP/Contents/Resources/"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null

@@ -9,8 +9,14 @@ The Python LaunchAgent becomes **Tapwise**, a native macOS menu-bar app.
 
 ### Added
 - Native Swift/AppKit menu-bar app (no Dock icon, no Python), universal
-  (Apple silicon + Intel), about 0.8 MB, macOS 13 or later.
-- Menu toggles, remembered across restarts: tap to click, double/triple tap,
+  (Apple silicon + Intel), about 13 MB of memory while in the menu bar,
+  macOS 13 or later.
+- Tapwise window: setup checklist that updates live, animated demo of each
+  gesture next to its switch, a "Try It" chess board that shows what Tapwise
+  understood, and diagnostics (the old `--check`) with a Copy button.
+- Menu-bar menu with status and last gesture, one-click fixes for missing
+  permission or conflicting macOS settings, and quick switches.
+- Per-feature switches, remembered across restarts: tap to click, double/triple tap,
   tap-tap-drag, two-finger tap = right click, Finder keys (Return opens,
   Delete goes back), raise double-click speed to 0.5 s.
 - Pause/Resume, Start at Login (macOS Login Items), "Open Accessibility

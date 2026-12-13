@@ -1,0 +1,136 @@
+import AppKit
+import ApplicationServices
+import ServiceManagement
+import TapwiseCore
+
+let repoURL = "https://github.com/usmannoor90/mac-windows-trackpad"
+
+/// One user-facing switch, shared by the menu and the window.
+struct Toggle_ {
+    let key: String, title: String, detail: String, symbol: String
+    let path: WritableKeyPath<Features, Bool>
+}
+
+enum Prefs {
+    static let gestures = [
+        Toggle_(key: "tapToClick", title: "Tap to click", detail: "A light one-finger tap clicks instantly, with no macOS delay.",
+                symbol: "hand.tap", path: \.tapToClick),
+        Toggle_(key: "multiTap", title: "Double and triple tap",
+                detail: "Two or three quick taps on the same spot double-click (open a folder, select a word) or triple-click (select a line).",
+                symbol: "hand.tap.fill", path: \.multiTap),
+        Toggle_(key: "tapDrag", title: "Tap, tap and drag",
+                detail: "Tap, put your finger straight back down and slide. The item drops the moment you lift. Tapping something and moving the cursor later never drags it.",
+                symbol: "hand.draw", path: \.tapDrag),
+        Toggle_(key: "rightClick", title: "Two-finger tap to right-click",
+                detail: "Tap with two fingers to open the context menu. Ignored at the end of a scroll.",
+                symbol: "hand.point.up.left.and.text", path: \.rightClick),
+    ]
+    static let system = [
+        Toggle_(key: "finderKeys", title: "Finder: Return opens, Delete goes back",
+                detail: "Like Windows Explorer. Renaming, the search box and \u{2318}Delete (Move to Trash) still work as usual.",
+                symbol: "folder", path: \.finderKeys),
+        Toggle_(key: "raiseDoubleClick", title: "Raise double-click speed to 0.5 s",
+                detail: "Taps click when your finger lifts, so double-taps are a bit slower than double-clicks. This lets Finder accept them. Restart Finder once after turning it on.",
+                symbol: "cursorarrow.click.2", path: \.raiseDoubleClick),
+    ]
+    static let all = gestures + system
+
+    static func load() {
+        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: all.map { ($0.key, true) }))
+        for t in all { features[keyPath: t.path] = UserDefaults.standard.bool(forKey: t.key) }
+    }
+
+    static func set(_ t: Toggle_, _ on: Bool) {
+        UserDefaults.standard.set(on, forKey: t.key)
+        features[keyPath: t.path] = on
+        if t.path == \Features.finderKeys { Engine.shared.restartPressGuard() }
+        if t.path == \Features.raiseDoubleClick && on { Engine.shared.raiseDoubleClickNow() }
+    }
+
+    static func setStartAtLogin(_ on: Bool) {
+        let service = SMAppService.mainApp
+        do {
+            if on { try service.register() } else { try service.unregister() }
+        } catch {
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.messageText = "Couldn't change Start at Login"
+            alert.informativeText = "\(error.localizedDescription)\n\nMove Tapwise to the Applications folder and try again, or add it in System Settings \u{203A} General \u{203A} Login Items."
+            alert.runModal()
+        }
+        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+    }
+
+    static var startAtLogin: Bool { SMAppService.mainApp.status == .enabled }
+}
+
+/// The three things that must be right for Tapwise to work, read live.
+enum SetupCheck {
+    static var accessibilityGranted: Bool { AXIsProcessTrusted() }
+    /// macOS's own "Tap to click" is on: every tap would click twice.
+    static var macTapToClickOn: Bool { trackpadPref("Clicking") }
+    /// macOS "Use trackpad for dragging" (with or without drag lock) delays
+    /// every tap and holds drags after lifting.
+    static var macDraggingOn: Bool { trackpadPref("Dragging") || trackpadPref("DragLock") }
+    static var allGood: Bool { accessibilityGranted && !macTapToClickOn && !macDraggingOn }
+
+    private static func trackpadPref(_ key: String) -> Bool {
+        ["com.apple.AppleMultitouchTrackpad", "com.apple.driver.AppleBluetoothMultitouch.trackpad"].contains { domain in
+            CFPreferencesAppSynchronize(domain as CFString)
+            return (CFPreferencesCopyAppValue(key as CFString, domain as CFString) as? Int) == 1
+        }
+    }
+
+    static func open(_ pane: String) { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:\(pane)")!) }
+    static let accessibilityPane = "com.apple.preference.security?Privacy_Accessibility"
+    static let trackpadPane = "com.apple.Trackpad-Settings.extension"
+    static let pointerControlPane = "com.apple.preference.universalaccess?Mouse"
+}
+
+/// The status line shown at the top of the menu and the window.
+struct StatusInfo {
+    let title: String, detail: String, color: NSColor
+
+    static var current: StatusInfo {
+        let engine = Engine.shared
+        if engine.paused { return .init(title: "Paused", detail: "macOS handles the trackpad as usual", color: .systemGray) }
+        switch engine.status {
+        case .starting, .paused: return .init(title: "Starting\u{2026}", detail: "Looking for your trackpad", color: .systemGray)
+        case .otherCopyRunning:
+            return .init(title: "Off: another copy is running",
+                         detail: "Quit it, or run uninstall.sh to remove the old Python agent", color: .systemRed)
+        case .noTrackpad:
+            return .init(title: "No trackpad found", detail: "Tapwise attaches as soon as one connects", color: .systemOrange)
+        case .needsAccessibility:
+            return .init(title: "Needs Accessibility permission", detail: "Taps won't work until you allow it", color: .systemOrange)
+        case .running:
+            let pad = engine.trackpads ?? "Trackpad"
+            if !SetupCheck.allGood { return .init(title: "On, but setup isn't finished", detail: pad, color: .systemOrange) }
+            guard let last = engine.lastGesture else {
+                return .init(title: "Tapwise is on", detail: "\(pad) \u{00B7} tap anywhere to try it", color: .systemGreen)
+            }
+            return .init(title: "Tapwise is on", detail: "\(pad) \u{00B7} last: \(name(last.kind)) \(ago(last.secondsAgo))",
+                         color: .systemGreen)
+        }
+    }
+
+    static var needsAttention: Bool {
+        let s = Engine.shared.status
+        return s == .otherCopyRunning || s == .noTrackpad || !SetupCheck.allGood
+    }
+
+    private static func name(_ kind: GestureKind) -> String {
+        switch kind {
+        case .none: return ""
+        case .click: return "tap"
+        case .doubleClick: return "double-tap"
+        case .tripleClick: return "triple-tap"
+        case .drag: return "drag"
+        case .rightClick: return "right-click"
+        }
+    }
+
+    private static func ago(_ s: Double) -> String {
+        s < 5 ? "just now" : s < 60 ? "\(Int(s)) s ago" : s < 3600 ? "\(Int(s / 60)) min ago" : "\(Int(s / 3600)) h ago"
+    }
+}
