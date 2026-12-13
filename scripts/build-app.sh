@@ -24,8 +24,11 @@ if [[ -n "${TAPWISE_P12:-}" ]]; then
     tmp="$(mktemp -d)"
     kc="$tmp/tapwise.keychain-db"
     kcpw="$(uuidgen)"
-    trap 'security delete-keychain "$kc" 2>/dev/null; rm -rf "$tmp"' EXIT
+    old_list="$(security list-keychains -d user | tr -d '"')"
+    trap 'security list-keychains -d user -s $old_list; security delete-keychain "$kc" 2>/dev/null; rm -rf "$tmp"' EXIT
     security create-keychain -p "$kcpw" "$kc"
+    # codesign only finds identities in keychains on the search list.
+    security list-keychains -d user -s "$kc" $old_list
     security unlock-keychain -p "$kcpw" "$kc"
     security import "$TAPWISE_P12" -k "$kc" -P "$TAPWISE_P12_PASSWORD" -T /usr/bin/codesign >/dev/null
     security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpw" "$kc" >/dev/null
