@@ -3,12 +3,6 @@
 .AppleDouble
 ._*
 
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-
 # Logs and backups
 *.log
 *.bak
@@ -25,6 +19,7 @@ CLAUDE.md
 
 # Swift
 .build/
+.build-universal/
 dist/
 *.xcodeproj/
 .swiftpm/

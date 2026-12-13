@@ -24,9 +24,8 @@ let TAP_RECREATE_FAILURES_BEFORE_RESTART = 3
 // frames, so repeat reattaches back off up to REATTACH_MAX_BACKOFF.
 let NO_FRAMES_REATTACH_SECONDS = 3.0
 let REATTACH_MAX_BACKOFF = 600.0
-// Shared with instant_release.py, so the app and the old Python agent can
-// never run at the same time (two engines would double every click).
-let LOCK_PATH = NSString(string: "~/Library/Caches/instant_release.lock").expandingTildeInPath
+// Two copies would double every click, so only the holder of this lock runs.
+let LOCK_PATH = NSString(string: "~/Library/Caches/io.github.usmannoor90.Tapwise.lock").expandingTildeInPath
 
 // ---------------------------------------------------------------------------
 // MultitouchSupport (private framework, loaded at runtime)
@@ -192,7 +191,7 @@ func ensureDoubleClickTime() {
 }
 
 // ---------------------------------------------------------------------------
-// Supervisor: the Python main loop, on its own thread
+// Supervisor: device and event-tap health checks, once a second, on its own thread
 // ---------------------------------------------------------------------------
 public final class Engine {
     public static let shared = Engine()
@@ -245,7 +244,7 @@ public final class Engine {
         e.getIntegerValueField(.eventSourceUserData) == SYNTHETIC_TAG
     }
 
-    /// What `instant_release.py --check` printed: one "label: value" per line.
+    /// Permission, devices and settings: one "label: value" per line.
     public func diagnostics() -> [(String, String)] {
         var rows: [(String, String)] = [
             ("Version", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"),
@@ -315,7 +314,7 @@ public final class Engine {
         return p.terminationStatus == 0
     }
 
-    /// Start a fresh copy (the Python agent relied on launchd KeepAlive).
+    /// Start a fresh copy of the app and quit this one.
     private func relaunch(_ why: String) -> Never {
         log.warning("\(why, privacy: .public); relaunching")
         shutdown()

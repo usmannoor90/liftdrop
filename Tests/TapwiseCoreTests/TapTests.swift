@@ -1,4 +1,4 @@
-// Event-tap tests ported from tests/test_tap.py: Finder key remapping, the
+// Event-tap tests: Finder key remapping, the
 // slow-tap cutoff, stuck-drag protection, dead-handle and dropped-click checks.
 // Events are created but never posted.
 import CoreGraphics
@@ -171,7 +171,7 @@ extension Engine_ {
 
         @Test func clickSeenWhilePostingIsNotAMiss() {
             // Race: the tap can see our click before CGEventPost returns. That is
-            // a hit, not a miss (this false alarm restarted the agent every few minutes).
+            // a hit, not a miss (this false alarm once caused a needless restart every few minutes).
             postCheck.posted = 0; postCheck.seen = 0; postCheck.misses = 0
             env.cgPost = { _ in postCheck.seen = env.monotonic() }
             for _ in 0..<3 {

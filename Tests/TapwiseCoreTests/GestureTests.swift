@@ -1,4 +1,4 @@
-// Gesture tests ported from tests/test_gestures.py: fake fingers, fake clock,
+// Gesture tests: fake fingers, fake clock,
 // fake cursor. Nothing is posted to the system.
 import CoreGraphics
 import Testing

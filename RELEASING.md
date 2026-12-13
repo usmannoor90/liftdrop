@@ -9,7 +9,7 @@ coding assistants working on this repo.)
    new measurement of real touches says otherwise; note the measurement in the
    comment next to the constant.
 2. Run the tests: `swift test`. A gesture fix gets a new scenario in
-   `tests/TapwiseCoreTests/GestureTests.swift`.
+   `Tests/TapwiseCoreTests/GestureTests.swift`.
 3. Add a line under `## [Unreleased]` in `CHANGELOG.md` (create the heading if
    it is missing): Added / Changed / Fixed, in plain words a user understands.
 4. If the change is visible to users (menu, install steps, permissions),

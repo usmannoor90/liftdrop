@@ -6,7 +6,7 @@ let log = Logger(subsystem: "io.github.usmannoor90.Tapwise", category: "engine")
 
 // ---------------------------------------------------------------------------
 // Tuning (seconds / screen points / fraction of trackpad size). Every value was
-// measured on real touches; see instant_release.py history before changing one.
+// measured on real touches; see the git history before changing one.
 // ---------------------------------------------------------------------------
 let TAP_MAX_DURATION = 0.30  // longest touch that still counts as a 1-finger tap (measured slow taps: 0.28 s)
 let TAP_MAX_CURSOR_MOVE = 6.0  // px the cursor may move during a tap

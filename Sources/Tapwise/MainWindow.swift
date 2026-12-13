@@ -34,49 +34,26 @@ struct RootView: View {
             }
             .navigationSplitViewColumnWidth(180)
         } detail: {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    switch nav.value ?? .general {
-                    case .general: GeneralPage(goTo: { nav.value = $0 })
-                    case .gestures: GesturesPage()
-                    case .finder: FinderPage()
-                    case .tryIt: TryItPage()
-                    case .about: AboutPage()
-                    }
+            // Native grouped forms (like System Settings): the system draws the
+            // sections, so they follow light/dark, accent color and Liquid Glass.
+            Group {
+                switch nav.value ?? .general {
+                case .general: GeneralPage(goTo: { nav.value = $0 })
+                case .gestures: GesturesPage()
+                case .finder: FinderPage()
+                case .tryIt: TryItPage()
+                case .about: AboutPage()
                 }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .formStyle(.grouped)
+            .navigationTitle((nav.value ?? .general).rawValue)
         }
         .frame(minWidth: 760, minHeight: 560)
     }
 }
 
-// MARK: Building blocks
-
-struct PageTitle: View {
-    let title: String, subtitle: String
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.largeTitle.bold())
-            Text(subtitle).foregroundStyle(.secondary)
-        }
-    }
-}
-
-struct Card<Content: View>: View {
-    @ViewBuilder let content: Content
-    var body: some View {
-        content
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .controlBackgroundColor)))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08)))
-    }
-}
-
-/// A feature with its live demo, explanation and on/off switch.
-struct FeatureCard<Demo: View>: View {
+/// A feature row: its live demo, explanation and on/off switch.
+struct FeatureRow<Demo: View>: View {
     let toggle: Toggle_
     @ViewBuilder let demo: Demo
     @AppStorage private var on: Bool
@@ -88,18 +65,17 @@ struct FeatureCard<Demo: View>: View {
     }
 
     var body: some View {
-        Card {
-            HStack(alignment: .center, spacing: 18) {
-                demo.opacity(on ? 1 : 0.4)
-                VStack(alignment: .leading, spacing: 6) {
+        HStack(alignment: .center, spacing: 16) {
+            demo.opacity(on ? 1 : 0.4)
+            Toggle(isOn: Binding(get: { on }, set: { Prefs.set(toggle, $0) })) {
+                VStack(alignment: .leading, spacing: 4) {
                     Label(toggle.title, systemImage: toggle.symbol).font(.headline)
                     Text(toggle.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 8)
-                Toggle("", isOn: Binding(get: { on }, set: { Prefs.set(toggle, $0) }))
-                    .toggleStyle(.switch).labelsHidden()
             }
+            .toggleStyle(.switch)
         }
+        .padding(.vertical, 4)
     }
 }
 
@@ -114,6 +90,7 @@ struct GeneralPage: View {
         @Published var draggingOff = !SetupCheck.macDraggingOn
         @Published var login = Prefs.startAtLogin
         @Published var paused = Engine.shared.paused
+        var allSet: Bool { granted && tapToClickOff && draggingOff }
         func refresh() {
             status = StatusInfo.current
             granted = SetupCheck.accessibilityGranted
@@ -127,79 +104,77 @@ struct GeneralPage: View {
     private let refresh = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        HStack(spacing: 14) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64)
-            PageTitle(title: "Tapwise", subtitle: "Instant, Windows-style tapping for your Mac trackpad.")
-        }
-
-        Card {
-            HStack(spacing: 12) {
-                Circle().fill(Color(nsColor: m.status.color)).frame(width: 14, height: 14)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(m.status.title).font(.title3.bold())
-                    Text(m.status.detail).foregroundStyle(.secondary)
+        Form {
+            Section {
+                HStack(spacing: 14) {
+                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Tapwise").font(.title2.bold())
+                        Text("Instant, Windows-style tapping for your Mac trackpad.").foregroundStyle(.secondary)
+                    }
                 }
-                Spacer()
-                Button(m.paused ? "Resume" : "Pause") {
-                    Engine.shared.paused.toggle()
-                    m.paused = Engine.shared.paused
+                HStack(spacing: 10) {
+                    Circle().fill(Color(nsColor: m.status.color)).frame(width: 12, height: 12)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(m.status.title).font(.headline)
+                        Text(m.status.detail).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button(m.paused ? "Resume" : "Pause") {
+                        Engine.shared.paused.toggle()
+                        m.paused = Engine.shared.paused
+                    }
                 }
             }
-        }
 
-        Text("Setup").font(.title2.bold()).padding(.top, 4)
-        Card {
-            VStack(alignment: .leading, spacing: 14) {
+            Section {
                 step(1, m.granted, "Allow Accessibility access",
                      "Tapwise needs it to send clicks. Switch Tapwise on in the list.", "Open Settings") {
                     SetupCheck.open(SetupCheck.accessibilityPane)
                 }
-                Divider()
                 step(2, m.tapToClickOff, "Turn off macOS \u{201C}Tap to click\u{201D}",
                      "Otherwise every tap clicks twice. Trackpad \u{203A} Point & Click.", "Open Trackpad") {
                     SetupCheck.open(SetupCheck.trackpadPane)
                 }
-                Divider()
                 step(3, m.draggingOff, "Turn off \u{201C}Use trackpad for dragging\u{201D}",
                      "It delays every tap. Accessibility \u{203A} Pointer Control \u{203A} Trackpad Options.", "Open Pointer Control") {
                     SetupCheck.open(SetupCheck.pointerControlPane)
                 }
-                Divider()
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: m.login ? "checkmark.circle.fill" : "4.circle")
-                        .font(.title2).foregroundStyle(m.login ? Color.green : Color.secondary).frame(width: 28)
+                Toggle(isOn: Binding(get: { m.login }, set: { Prefs.setStartAtLogin($0); m.login = Prefs.startAtLogin })) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Start Tapwise at login").fontWeight(.medium)
+                        Text("Start Tapwise at login")
                         Text("Recommended, so tapping works right after you sign in.").font(.callout).foregroundStyle(.secondary)
                     }
-                    Spacer()
-                    Toggle("", isOn: Binding(get: { m.login }, set: { Prefs.setStartAtLogin($0); m.login = Prefs.startAtLogin }))
-                        .toggleStyle(.switch).labelsHidden()
+                }
+                .toggleStyle(.switch)
+            } header: {
+                Text("Setup")
+            } footer: {
+                Text(m.allSet ? "All set. Head to Try It to test your taps." : "These checks update live; no restart needed.")
+                    .foregroundStyle(m.allSet ? Color.green : Color.secondary)
+            }
+
+            Section {
+                HStack {
+                    Button("See the Gestures") { goTo(.gestures) }
+                    Button("Try It") { goTo(.tryIt) }.keyboardShortcut(.defaultAction)
                 }
             }
-        }
-        Text(m.granted && m.tapToClickOff && m.draggingOff
-             ? "All set. Head to Try It to test your taps."
-             : "These checks update live; no restart needed.")
-            .foregroundStyle(m.granted && m.tapToClickOff && m.draggingOff ? Color.green : Color.secondary)
-        HStack {
-            Button("See the gestures") { goTo(.gestures) }
-            Button("Try it") { goTo(.tryIt) }.keyboardShortcut(.defaultAction)
         }
         .onReceive(refresh) { _ in m.refresh() }
     }
 
     private func step(_ n: Int, _ ok: Bool, _ title: String, _ detail: String, _ button: String,
                       action: @escaping () -> Void) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 10) {
             Image(systemName: ok ? "checkmark.circle.fill" : "\(n).circle")
-                .font(.title2).foregroundStyle(ok ? Color.green : Color.orange).frame(width: 28)
+                .font(.title3).foregroundStyle(ok ? Color.green : Color.orange)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).fontWeight(.medium)
+                Text(title)
                 Text(detail).font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
-            if ok { Text("Done").foregroundStyle(.green) } else { Button(button, action: action) }
+            if ok { Text("Done").foregroundStyle(.secondary) } else { Button(button, action: action) }
         }
     }
 }
@@ -208,19 +183,22 @@ struct GeneralPage: View {
 
 struct GesturesPage: View {
     var body: some View {
-        PageTitle(title: "Gestures", subtitle: "Watch each gesture, then switch off anything you don't want.")
-        FeatureCard(Prefs.gestures[0]) { GestureDemo(kind: .tap) }
-        FeatureCard(Prefs.gestures[1]) { GestureDemo(kind: .doubleTap) }
-        FeatureCard(Prefs.gestures[2]) {
-            VStack(spacing: 8) {
-                GestureDemo(kind: .tapDrag)
-                GestureDemo(kind: .safeMove)
+        Form {
+            Section {
+                FeatureRow(Prefs.gestures[0]) { GestureDemo(kind: .tap) }
+                FeatureRow(Prefs.gestures[1]) { GestureDemo(kind: .doubleTap) }
+                FeatureRow(Prefs.gestures[2]) {
+                    VStack(spacing: 8) {
+                        GestureDemo(kind: .tapDrag)
+                        GestureDemo(kind: .safeMove)
+                    }
+                }
+                FeatureRow(Prefs.gestures[3]) { GestureDemo(kind: .rightClick) }
+            } header: {
+                Text("Watch each gesture, then switch off anything you don't want.")
+            } footer: {
+                Text("Pressing the trackpad down, scrolling, pinching and swiping stay exactly as macOS does them.")
             }
-        }
-        FeatureCard(Prefs.gestures[3]) { GestureDemo(kind: .rightClick) }
-        Card {
-            Label("Pressing the trackpad down, scrolling, pinching and swiping stay exactly as macOS does them.",
-                  systemImage: "info.circle").foregroundStyle(.secondary)
         }
     }
 }
@@ -329,21 +307,26 @@ struct GestureDemo: View {
 
 struct FinderPage: View {
     var body: some View {
-        PageTitle(title: "Finder & System", subtitle: "Small Windows habits that make a Mac feel familiar.")
-        FeatureCard(Prefs.system[0]) {
-            VStack(alignment: .leading, spacing: 10) {
-                keyRow("\u{23CE}", "Return", "opens")
-                keyRow("\u{232B}", "Delete", "goes back")
+        Form {
+            Section {
+                FeatureRow(Prefs.system[0]) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        keyRow("\u{23CE}", "Return", "opens")
+                        keyRow("\u{232B}", "Delete", "goes back")
+                    }
+                    .frame(width: 180)
+                }
+                FeatureRow(Prefs.system[1]) {
+                    VStack(spacing: 4) {
+                        Image(systemName: "timer").font(.system(size: 34)).foregroundStyle(Color.accentColor)
+                        Text("0.5 s").font(.title3.bold())
+                        Text("Windows default").font(.caption).foregroundStyle(.secondary)
+                    }
+                    .frame(width: 180)
+                }
+            } header: {
+                Text("Small Windows habits that make a Mac feel familiar.")
             }
-            .frame(width: 180)
-        }
-        FeatureCard(Prefs.system[1]) {
-            VStack(spacing: 4) {
-                Image(systemName: "timer").font(.system(size: 34)).foregroundStyle(Color.accentColor)
-                Text("0.5 s").font(.title3.bold())
-                Text("Windows default").font(.caption).foregroundStyle(.secondary)
-            }
-            .frame(width: 180)
         }
     }
 
@@ -366,11 +349,10 @@ struct TryItPage: View {
     @StateObject private var counter = Box(0)
 
     var body: some View {
-        PageTitle(title: "Try It", subtitle: "Use your trackpad on the board. Tapwise shows what it understood.")
-        Card {
-            VStack(alignment: .leading, spacing: 10) {
+        Form {
+            Section {
                 Text("Tap anywhere \u{2022} double-tap \u{2022} two-finger tap \u{2022} tap-tap-drag the knight \u{2022} tap the knight, wait, then move the cursor: it must stay put.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .foregroundStyle(.secondary)
                 Playground { symbol, text, fromTap in
                     counter.value += 1
                     log.value.insert((counter.value, symbol, text, fromTap), at: 0)
@@ -378,22 +360,18 @@ struct TryItPage: View {
                 }
                 .frame(height: 220)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
+            } header: {
+                Text("Use your trackpad on the board. Tapwise shows what it understood.")
             }
-        }
-        Card {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("What Tapwise saw").font(.headline)
+            Section("What Tapwise saw") {
                 if log.value.isEmpty {
                     Text("Nothing yet. Give the board a tap.").foregroundStyle(.secondary)
                 }
                 ForEach(log.value, id: \.id) { e in
-                    HStack {
-                        Image(systemName: e.symbol).frame(width: 22).foregroundStyle(Color.accentColor)
-                        Text(e.text)
-                        Spacer()
-                        Text(e.fromTap ? "tap" : "press").font(.caption)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(Capsule().fill(e.fromTap ? Color.green.opacity(0.2) : Color.gray.opacity(0.2)))
+                    LabeledContent {
+                        Text(e.fromTap ? "tap" : "physical press").foregroundStyle(e.fromTap ? Color.green : Color.secondary)
+                    } label: {
+                        Label(e.text, systemImage: e.symbol)
                     }
                 }
             }
@@ -480,54 +458,41 @@ final class PlaygroundView: NSView {
 // MARK: About
 
 struct AboutPage: View {
-    var body: some View {
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
-        HStack(spacing: 16) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Tapwise").font(.largeTitle.bold())
-                Text("Version \(version)").foregroundStyle(.secondary)
-                Text("Free and open source (MIT license).").foregroundStyle(.secondary)
-            }
-        }
-        Card {
-            Text("Tapwise makes your Mac trackpad tap like a Windows Precision Touchpad: instant clicks, double-taps that open folders, tap-tap-drag that drops the moment you lift, and two-finger right-click. Every timing was tuned on real touches so tapping a chess piece and moving the cursor never drags it.")
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        DiagnosticsCard()
-        HStack {
-            Button("GitHub Page") { NSWorkspace.shared.open(URL(string: repoURL)!) }
-            Button("Check for Updates") { NSWorkspace.shared.open(URL(string: "\(repoURL)/releases/latest")!) }
-            Button("Report a Problem") { NSWorkspace.shared.open(URL(string: "\(repoURL)/issues/new")!) }
-        }
-    }
-}
-
-/// The Python script's `--check`, in the window: permission, devices, settings.
-struct DiagnosticsCard: View {
     @StateObject private var rows = Box(Engine.shared.diagnostics())
 
     var body: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 8) {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+        Form {
+            Section {
+                HStack(spacing: 16) {
+                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Tapwise").font(.title.bold())
+                        Text("Version \(version) \u{00B7} free and open source (MIT)").foregroundStyle(.secondary)
+                    }
+                }
+                Text("Tapwise makes your Mac trackpad tap like a Windows Precision Touchpad: instant clicks, double-taps that open folders, tap-tap-drag that drops the moment you lift, and two-finger right-click. Every timing was tuned on real touches, so tapping a chess piece and moving the cursor never drags it.")
+                    .fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    Text("Diagnostics").font(.headline)
-                    Spacer()
+                    Button("GitHub Page") { NSWorkspace.shared.open(URL(string: repoURL)!) }
+                    Button("Check for Updates") { NSWorkspace.shared.open(URL(string: "\(repoURL)/releases/latest")!) }
+                    Button("Report a Problem") { NSWorkspace.shared.open(URL(string: "\(repoURL)/issues/new")!) }
+                }
+            }
+            // Permission, devices and settings at a glance, for bug reports.
+            Section {
+                ForEach(rows.value.indices, id: \.self) { i in
+                    LabeledContent(rows.value[i].0) { Text(rows.value[i].1).textSelection(.enabled) }
+                }
+                HStack {
                     Button("Refresh") { rows.value = Engine.shared.diagnostics() }
-                    Button("Copy") {
+                    Button("Copy Diagnostics") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(rows.value.map { "\($0.0): \($0.1)" }.joined(separator: "\n"), forType: .string)
                     }
                 }
-                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
-                    ForEach(rows.value.indices, id: \.self) { i in
-                        GridRow {
-                            Text(rows.value[i].0).foregroundStyle(.secondary)
-                            Text(rows.value[i].1).textSelection(.enabled)
-                        }
-                    }
-                }
-                .font(.system(.callout, design: .monospaced))
+            } header: {
+                Text("Diagnostics")
             }
         }
     }

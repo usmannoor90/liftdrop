@@ -11,7 +11,7 @@
 - **Tapping something and then moving the cursor never drags it** (safe for chess, tabs and icons).
 - **Two-finger tap right-clicks.** It doesn't misfire at the end of a scroll.
 
-Native Swift app: under 2 MB, about 13 MB of memory, no Dock icon, no Python, nothing sent over the network.
+Native Swift app: under 2 MB, about 13 MB of memory, no Dock icon, nothing sent over the network.
 
 ## Why Tapwise?
 
@@ -41,18 +41,6 @@ Turning on three-finger drag or drag lock changes the gesture but not the wait. 
 5. The Tapwise window opens on first launch with this checklist; each step ticks itself off. Switch on **Start at Login** there (or in the menu-bar menu).
 
 Now tap something. It clicks instantly.
-
-### Coming from the Python version (instant_release.py)?
-
-Remove the old LaunchAgent first, so two engines never run at once:
-
-```sh
-cd mac-windows-trackpad    # your old clone of this repo
-git pull
-./uninstall.sh
-```
-
-Tapwise refuses to run while the old agent is still running (the menu says "another copy or the old Python agent is running"), so clicks are never doubled. You can also remove **python3** from Privacy & Security → Accessibility afterwards.
 
 ### Updating
 
@@ -184,10 +172,6 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 - **Gesture state machine:** each touch is tracked from first contact until all fingers lift and classified by finger count, duration and how far the fingers and cursor moved: tap, double-tap, drag, right-click, or "not ours".
 - **Synthetic clicks:** `CGEventPost` sends mouse down, up and drag events, with the click count set for double-clicks and held modifier keys copied on.
 - **Event tap:** one tap sees real clicks (press guard), Finder keys, and Tapwise's own clicks (to prove macOS still accepts them).
-
-## Python version (legacy)
-
-The original `instant_release.py` LaunchAgent (v1.22.0) is still in this repo with `install.sh`, `uninstall.sh` and its tests, until Tapwise has been verified on more Macs. Don't run both.
 
 ## Limitations
 

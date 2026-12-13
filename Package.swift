@@ -7,6 +7,7 @@ let package = Package(
     targets: [
         .target(name: "TapwiseCore"),
         .executableTarget(name: "Tapwise", dependencies: ["TapwiseCore"]),
-        .testTarget(name: "TapwiseCoreTests", dependencies: ["TapwiseCore"], path: "tests/TapwiseCoreTests"),
+        // Explicit path: with the Command Line Tools, the default path loses the Testing macro plugin.
+        .testTarget(name: "TapwiseCoreTests", dependencies: ["TapwiseCore"], path: "Tests/TapwiseCoreTests"),
     ]
 )

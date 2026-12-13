@@ -97,8 +97,8 @@ struct StatusInfo {
         switch engine.status {
         case .starting, .paused: return .init(title: "Starting\u{2026}", detail: "Looking for your trackpad", color: .systemGray)
         case .otherCopyRunning:
-            return .init(title: "Off: another copy is running",
-                         detail: "Quit it, or run uninstall.sh to remove the old Python agent", color: .systemRed)
+            return .init(title: "Off: another copy of Tapwise is running",
+                         detail: "Quit the other copy; this one takes over within a second", color: .systemRed)
         case .noTrackpad:
             return .init(title: "No trackpad found", detail: "Tapwise attaches as soon as one connects", color: .systemOrange)
         case .needsAccessibility:
