@@ -13,6 +13,8 @@
 
 Native Swift app: under 2 MB, about 13 MB of memory, no Dock icon, nothing sent over the network.
 
+<p align="center"><img src="docs/tapwise-demo.gif" width="640" alt="Tapwise's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts, each logged as a tap"></p>
+
 ## Why Tapwise?
 
 With **Tap to click** and **Use trackpad for dragging** turned on, the macOS trackpad has two delays that people coming from Windows notice at once:

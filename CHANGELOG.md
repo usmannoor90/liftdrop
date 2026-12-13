@@ -6,6 +6,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 
 ### Added
+- Demo of real taps in the README and on the website.
 - Install with Homebrew: `brew install --cask usmannoor90/tap/tapwise`.
 
 ## [2.0.2] - 2026-12-13
