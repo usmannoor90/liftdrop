@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- Install with Homebrew: `brew install --cask usmannoor90/tap/tapwise`.
+
 ## [2.0.2] - 2026-12-13
 
 ### Fixed

@@ -24,6 +24,16 @@ Turning on three-finger drag or drag lock changes the gesture but not the wait. 
 
 ## Install
 
+With [Homebrew](https://brew.sh):
+
+```bash
+brew tap usmannoor90/tap
+brew trust --cask usmannoor90/tap/tapwise
+brew install --cask tapwise
+```
+
+(Homebrew 7 asks you to trust casks from taps outside its official list.) Then continue at step 2. Or by hand:
+
 1. **Download** [Tapwise.zip](https://github.com/usmannoor90/tapwise/releases/latest/download/Tapwise.zip) from the [latest release](https://github.com/usmannoor90/tapwise/releases/latest), unzip it and drag **Tapwise.app** into **Applications**.
 2. **Open it the first time.** Tapwise is free and not signed with a paid Apple certificate, so macOS warns the first time:
    - macOS 13 / 14: right-click **Tapwise.app** → **Open** → **Open**.
@@ -44,7 +54,7 @@ Now tap something. It clicks instantly.
 
 ### Updating
 
-Download the new zip and replace the app in Applications. Because the app is not signed with a paid certificate, macOS forgets the Accessibility permission for each new build: in **Privacy & Security → Accessibility**, select Tapwise, remove it with **−**, then open Tapwise again and allow it.
+`brew upgrade --cask tapwise`, or download the new zip and replace the app in Applications. Since 2.0.2 every release is signed with the same certificate, so macOS keeps the Accessibility permission. Coming from 2.0.0 or 2.0.1, allow it once more: in **Privacy & Security → Accessibility**, select Tapwise, remove it with **−**, then open Tapwise again and allow it.
 
 ## The Tapwise window
 
