@@ -1,19 +1,30 @@
-<p align="center"><img src="docs/logo.png" width="128" alt="Tapwise logo"></p>
+<p align="center"><img src="docs/logo.png" width="128" alt="Tapwise app icon: a trackpad with a tap ripple"></p>
 
 <h1 align="center">Tapwise</h1>
 
-<p align="center">Windows Precision Touchpad-style tapping for your Mac. Free, open source, a tiny menu-bar app.</p>
+<p align="center"><b>Fix the MacBook trackpad drag delay.</b> Instant tap to click, and tap-and-drag that lets go the moment you lift your finger, like a Windows Precision Touchpad.<br>Free, open source, a tiny native menu-bar app for macOS.</p>
+
+<p align="center"><a href="https://github.com/usmannoor90/tapwise/releases/latest/download/Tapwise.zip"><b>Download Tapwise for Mac</b></a> &nbsp;·&nbsp; macOS 13 or later &nbsp;·&nbsp; Apple silicon and Intel</p>
 
 - **Taps click instantly.** macOS no longer waits to see if a second tap is coming.
-- **Tap-and-drag lets go the moment you lift your finger.** No more ~700 ms delay where macOS keeps holding the drag.
+- **Tap-and-drag lets go the moment you lift your finger.** No more waiting for macOS to drop a window, file or slider after you've already let go.
 - **Tapping something and then moving the cursor never drags it** (safe for chess, tabs and icons).
 - **Two-finger tap right-clicks.** It doesn't misfire at the end of a scroll.
 
-Native Swift app: under 2 MB, about 13 MB of memory and no Dock icon, no Python, Apple silicon and Intel, macOS 13 or later.
+Native Swift app: under 2 MB, about 13 MB of memory, no Dock icon, no Python, nothing sent over the network.
+
+## Why Tapwise?
+
+With **Tap to click** and **Use trackpad for dragging** turned on, the macOS trackpad has two delays that people coming from Windows notice at once:
+
+1. **The drag doesn't let go.** After you tap-and-drag a window, file, slider or chess piece and lift your finger, macOS keeps holding it for a moment (up to about a second, longer with drag lock) in case you want to continue the drag. You have to wait, or tap again, before it drops.
+2. **Taps feel late.** macOS holds back each tap briefly to see whether it's the start of a double-tap or a drag.
+
+Turning on three-finger drag or drag lock changes the gesture but not the wait. Tapwise replaces macOS's tap handling with Windows Precision Touchpad behaviour: a tap is a click the instant your finger lifts, and a tap-tap-drag drops the instant your finger leaves the glass. Every timing was tuned on real recorded touches.
 
 ## Install
 
-1. **Download** [Tapwise.zip](https://github.com/usmannoor90/mac-windows-trackpad/releases/latest/download/Tapwise.zip) from the [latest release](https://github.com/usmannoor90/mac-windows-trackpad/releases/latest), unzip it and drag **Tapwise.app** into **Applications**.
+1. **Download** [Tapwise.zip](https://github.com/usmannoor90/tapwise/releases/latest/download/Tapwise.zip) from the [latest release](https://github.com/usmannoor90/tapwise/releases/latest), unzip it and drag **Tapwise.app** into **Applications**.
 2. **Open it the first time.** Tapwise is free and not signed with a paid Apple certificate, so macOS warns the first time:
    - macOS 13 / 14: right-click **Tapwise.app** → **Open** → **Open**.
    - macOS 15 or later: open it once, click **Done** on the warning, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Tapwise.
@@ -36,7 +47,8 @@ Now tap something. It clicks instantly.
 Remove the old LaunchAgent first, so two engines never run at once:
 
 ```sh
-cd mac-windows-trackpad
+cd mac-windows-trackpad    # your old clone of this repo
+git pull
 ./uninstall.sh
 ```
 
@@ -113,13 +125,36 @@ In Finder, **Return opens** the selected folder or file (⌘↓) and **Delete / 
 /usr/bin/log stream --predicate 'subsystem == "io.github.usmannoor90.Tapwise"' --level debug
 ```
 
+## FAQ
+
+**How do I stop my MacBook trackpad from still dragging after I lift my finger?**
+That is the macOS drag release delay of "Use trackpad for dragging". Install Tapwise, turn that macOS option off, and tap-tap-drag with Tapwise instead: the item drops the instant you lift.
+
+**How do I get rid of the tap-to-click delay on a Mac?**
+Turn off macOS "Tap to click" and let Tapwise handle taps. A tap clicks as soon as your finger lifts, with no wait for a possible double-tap.
+
+**Can a Mac trackpad work like a Windows Precision Touchpad?**
+Yes for tapping: instant tap to click, double-tap, tap-and-drag released on lift, and two-finger tap to right-click, plus Windows-style Return/Delete keys in Finder. Scrolling, pinch and swipes stay as macOS does them.
+
+**Is it an alternative to drag lock or three-finger drag?**
+Yes. You drag with the familiar Windows tap-tap-drag, and nothing stays locked after you lift. Pressing the trackpad down and dragging still works as before.
+
+**Does it work with a Magic Trackpad?**
+Yes. Built-in trackpads and Magic Trackpads are both supported, each with its own gesture state. A Magic Mouse is ignored.
+
+**Is it safe and free?**
+Free and open source (MIT). It needs Accessibility permission to send clicks, sends nothing over the network and has no analytics. You can read every line here.
+
+**Will a macOS update break it?**
+It reads touches through Apple's private MultitouchSupport framework, which a future macOS could change. Tapwise runs on macOS 13 or later and is tested on macOS 27.
+
 ## Build from source
 
 Needs the Xcode Command Line Tools (`xcode-select --install`).
 
 ```sh
-git clone https://github.com/usmannoor90/mac-windows-trackpad.git
-cd mac-windows-trackpad
+git clone https://github.com/usmannoor90/tapwise.git
+cd tapwise
 swift test                 # gesture and event-tap tests; nothing is posted to the system
 scripts/build-app.sh       # -> dist/Tapwise.app and dist/Tapwise.zip (ad-hoc signed)
 ```

@@ -3,7 +3,7 @@ import ApplicationServices
 import ServiceManagement
 import TapwiseCore
 
-let repoURL = "https://github.com/usmannoor90/mac-windows-trackpad"
+let repoURL = "https://github.com/usmannoor90/tapwise"
 
 /// One user-facing switch, shared by the menu and the window.
 struct Toggle_ {

@@ -27,7 +27,8 @@ The Python LaunchAgent becomes **Tapwise**, a native macOS menu-bar app.
 - Refuses to run alongside the old Python agent (shared lock file), so two
   engines never double a click.
 - GitHub release workflow and `scripts/build-app.sh` (ad-hoc signed zip).
-- App icon and logo.
+- App icon and logo, project website (GitHub Pages) and an FAQ.
+- Repository renamed to `tapwise` (old links redirect).
 
 ### Unchanged
 - Gesture engine ported line by line from `instant_release.py` v1.22.0: every
