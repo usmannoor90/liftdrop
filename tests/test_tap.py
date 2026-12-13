@@ -10,6 +10,8 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import instant_release as m  # noqa: E402
 
+REAL_POST_MOUSE_EVENT = m.post_mouse_event
+
 cg = m.cg
 cg.CGEventCreateKeyboardEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint16, ctypes.c_bool]
 cg.CGEventCreateKeyboardEvent.restype = ctypes.c_void_p
@@ -174,6 +176,17 @@ pc.update(posted=t0 + 6, seen=t0 + 6.01, misses=1)
 check("a seen click resets the count", not m.posts_dropped(t0 + 7) and pc["misses"] == 0)
 pc.update(posted=t0 + 8)
 check("not judged before 0.5 s", not m.posts_dropped(t0 + 8.2) and pc["posted"] == t0 + 8)
+
+# Race: the tap can see our click before CGEventPost returns. That is a hit,
+# not a miss (this false alarm restarted the script every few minutes).
+real_cg_post = m.cg.CGEventPost
+pc.update(posted=0.0, seen=0.0, misses=0)
+m.cg.CGEventPost = lambda tap, ev: pc.update(seen=time.monotonic())
+for i in range(3):
+    REAL_POST_MOUSE_EVENT(m.kCGEventLeftMouseDown, m.CGPoint(0, 0))
+    m.posts_dropped(time.monotonic() + 1)
+m.cg.CGEventPost = real_cg_post
+check("click seen while still posting is not a miss", pc["misses"] == 0)
 
 print()
 if failures:

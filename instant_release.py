@@ -25,7 +25,7 @@ import sys
 import threading
 import time
 
-__version__ = "1.21.0"
+__version__ = "1.22.0"
 
 log = logging.getLogger("instant_release")
 
@@ -360,9 +360,10 @@ def post_mouse_event(
     if delta is not None:
         cg.CGEventSetIntegerValueField(ev, kCGMouseEventDeltaX, round(delta[0]))
         cg.CGEventSetIntegerValueField(ev, kCGMouseEventDeltaY, round(delta[1]))
-    cg.CGEventPost(kCGHIDEventTap, ev)
     if event_type == kCGEventLeftMouseDown:
+        # Before posting: the tap thread can see the click before CGEventPost returns.
         post_check["posted"] = time.monotonic()
+    cg.CGEventPost(kCGHIDEventTap, ev)
     cf.CFRelease(ev)
 
 
