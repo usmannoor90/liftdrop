@@ -34,6 +34,16 @@ coding assistants working on this repo.)
    whose notes are that CHANGELOG section.
 6. Update the README download link if the asset name changed.
 
+## Signing certificate
+
+Releases are signed with the self-signed "Tapwise Code Signing" certificate
+(kept outside the repo in `~/.config/tapwise-signing/`, and in the GitHub
+secrets `TAPWISE_P12_BASE64` and `TAPWISE_P12_PASSWORD`). macOS ties the
+Accessibility permission to this certificate, so every update keeps it.
+Never replace or lose it: a new certificate makes every user re-allow
+Accessibility once. Back up that folder. Local signed build:
+`TAPWISE_P12=~/.config/tapwise-signing/tapwise-signing.p12 TAPWISE_P12_PASSWORD="$(cat ~/.config/tapwise-signing/p12-password.txt)" scripts/build-app.sh`
+
 ## Logo
 
 The icon is drawn by `scripts/make-icon.swift`. After editing it run

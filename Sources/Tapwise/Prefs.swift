@@ -102,7 +102,7 @@ struct StatusInfo {
         case .noTrackpad:
             return .init(title: "No trackpad found", detail: "Tapwise attaches as soon as one connects", color: .systemOrange)
         case .needsAccessibility:
-            return .init(title: "Needs Accessibility permission", detail: "Taps won't work until you allow it", color: .systemOrange)
+            return .init(title: "Needs Accessibility permission", detail: "Taps won't work until you allow it. Already on? Remove Tapwise with \u{2212} and add it again", color: .systemOrange)
         case .running:
             let pad = engine.trackpads ?? "Trackpad"
             if !SetupCheck.allGood { return .init(title: "On, but setup isn't finished", detail: pad, color: .systemOrange) }

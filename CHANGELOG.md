@@ -3,6 +3,16 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- macOS no longer asks you to allow Tapwise in Accessibility again after every
+  update: releases are now signed with the same certificate each time. (One
+  last time after installing this version: remove Tapwise with "-" and add it
+  again.)
+- The setup checklist explains what to do when Tapwise looks switched on in
+  Accessibility but still doesn't work.
+
 ## [2.0.1] - 2026-12-13
 
 ### Changed

@@ -129,7 +129,7 @@ struct GeneralPage: View {
 
             Section {
                 step(1, m.granted, "Allow Accessibility access",
-                     "Tapwise needs it to send clicks. Switch Tapwise on in the list.", "Open Settings") {
+                     "Tapwise needs it to send clicks. Already switched on? That entry is from an older copy: remove it with \u{2212}, then add Tapwise again.", "Open Settings") {
                     SetupCheck.open(SetupCheck.accessibilityPane)
                 }
                 step(2, m.tapToClickOff, "Turn off macOS \u{201C}Tap to click\u{201D}",
