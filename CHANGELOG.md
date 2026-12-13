@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.0.2] - 2026-12-13
 
 ### Fixed
 - macOS no longer asks you to allow Tapwise in Accessibility again after every
