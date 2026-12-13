@@ -1,0 +1,389 @@
+import CoreGraphics
+import Foundation
+import os
+
+let log = Logger(subsystem: "io.github.usmannoor90.Tapwise", category: "engine")
+
+// ---------------------------------------------------------------------------
+// Tuning (seconds / screen points / fraction of trackpad size). Every value was
+// measured on real touches; see instant_release.py history before changing one.
+// ---------------------------------------------------------------------------
+let TAP_MAX_DURATION = 0.30  // longest touch that still counts as a 1-finger tap (measured slow taps: 0.28 s)
+let TAP_MAX_CURSOR_MOVE = 6.0  // px the cursor may move during a tap
+// macOS keeps the cursor still for a tap even when the finger slides a little,
+// so the cursor-move limit above is the real guard. Measured sloppy taps slide
+// 3-8% of the pad; this limit only rejects outright swipes.
+let TAP_MAX_FINGER_TRAVEL = 0.08
+// The 2nd/3rd tap of a double/triple-tap tends to be sloppier (a small flick on
+// the glass) while macOS still keeps the cursor still; allow more travel then.
+let DOUBLE_TAP_MAX_FINGER_TRAVEL = 0.10
+let DOUBLE_TAP_MAX_GAP = 0.38  // max time between taps for a double/triple click
+let DOUBLE_TAP_MAX_SHIFT = 10.0  // px the cursor may move between those taps
+// Tap, then touch down again within DRAG_ARM_WINDOW -> that touch is a
+// tap-and-drag. Measured on a real trackpad: moving the cursor after a click
+// never brings the finger back down sooner than 0.17 s, while a deliberate
+// quick tap-tap-drag lands within 0.06-0.11 s. 0.14 s sits between them, so
+// tapping something and moving the cursor never drags it. (Dragging without
+// the quick rhythm: press the trackpad and drag, which is native and instant.)
+let DRAG_ARM_WINDOW = 0.14
+let DRAG_START_MOVE = 6.0  // px of cursor movement that presses the button down (= tap wobble limit)
+let MULTITOUCH_COOLDOWN = 0.35  // ignore 1-finger taps this long after 2+ fingers
+let RIGHT_TAP_MAX_DURATION = 0.25  // longest 2-finger tap that right-clicks
+let RIGHT_TAP_MAX_CENTROID_TRAVEL = 0.03  // how far the midpoint of the 2 fingers may move
+// The trackpad often reports a phantom second contact for 1-2 frames as a
+// finger lands. A touch counts as multi-finger only after this many frames
+// (8 ms each) with 2+ contacts; a real two-finger tap shows 20-30.
+let MULTI_MIN_FRAMES = 3
+let TYPING_COOLDOWN = 0.30  // ignore taps this soon after a key press (palm guard)
+// While a finger is on the pad the trackpad reports ~125 frames a second. If
+// they stop mid-touch (a system dialog grabbed input, the device reset), the
+// lift will never arrive: after this long the touch is ended and any drag
+// released, so the button can never stay stuck down.
+let STALE_TOUCH_SECONDS = 1.0
+// The press guard only swallows a real press if the drag got a frame this
+// recently, i.e. a finger is verifiably still dragging.
+let PRESS_GUARD_FRESH_SECONDS = 0.15
+// The press guard's event tap sees every left-button down, our own included.
+// If this many of our clicks in a row never pass through it, macOS is
+// dropping what we post (seen in the wild: taps dead, process alive, fixed by
+// a restart), so the app relaunches itself.
+let MISSED_POSTS_BEFORE_RESTART = 2
+
+let SYNTHETIC_TAG: Int64 = 0x1E57A9  // marks events we post, so the press guard ignores them
+let MODIFIER_MASK: CGEventFlags = [.maskShift, .maskControl, .maskAlternate, .maskCommand]
+
+/// Per-feature switches from the menu. Written on the main thread, read by the
+/// touch thread (plain Bools: a stale read for one frame is harmless).
+public struct Features {
+    public var tapToClick = true
+    public var multiTap = true
+    public var tapDrag = true
+    public var rightClick = true
+    public var finderKeys = true
+    public var raiseDoubleClick = true
+    public init() {}
+}
+
+public var features = Features()
+
+/// Everything the engine reads from or sends to the system, swappable in tests.
+struct Env {
+    var monotonic: () -> Double = { ProcessInfo.processInfo.systemUptime }
+    var cursor: () -> CGPoint = { CGEvent(source: nil)?.location ?? .zero }
+    var physicalButtonDown: () -> Bool = {
+        CGEventSource.buttonState(.hidSystemState, button: .left)
+            || CGEventSource.buttonState(.hidSystemState, button: .right)
+    }
+    var secondsSinceKeypress: () -> Double = {
+        CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .keyDown)
+    }
+    /// Seconds since real (hardware) cursor movement or scrolling.
+    var secondsSincePointerInput: () -> Double = {
+        min(CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .mouseMoved),
+            CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .scrollWheel))
+    }
+    var post: (CGEventType, CGPoint, CGMouseButton, Int64, CGPoint?) -> Void = postMouseEvent
+    var cgPost: (CGEvent) -> Void = { $0.post(tap: .cghidEventTap) }
+    var tapCreate: (CGEventMask, UnsafeMutableRawPointer) -> CFMachPort? = { mask, refcon in
+        CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+                          eventsOfInterest: mask, callback: pressGuardCallback, userInfo: refcon)
+    }
+    var tapEnable: (CFMachPort?, Bool) -> Void = { port, on in
+        if let port { CGEvent.tapEnable(tap: port, enable: on) }
+    }
+}
+
+var env = Env()
+
+func postMouseEvent(_ type: CGEventType, _ loc: CGPoint, _ button: CGMouseButton = .left,
+                    _ clickState: Int64 = 1, _ delta: CGPoint? = nil) {
+    guard let ev = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: loc, mouseButton: button)
+    else { return }
+    ev.setIntegerValueField(.mouseEventClickState, value: clickState)
+    ev.setIntegerValueField(.eventSourceUserData, value: SYNTHETIC_TAG)
+    // Carry held modifier keys so Cmd/Shift/Option/Ctrl + tap work like a click.
+    ev.flags = CGEventSource.flagsState(.hidSystemState).intersection(MODIFIER_MASK)
+    if let delta {
+        ev.setIntegerValueField(.mouseEventDeltaX, value: Int64(delta.x.rounded()))
+        ev.setIntegerValueField(.mouseEventDeltaY, value: Int64(delta.y.rounded()))
+    }
+    if type == .leftMouseDown {
+        // Before posting: the tap thread can see the click before CGEventPost returns.
+        postCheck.posted = env.monotonic()
+    }
+    env.cgPost(ev)
+}
+
+/// Dropped-click self-check: did our last left-down reach the press guard tap?
+final class PostCheck {
+    var posted = 0.0, seen = 0.0, misses = 0, verified = false
+
+    /// Called about once a second while the press guard tap is live. True once
+    /// MISSED_POSTS_BEFORE_RESTART of our clicks in a row never reached it.
+    func dropped(now: Double) -> Bool {
+        let posted = self.posted, seen = self.seen
+        if posted != 0 && now - posted > 0.5 {
+            self.posted = 0
+            if seen >= posted && !verified {
+                verified = true
+                log.info("click path verified: macOS receives the clicks Tapwise posts")
+            }
+            misses = seen >= posted ? 0 : misses + 1
+        }
+        return misses >= MISSED_POSTS_BEFORE_RESTART
+    }
+}
+
+let postCheck = PostCheck()
+
+/// Monotonic time of the latest frame of a live drag, 0 when none. Read by the
+/// event tap without any lock: the touch thread may hold the state lock while it
+/// waits on the window server, which is itself waiting for the tap to answer.
+var dragFrameMono = 0.0
+
+func anyDragActive() -> Bool {
+    let t = dragFrameMono
+    return t != 0 && env.monotonic() - t < PRESS_GUARD_FRESH_SECONDS
+}
+
+// Raw finger record from MultitouchSupport (96 bytes, checked by a test).
+struct MTPoint { var x: Float = 0, y: Float = 0 }
+struct MTVector { var position = MTPoint(), velocity = MTPoint() }
+struct MTFinger {
+    var frame: Int32 = 0
+    var timestamp: Double = 0
+    var identifier: Int32 = 0
+    var state: Int32 = 0
+    var fingerId: Int32 = 0
+    var handId: Int32 = 0
+    var normalized = MTVector()  // 0.0-1.0 position on the glass
+    var size: Float = 0
+    var zero1: Int32 = 0
+    var angle: Float = 0
+    var majorAxis: Float = 0
+    var minorAxis: Float = 0
+    var mm = MTVector()
+    var zero2: (Int32, Int32) = (0, 0)
+    var density: Float = 0
+}
+
+func distance(_ a: CGPoint, _ b: CGPoint) -> Double {
+    ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)).squareRoot()
+}
+
+// ---------------------------------------------------------------------------
+// Gesture state machine (one instance per trackpad)
+// ---------------------------------------------------------------------------
+final class Gestures {
+    var lastTapUpTime = 0.0
+    var lastTapPos: CGPoint?
+    var clickCount = 0
+    var lastMultitouchTime = 0.0
+    var isDragging = false
+    var lastDragPos = CGPoint.zero
+    var lastFrameMono = 0.0  // monotonic time of the latest frame
+
+    var touching = false
+    var maxFingers = 0
+    var touchStartTime = 0.0
+    var touchStartPos: CGPoint?
+    var dragStartPos: CGPoint?
+    var fingerStart: [Int32: (Double, Double)] = [:]
+    var maxTravel = 0.0
+    var multiFrames = 0  // frames seen with 2+ contacts
+    var centroidStart: (Double, Double)?
+    var maxCentroidTravel = 0.0
+    var physicalClick = false  // trackpad was pressed during this touch
+    var typing = false  // touch began right after a key press
+
+    func resetTouch() {
+        touching = false
+        maxFingers = 0
+        touchStartTime = 0
+        touchStartPos = nil
+        dragStartPos = nil
+        fingerStart.removeAll(keepingCapacity: true)
+        maxTravel = 0
+        multiFrames = 0
+        centroidStart = nil
+        maxCentroidTravel = 0
+        physicalClick = false
+        typing = false
+    }
+
+    func forgetTaps() {
+        lastTapUpTime = 0
+        lastTapPos = nil
+        clickCount = 0
+    }
+
+    /// Never leave the left button stuck down.
+    func releaseDrag() {
+        if isDragging {
+            env.post(.leftMouseUp, env.cursor(), .left, 1, nil)
+            isDragging = false
+            dragFrameMono = 0
+            log.debug("drag released")
+        }
+    }
+
+    func reset() {
+        releaseDrag()
+        resetTouch()
+    }
+
+    /// `now` is the trackpad's own frame timestamp (seconds, 125 Hz). Using it
+    /// instead of the wall clock keeps tap durations and gaps correct even when
+    /// a busy system delivers the frames to us late.
+    func onFrame(_ fingers: UnsafeBufferPointer<MTFinger>, now: Double) {
+        lastFrameMono = env.monotonic()
+        let n = fingers.count
+        if n > 0 {
+            trackTravel(fingers)
+            if n > 1 { multiFrames += 1 }
+            // A brief phantom second contact counts as one finger.
+            let effective = (n == 1 || multiFrames >= MULTI_MIN_FRAMES) ? n : 1
+            if !touching { touchBegan(effective, now) } else { touchMoved(effective, now) }
+            // A real press is handled entirely by macOS; we must not add a
+            // second click (that would toggle checkboxes twice, etc.).
+            if !isDragging && !physicalClick && env.physicalButtonDown() {
+                physicalClick = true
+                dragStartPos = nil
+                log.debug("physical click, leaving it to macOS")
+            }
+        } else if touching {
+            touchEnded(now)
+        }
+        if isDragging { dragFrameMono = lastFrameMono }
+    }
+
+    private func trackTravel(_ fingers: UnsafeBufferPointer<MTFinger>) {
+        var cx = 0.0, cy = 0.0
+        for f in fingers {
+            let fx = Double(f.normalized.position.x), fy = Double(f.normalized.position.y)
+            cx += fx
+            cy += fy
+            if let start = fingerStart[f.identifier] {
+                let travel = ((fx - start.0) * (fx - start.0) + (fy - start.1) * (fy - start.1)).squareRoot()
+                maxTravel = max(maxTravel, travel)
+            } else {
+                fingerStart[f.identifier] = (fx, fy)
+            }
+        }
+        if fingers.count > 1 {
+            // Midpoint travel: immune to the trackpad swapping finger IDs,
+            // which makes per-finger travel jump by the finger spacing.
+            cx /= Double(fingers.count)
+            cy /= Double(fingers.count)
+            if let s = centroidStart {
+                let d = ((cx - s.0) * (cx - s.0) + (cy - s.1) * (cy - s.1)).squareRoot()
+                maxCentroidTravel = max(maxCentroidTravel, d)
+            } else {
+                centroidStart = (cx, cy)
+            }
+        }
+    }
+
+    private func touchBegan(_ n: Int, _ now: Double) {
+        touching = true
+        maxFingers = n
+        touchStartTime = now
+        touchStartPos = env.cursor()
+        typing = env.secondsSinceKeypress() < TYPING_COOLDOWN
+        if features.tapToClick && features.tapDrag
+            && n == 1
+            && clickCount == 1  // no drag right after a double-click
+            && !typing
+            && (now - lastTapUpTime) < DRAG_ARM_WINDOW
+            && (now - lastMultitouchTime) > MULTITOUCH_COOLDOWN {
+            dragStartPos = touchStartPos
+        }
+    }
+
+    private func touchMoved(_ n: Int, _ now: Double) {
+        maxFingers = max(maxFingers, n)
+        if n > 1 {
+            // Scroll / multi-finger gesture: cancel any tap-drag in progress.
+            lastMultitouchTime = now
+            releaseDrag()
+            dragStartPos = nil
+            forgetTaps()
+        } else if maxFingers == 1 {
+            if let start = dragStartPos, !isDragging {
+                let elapsed = now - touchStartTime
+                // Press the button once the finger actually moves, or is held
+                // longer than a tap; lifting before that is the second tap of
+                // a double-click.
+                if distance(env.cursor(), start) > DRAG_START_MOVE || elapsed > TAP_MAX_DURATION {
+                    isDragging = true
+                    lastDragPos = start
+                    env.post(.leftMouseDown, start, .left, 1, nil)
+                    log.debug("drag started (\(Int(elapsed * 1000)) ms after landing)")
+                }
+            }
+            if isDragging {
+                let cur = env.cursor()
+                let delta = CGPoint(x: cur.x - lastDragPos.x, y: cur.y - lastDragPos.y)
+                lastDragPos = cur
+                env.post(.leftMouseDragged, cur, .left, 1, delta)
+            }
+        }
+    }
+
+    /// True if this touch is a candidate 2nd/3rd tap of a multi-click.
+    private func followsTap(_ now: Double, _ cur: CGPoint) -> Bool {
+        guard features.multiTap, let last = lastTapPos else { return false }
+        return now - lastTapUpTime < DOUBLE_TAP_MAX_GAP && distance(cur, last) < DOUBLE_TAP_MAX_SHIFT
+    }
+
+    private func touchEnded(_ now: Double) {
+        let cur = env.cursor()
+        let duration = now - touchStartTime
+        let cursorMove = touchStartPos.map { distance(cur, $0) } ?? 0
+        let travelLimit = followsTap(now, cur) ? DOUBLE_TAP_MAX_FINGER_TRAVEL : TAP_MAX_FINGER_TRAVEL
+
+        if isDragging {
+            // The whole point: release the instant the last finger lifts.
+            env.post(.leftMouseUp, cur, .left, 1, nil)
+            isDragging = false
+            dragFrameMono = 0
+            forgetTaps()
+            log.debug("drag ended")
+        } else if physicalClick || typing {
+            forgetTaps()
+            if typing { log.debug("touch ignored: typing") }
+        } else if features.tapToClick
+            && maxFingers == 1
+            && duration < TAP_MAX_DURATION
+            && cursorMove < TAP_MAX_CURSOR_MOVE
+            && maxTravel < travelLimit
+            && (now - lastMultitouchTime) > MULTITOUCH_COOLDOWN {
+            let pos: CGPoint
+            if followsTap(now, cur), let last = lastTapPos {
+                clickCount += 1  // double, triple, ... at the same spot
+                pos = last
+            } else {
+                clickCount = 1
+                pos = cur
+            }
+            env.post(.leftMouseDown, pos, .left, Int64(clickCount), nil)
+            env.post(.leftMouseUp, pos, .left, Int64(clickCount), nil)
+            lastTapUpTime = now
+            lastTapPos = pos
+            log.debug("tap x\(self.clickCount) (\(Int(duration * 1000)) ms)")
+        } else if features.rightClick
+            && maxFingers == 2
+            && duration < RIGHT_TAP_MAX_DURATION
+            && maxCentroidTravel < RIGHT_TAP_MAX_CENTROID_TRAVEL {
+            env.post(.rightMouseDown, cur, .right, 1, nil)
+            env.post(.rightMouseUp, cur, .right, 1, nil)
+            lastMultitouchTime = now
+            forgetTaps()
+            log.debug("right click")
+        } else {
+            if maxFingers > 1 { lastMultitouchTime = now }
+            forgetTaps()
+        }
+        resetTouch()
+    }
+}
