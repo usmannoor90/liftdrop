@@ -33,10 +33,10 @@ coding assistants working on this repo.)
    The Release workflow builds `Tapwise.zip` and publishes a GitHub release
    whose notes are that CHANGELOG section.
 6. Update the README download link if the asset name changed.
-7. Update the Homebrew cask in
-   [usmannoor90/homebrew-tap](https://github.com/usmannoor90/homebrew-tap):
-   in `Casks/tapwise.rb` set `version` and `sha256` (from
-   `curl -sL <release zip url> | shasum -a 256`), commit and push.
+7. Nothing to do for Homebrew: a workflow in
+   [usmannoor90/homebrew-tap](https://github.com/usmannoor90/homebrew-tap)
+   points the cask at the latest release within 6 hours. To update it now,
+   run its "Update Tapwise cask" workflow (Actions tab, Run workflow).
 
 ## Signing certificate
 
