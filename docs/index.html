@@ -109,11 +109,35 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 @media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
 .taps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .tap{border:0;border-radius:18px;min-height:170px;padding:16px;text-align:left;cursor:pointer;font:inherit;color:#fff;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
-.tap.mac{background:#02110c}.tap.tw{background:#1a422f}
+.playgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(20px,3vw,40px);margin-top:clamp(8px,2vw,20px);align-items:start}
+@media(max-width:860px){.playgrid{grid-template-columns:minmax(0,1fr)}}
+.seg{display:inline-flex;padding:4px;border-radius:99px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);margin-bottom:14px}
+.seg button{border:0;background:none;font:600 15px "Instrument Sans",sans-serif;color:var(--mute);padding:8px 16px;border-radius:99px;cursor:pointer;min-height:40px}
+.seg button[aria-checked="true"]{background:var(--blue);color:var(--on)}
+.pad{position:relative;border-radius:clamp(18px,2.4vw,30px);background:var(--alu);padding:clamp(14px,2vw,24px);box-shadow:inset 0 1px 0 #ffffff55,inset 0 0 0 1px #02110c14;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;cursor:default}
+.pad:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:12px;overflow:hidden;aspect-ratio:5/3}
+.board .sq{background:#e7dcc0}.board .sq.d{background:#1a422f}
+.knight{position:absolute;left:0;top:0;width:20%;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(34px,5vw,58px);line-height:1;color:#02110c;text-shadow:0 1px 0 #f3ebd6,0 0 6px #f3ebd6aa;cursor:grab;touch-action:none;transition:transform .12s ease-out}
+.knight.held{cursor:grabbing;transition:none;filter:drop-shadow(0 10px 10px #02110c66)}
+.knight.lag{outline:2px dashed #f3ebd6;outline-offset:-6px;border-radius:12px}
+.pad .rip{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #f3ebd6;box-shadow:0 0 0 2px #02110c55;pointer-events:none;animation:ring .5s ease-out forwards}
+.pad .rip.r{border-style:double;border-width:6px}
+.readout h3{margin:4px 0 10px}.readout h3+.bars{margin-bottom:10px}
+.log{list-style:none;margin:0 0 22px;padding:0;font-size:15px}
+@media(min-width:861px){.log{min-height:198px}}
+.log li{display:flex;gap:10px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.log li.empty{color:var(--mute)}.log li span{color:var(--mute);white-space:nowrap}
+.log li:first-child:not(.empty){font-weight:600}
+.bars div{display:grid;grid-template-columns:76px minmax(0,1fr) 56px;align-items:center;gap:10px;margin:8px 0;font-size:15px}
+.bars i{height:12px;border-radius:99px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.bars em{display:block;height:100%;width:0;background:var(--blue);border-radius:99px;transition:width .35s ease-out}
+.bars b{text-align:right;font-variant-numeric:tabular-nums}
+.meterline{color:var(--mute);font-size:15px;margin-top:12px}
 .tap .n{font:800 56px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.04em}.tap small{font-size:14px;opacity:.85}
 .tap .ring{position:absolute;width:30px;height:30px;border-radius:50%;border:3px solid #fff;transform:translate(-50%,-50%) scale(.3);opacity:0;pointer-events:none}
 .tap .ring.go{animation:ring .45s ease-out}
-@keyframes ring{from{opacity:1;transform:translate(-50%,-50%) scale(.3)}to{opacity:0;transform:translate(-50%,-50%) scale(3)}}
+@keyframes ring{from{opacity:1;transform:scale(.35)}to{opacity:0;transform:scale(1.8)}}
 .facts{margin-top:clamp(32px,4vw,56px);max-width:none;font-size:clamp(18px,1.6vw,22px);color:var(--mute)}.facts b{color:var(--ink);font-weight:600}
 /* finder */
 .finderband{background:var(--soft)}
@@ -123,6 +147,8 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .wbody{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:330px}
 .side{border-right:1px solid var(--line);padding:12px;font-size:14px;color:var(--mute);background:color-mix(in srgb,var(--soft) 60%,transparent)}
 .side div{padding:5px 8px;border-radius:6px}.side .on{background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--ink)}
+.grid:focus-visible{outline:3px solid var(--sky);outline-offset:-3px}
+.menu .mi:focus{outline:none}.menu .mi.tw:focus{background:var(--blue);color:var(--on)}
 .grid{position:relative;display:flex;flex-wrap:wrap;align-content:flex-start;gap:14px;padding:20px}
 .item{width:96px;padding:8px 4px;border-radius:8px;text-align:center;font-size:13px;cursor:default}
 .item.sel{background:color-mix(in srgb,var(--blue) 18%,transparent)}.item.cut{opacity:.4}
@@ -151,6 +177,22 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .pill .x{position:absolute;top:2px;right:2px;width:16px;height:16px;border:0;border-radius:50%;background:#555;color:#fff;font-size:10px;line-height:16px;padding:0;cursor:pointer}
 .pill .ok{color:#34c759;font-size:16px}
 .legend{margin-top:18px;color:var(--mute);font-size:15px}
+.news{display:flex;align-items:center;gap:10px;margin-top:14px;padding:8px 14px 8px 8px;border-radius:99px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none;font-size:14px;max-width:100%}
+.news b{flex:none;background:var(--blue);color:var(--on);border-radius:99px;padding:3px 10px;font-weight:600}
+.news span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.news i{font-style:normal;color:var(--mute)}.news:hover i{color:var(--ink)}
+.builder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,64px);margin-top:clamp(28px,4vw,48px);align-items:start}
+@media(max-width:860px){.builder{grid-template-columns:minmax(0,1fr)}}
+.builder .seg{margin-top:16px;flex-wrap:wrap}
+.rows{list-style:none;margin:0;padding:6px;border-radius:14px;background:var(--win);box-shadow:0 0 0 1px var(--line)}
+.rows li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:9px;min-height:44px}
+.rows li+li{border-top:1px solid var(--line)}
+.rows label{flex:1;display:flex;align-items:center;gap:10px;cursor:pointer;font-size:15px}
+.rows input{width:18px;height:18px;accent-color:var(--blue)}
+.rows li.off label{color:var(--mute)}
+.rows button{border:0;background:var(--soft);color:var(--ink);border-radius:8px;width:36px;height:36px;cursor:pointer;font-size:16px}
+.rows button:disabled{opacity:.35;cursor:default}
+.rows button:focus-visible,.rows input:focus-visible,.seg button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 .legend b{color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 .chips span{padding:6px 12px;border-radius:99px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
@@ -194,6 +236,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
       </div>
       <div class="brew"><code id="brew">brew install --cask usmannoor90/tap/liftdrop</code><button type="button" id="copybrew">Copy</button></div>
       <p class="meta">For macOS 13 or later, on Apple silicon and Intel. Open source (MIT), formerly Tapwise.</p>
+      <a class="news" id="news" href="https://github.com/usmannoor90/liftdrop/releases/latest" hidden><b id="newsv"></b><span id="newst"></span><i aria-hidden="true">→</i></a>
       </div>
     </div>
     <div id="try" class="stage">
@@ -206,16 +249,33 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
   </div>
 </header>
 
-<section class="band">
-  <div class="in split">
+<section class="band" id="play">
+  <div class="in">
     <div>
       <h2>Every tap waits. Every drag lingers.</h2>
       <p class="lead">With Tap to click on, macOS holds back each tap to see if a second one is coming. With “Use trackpad for dragging” on, it keeps holding whatever you dragged after your finger is gone.</p>
-      <p>LiftDrop takes over tapping and does it the Windows Precision Touchpad way: a tap clicks when your finger lifts, tap-tap-drag drops the instant you lift, and two-finger tap right-clicks. Tap both pads and compare.</p>
+      <p>LiftDrop takes over tapping and does it the Windows Precision Touchpad way: a tap clicks when your finger lifts, tap-tap-drag drops the instant you lift, and two-finger tap right-clicks. Try every gesture on the pad, then switch to macOS and feel the wait.</p>
     </div>
-    <div class="taps">
-      <button class="tap mac" type="button" id="tmac"><small>macOS tap to click</small><span class="n" id="nmac">0</span><small id="lmac">clicks, each waits about 0.3 s</small></button>
-      <button class="tap tw" type="button" id="ttw"><small>LiftDrop</small><span class="n" id="ntw">0</span><small id="ltw">clicks, instant</small></button>
+  </div>
+  <div class="in playgrid">
+    <div>
+      <div class="seg" role="radiogroup" aria-label="Feel the pad as">
+        <button type="button" role="radio" aria-checked="true" data-mode="tw">With LiftDrop</button><button type="button" role="radio" aria-checked="false" data-mode="mac">macOS today</button>
+      </div>
+      <div class="pad" id="pad" tabindex="0" role="application" aria-roledescription="trackpad playground" aria-describedby="padhelp">
+        <div class="board" id="board"></div>
+      </div>
+      <p class="hint" id="padhelp">Click or tap, double or triple tap, right-click or two-finger tap, or drag the knight. Hold ⌘ or ⇧ while you click. Keyboard: Enter clicks, Shift F10 right-clicks, Space picks up the knight, arrows move it.</p>
+    </div>
+    <div class="readout">
+      <h3>What LiftDrop understood</h3>
+      <ol class="log" id="log" aria-live="polite"><li class="empty">Your gestures show up here.</li></ol>
+      <h3>Your waiting time</h3>
+      <div class="bars">
+        <div><span>macOS</span><i><em id="barmac"></em></i><b id="waitmac">0.0 s</b></div>
+        <div><span>LiftDrop</span><i><em id="bartw"></em></i><b id="waittw">0.0 s</b></div>
+      </div>
+      <p class="meterline" id="meterline">Every tap on macOS waits about 0.3 s to see if another is coming, and every drag is held about 0.5 s after you lift.</p>
     </div>
   </div>
   <div class="in"><p class="facts">A click the instant your finger lifts, <b>no half-second drag hold</b>, about <b>13 MB of memory</b> as a native menu-bar app, and <b>nothing sent over the network</b>.</p></div>
@@ -229,16 +289,26 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
       <div class="chips"><span>New File ▸ any type</span><span>New Folder</span><span>Cut and Paste Here</span><span>Copy Path</span><span>Copy Name</span><span>Open in any app</span><span>Choose App…</span><span>Show Hidden Files</span></div>
       <p>Each app shows only on what it can open. You pick what appears on folders, on files and on empty space, in a sample Finder window inside LiftDrop. Nothing ever replaces an existing file.</p>
       <p class="legend"><b>Try it:</b> right-click the folder, the file or empty space in the window. On a phone, press and hold.</p>
-      <p class="legend"><b>Cut with the keyboard:</b> click a file and press <kbd>⌘X</kbd> (or <kbd>Ctrl X</kbd>), click the Projects folder and press <kbd>⌘V</kbd>. <kbd>Esc</kbd> or the × cancels.</p>
+      <p class="legend"><b>Cut with the keyboard:</b> click a file (⌘-click to pick more) and press <kbd>⌘X</kbd> (or <kbd>Ctrl X</kbd>), click the Projects folder and press <kbd>⌘V</kbd>. <kbd>Esc</kbd> cancels, the × on a card keeps that one file.</p>
     </div>
     <div class="win" id="win">
       <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Desktop</span></div>
       <div class="pill" id="pill" aria-live="polite"></div>
       <div class="wbody">
         <div class="side"><div>Recents</div><div>Applications</div><div class="on">Desktop</div><div>Documents</div><div>Downloads</div><div>My Passport</div></div>
-        <div class="grid" id="grid"></div>
+        <div class="grid" id="grid" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="Desktop files. Arrow keys pick a file, Shift F10 opens the right-click menu"></div>
       </div>
     </div>
+  </div>
+  <div class="in builder" id="builder">
+    <div>
+      <h3>Build your menu</h3>
+      <p class="legend">Like the Right-Click page in LiftDrop: choose a place, switch items on or off, move them up. Then right-click that place in the window above.</p>
+      <div class="seg" role="radiogroup" aria-label="Menu for">
+        <button type="button" role="radio" aria-checked="true" data-place="folder">On a folder</button><button type="button" role="radio" aria-checked="false" data-place="file">On a file</button><button type="button" role="radio" aria-checked="false" data-place="empty">On empty space</button>
+      </div>
+    </div>
+    <ol class="rows" id="rows" aria-label="Menu items"></ol>
   </div>
 </section>
 <div class="menu" id="menu" role="menu" hidden></div>
@@ -246,7 +316,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 
 <section class="band">
   <div class="in split">
-    <div class="video"><video src="tapwise-demo.mp4" poster="tapwise-demo.gif" autoplay loop muted playsinline aria-label="LiftDrop's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts"></video></div>
+    <div class="video"><video src="tapwise-demo.mp4" poster="media/try-poster.jpg" preload="none" loop muted playsinline aria-label="LiftDrop's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts"></video></div>
     <div>
       <h2>Real taps, recorded</h2>
       <p class="lead">Single taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts. Recorded on a MacBook in LiftDrop's own Try It board.</p>
@@ -262,10 +332,10 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
       <p class="lead">⌘X three photos and a pill drops from the notch with a card for each. × leaves one behind. ⌘V in another folder moves the rest, and the pill says how many moved.</p>
       <p>Finder does the move itself, so you get its progress bar and ⌘Z undo. Esc cancels the cut.</p>
     </div>
-    <div class="video"><video src="media/cut-paste.mp4" poster="media/pill-cut.png" autoplay loop muted playsinline aria-label="Three photos cut with ⌘X; the pill shows a card for each; × removes one; ⌘V in Photos moves the other two and the pill says Moved 2 items"></video></div>
+    <div class="video"><video src="media/cut-paste.mp4" poster="media/cut-paste-poster.jpg" preload="none" loop muted playsinline aria-label="Three photos cut with ⌘X; the pill shows a card for each; × removes one; ⌘V in Photos moves the other two and the pill says Moved 2 items"></video></div>
   </div>
   <div class="in split">
-    <div class="video"><video src="media/right-click.mp4" autoplay loop muted playsinline aria-label="Right-click on empty space, New File, Markdown makes untitled.md; then the right-click menu on a photo"></video></div>
+    <div class="video"><video src="media/right-click.mp4" poster="media/right-click-poster.jpg" preload="none" loop muted playsinline aria-label="Right-click on empty space, New File, Markdown makes untitled.md; then the right-click menu on a photo"></video></div>
     <div>
       <h2>The right-click menu, recorded</h2>
       <p class="lead">New File ▸ Markdown makes untitled.md right where you clicked. On a file you get Copy Path, Copy Name, Cut and Open in.</p>
@@ -323,9 +393,22 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <script>
 {
 const $=s=>document.querySelector(s), reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const toast=$('#toast');let tt;
 function say(t){toast.textContent=t;toast.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toast.hidden=true,2200)}
-$('#copybrew').onclick=()=>{navigator.clipboard?.writeText($('#brew').textContent);say('Copied the Homebrew command')};
+$('#copybrew').onclick=()=>{navigator.clipboard?.writeText($('#brew').textContent).catch(()=>{});say('Copied the Homebrew command')};
+
+/* What's new: the latest release, straight from GitHub; stays hidden if that fails */
+(async()=>{try{let d=JSON.parse(sessionStorage.getItem('rel')||'null');
+  if(!d){const r=await fetch('https://api.github.com/repos/usmannoor90/liftdrop/releases/latest');if(!r.ok)return;d=await r.json();sessionStorage.setItem('rel',JSON.stringify({tag_name:d.tag_name,published_at:d.published_at,body:d.body}))}
+  const line=(d.body||'').split('\n').find(l=>/^\s*[-*] /.test(l));if(!d.tag_name||!line)return;
+  const txt=line.replace(/^\s*[-*] /,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[*_`]/g,'');
+  const days=Math.round((Date.now()-new Date(d.published_at))/864e5);
+  $('#newsv').textContent='New in '+d.tag_name.replace(/^v/,'');$('#newst').textContent=(days<1?'Today: ':days<2?'Yesterday: ':days<31?days+' days ago: ':'')+txt;$('#news').hidden=false}catch{}})();
+
+/* clips load and play only on screen; with reduced motion they wait for the play button */
+for(const v of document.querySelectorAll('video')){if(reduce){v.controls=true;continue}
+  new IntersectionObserver(([e])=>e.isIntersecting?v.play().catch(()=>{v.controls=true}):v.pause(),{threshold:.25}).observe(v)}
 
 /* drag demo: same drag in both panes; macOS keeps holding 500 ms after release */
 const HOLD=500, arrow='<svg width="18" height="22" viewBox="0 0 18 22"><path d="M1 1v17l4.5-4.2 3 6.7 3-1.4-3-6.5H15z" fill="#fff" stroke="#000" stroke-width="1.3"/></svg>';
@@ -366,47 +449,122 @@ function tick(now){if(!user){const t=((now-t0)%4200)/4200,[x,y,s]=path(t);
 function start(){panes.forEach(home);if(!reduce)requestAnimationFrame(tick)}
 new ResizeObserver(()=>panes.forEach(p=>{if(!p.held)home(p)})).observe(panes[0].el);start();
 
-/* tap demo */
-const counts={mac:0,tw:0};
-for(const k of['mac','tw']){const b=$('#t'+k);b.addEventListener('click',e=>{const r=b.getBoundingClientRect(),x=(e.clientX||r.left+r.width/2)-r.left,y=(e.clientY||r.top+r.height/2)-r.top;
-  setTimeout(()=>{counts[k]++;$('#n'+k).textContent=counts[k];const g=document.createElement('span');g.className='ring go';g.style.left=x+'px';g.style.top=y+'px';b.append(g);setTimeout(()=>g.remove(),500);
-    if(k==='mac')$('#lmac').textContent='clicks, '+(counts.mac*0.3).toFixed(1)+' s spent waiting'},k==='mac'?300:0)})}
+/* trackpad playground: every gesture, felt as LiftDrop or as macOS */
+const pad=$('#pad'),board=$('#board'),logEl=$('#log'),COLS=5,ROWS=3,TAPWAIT=300,DRAGHOLD=500;
+let mode='tw';
+board.innerHTML=Array.from({length:COLS*ROWS},(_,i)=>'<i class="sq'+((i%COLS+Math.floor(i/COLS))%2?' d':'')+'"></i>').join('')+'<span class="knight" id="knight" aria-hidden="true">♞</span>';
+const knight=$('#knight');let kn={c:1,r:1},held=false,kbHeld=false,lagT=0;
+const sq=()=>board.clientWidth/COLS;
+function setKnight(x,y){knight.style.transform='translate('+x+'px,'+y+'px)'}
+function snap(){setKnight(kn.c*sq(),kn.r*sq())}
+function cellAt(x,y){const s=sq();return{c:Math.max(0,Math.min(COLS-1,Math.floor(x/s))),r:Math.max(0,Math.min(ROWS-1,Math.floor(y/s)))}}
+const files='abcde';
+function log(what,how){const li=document.createElement('li');li.innerHTML=esc(what)+'<span>'+esc(how)+'</span>';const e=logEl.querySelector('.empty');if(e)e.remove();logEl.prepend(li);while(logEl.children.length>6)logEl.lastChild.remove()}
+const waited={mac:0,tw:0};let gestures=0;
+function count(sec){gestures++;waited.mac+=sec;const mx=Math.max(waited.mac,.001);
+  $('#barmac').style.width=(waited.mac/mx*100)+'%';$('#bartw').style.width='0%';
+  $('#waitmac').textContent=waited.mac.toFixed(1)+' s';
+  const day=TAPWAIT*1000/1000/60;// 1,000 taps a day, each held back TAPWAIT ms
+  $('#meterline').textContent=gestures+(gestures>1?' gestures':' gesture')+': macOS would have made you wait '+waited.mac.toFixed(1)+' s, LiftDrop 0 s. At 1,000 taps a day, that is '+day+' minutes a day, about '+Math.round(day*365/60)+' hours a year.'}
+function rip(x,y,right){const g=document.createElement('span');g.className='rip'+(right?' r':'');g.style.left=x+'px';g.style.top=y+'px';pad.append(g);setTimeout(()=>g.remove(),520)}
+const mods=e=>(e.metaKey?'⌘':'')+(e.ctrlKey&&e.type!=='contextmenu'?'⌃':'')+(e.altKey?'⌥':'')+(e.shiftKey?'⇧':'');
+const names=['','Tap: click','Double tap: double-click','Triple tap: triple-click'];
+let pend=null,pendT=0,seqT=0;
+function emit(n,x,y,m,late){rip(x,y);log((m?m+'-':'')+names[Math.min(n,3)].replace(/^./,c=>m?c.toLowerCase():c),late?'after '+TAPWAIT+' ms':'instant')}
+function tap(n,x,y,m){
+  clearTimeout(seqT);seqT=setTimeout(()=>count(TAPWAIT/1000),TAPWAIT);// a tap sequence ends when no tap follows
+  if(mode==='tw')return emit(n,x,y,m,false);
+  clearTimeout(pendT);pend={n,x,y,m};pendT=setTimeout(()=>{emit(pend.n,pend.x,pend.y,pend.m,true);pend=null},TAPWAIT)}
+const local=e=>{const r=pad.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+let moved=false,touches=0,twoAt=0;
+pad.addEventListener('click',e=>{if(e.target===knight&&moved){moved=false;return}const[x,y]=local(e);tap(e.detail||1,x,y,mods(e))});
+pad.addEventListener('contextmenu',e=>{e.preventDefault();const[x,y]=local(e);rip(x,y,true);log('Two-finger tap: right-click','instant');count(0)});
+pad.addEventListener('touchstart',e=>{touches=Math.max(touches,e.touches.length);if(e.touches.length===2)twoAt=performance.now()},{passive:true});
+pad.addEventListener('touchend',e=>{if(e.touches.length)return;if(touches===2&&performance.now()-twoAt<350){const t=e.changedTouches[0],r=pad.getBoundingClientRect();rip(t.clientX-r.left,t.clientY-r.top,true);log('Two-finger tap: right-click','instant');count(0);e.preventDefault()}touches=0});
+// drag the knight; on macOS it keeps following you for half a second after you let go
+let grabOff=[0,0],last=[0,0];
+function follow(e){const b=board.getBoundingClientRect();last=[e.clientX,e.clientY];setKnight(e.clientX-b.left-grabOff[0],e.clientY-b.top-grabOff[1])}
+function land(late){knight.classList.remove('held','lag');const b=board.getBoundingClientRect(),s=sq(),k=new DOMMatrix(getComputedStyle(knight).transform);kn=cellAt(k.m41+s/2,k.m42+s/2);snap();
+  const where='to '+files[kn.c]+(ROWS-kn.r);log('Tap-tap-drag: knight '+where,late?'dropped '+DRAGHOLD+' ms after you lifted':'dropped as you lifted');count(DRAGHOLD/1000)}
+knight.addEventListener('pointerdown',e=>{e.stopPropagation();if(lagT)return;held=true;moved=false;knight.classList.add('held');const k=knight.getBoundingClientRect();grabOff=[e.clientX-k.left,e.clientY-k.top];knight.setPointerCapture(e.pointerId)});
+knight.addEventListener('pointermove',e=>{if(!held)return;moved=true;follow(e)});
+knight.addEventListener('pointerup',e=>{if(!held)return;held=false;if(!moved){knight.classList.remove('held');return}
+  if(mode==='tw')return land(false);
+  knight.classList.add('lag');const f=ev=>follow(ev);addEventListener('pointermove',f);lagT=setTimeout(()=>{removeEventListener('pointermove',f);lagT=0;land(true)},DRAGHOLD)});
+// keyboard
+pad.addEventListener('keydown',e=>{const s=sq();
+  if(e.key==='Enter'){e.preventDefault();tap(1,pad.clientWidth/2,pad.clientHeight/2,mods(e))}
+  else if(e.key==='ContextMenu'||(e.key==='F10'&&e.shiftKey)){e.preventDefault();rip(pad.clientWidth/2,pad.clientHeight/2,true);log('Two-finger tap: right-click','instant');count(0)}
+  else if(e.key===' '){e.preventDefault();if(!kbHeld){kbHeld=true;knight.classList.add('held');log('Knight picked up','arrows move it, Space drops it')}
+    else{kbHeld=false;if(mode==='tw')land(false);else{knight.classList.add('lag');setTimeout(()=>land(true),DRAGHOLD)}}}
+  else if(kbHeld&&e.key.startsWith('Arrow')){e.preventDefault();const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    kn={c:Math.max(0,Math.min(COLS-1,kn.c+d[0])),r:Math.max(0,Math.min(ROWS-1,kn.r+d[1]))};setKnight(kn.c*s,kn.r*s)}});
+document.querySelectorAll('#play .seg button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;
+  document.querySelectorAll('#play .seg button').forEach(o=>o.setAttribute('aria-checked',o===b));
+  log(mode==='mac'?'Now feeling macOS':'Now feeling LiftDrop',mode==='mac'?'taps wait, drags linger':'instant')}));
+new ResizeObserver(()=>{if(!held&&!lagT)snap()}).observe(board);snap();
 
 /* finder right-click demo */
-let items=[{n:'Projects',k:'folder'},{n:'notes.txt',k:'txt'},{n:'photo.jpg',k:'jpg'},{n:'app.py',k:'py'}],cut=[],sel=null,target=null;
+let items=[{n:'Projects',k:'folder'},{n:'notes.txt',k:'txt'},{n:'photo.jpg',k:'jpg'},{n:'app.py',k:'py'},{n:'Report.pdf',k:'pdf'},{n:'todo.md',k:'md'}],cut=[],sel=null,target=null;
+const multi=new Set();
+const picked=i=>multi.size>1&&multi.has(i)?[...multi].map(j=>items[j].n):[items[i].n];
 const grid=$('#grid'),menu=$('#menu');
-const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function draw(){grid.innerHTML=items.map((it,i)=>'<div class="item'+(sel===i?' sel':'')+(cut.includes(it.n)?' cut':'')+(it.fresh?' new':'')+'" data-i="'+i+'"><div class="ic">'+(it.k==='folder'?'<div class="fold"></div>':'<div class="doc" data-ext="'+esc(it.k)+'"></div>')+'</div>'+esc(it.n)+'</div>').join('');items.forEach(i=>delete i.fresh)}
+function draw(){grid.innerHTML=items.map((it,i)=>'<div role="option" aria-selected="'+(sel===i||multi.has(i))+'" class="item'+(sel===i||multi.has(i)?' sel':'')+(cut.includes(it.n)?' cut':'')+(it.fresh?' new':'')+'" data-i="'+i+'"><div class="ic">'+(it.k==='folder'?'<div class="fold"></div>':'<div class="doc" data-ext="'+esc(it.k)+'"></div>')+'</div>'+esc(it.n)+'</div>').join('');items.forEach(i=>delete i.fresh)}
 function unique(base,ext){let n=base+(ext?'.'+ext:''),c=2;while(items.some(i=>i.n===n))n=base+' '+(c++)+(ext?'.'+ext:'');return n}
-const apps={folder:['VS Code','Terminal'],txt:['TextEdit','VS Code'],py:['VS Code','PyCharm'],jpg:['Preview','Photoshop']};
+const apps={folder:['VS Code','Terminal'],txt:['TextEdit','VS Code'],py:['VS Code','PyCharm'],jpg:['Preview','Photoshop'],pdf:['Preview','Acrobat'],md:['VS Code','Typora']};
 const types=[['Text','txt'],['Markdown','md'],['Python','py'],['Swift','swift'],['HTML','html'],['YAML (your type)','yaml']];
 function mi(label,act,extra=''){return '<div class="mi tw'+extra+'" role="menuitem" data-a="'+act+'">'+label+'</div>'}
+// The menu builder: which LiftDrop items show at each place, in what order (like RCStore in the app).
+const ITEMS={newfile:'New File ▸',newfolder:'New Folder',cut:'Cut',paste:'Paste Here',path:'Copy Path',name:'Copy Name',hidden:'Show Hidden Files',apps:'Open in VS Code, Terminal…',openin:'Open in ▸ (more apps, Choose App…)'};
+const FITS={folder:['newfile','newfolder','cut','paste','path','name','apps','openin'],file:['cut','path','name','apps','openin'],empty:['newfile','newfolder','paste','path','hidden','apps','openin']};
+const cfg={};for(const k in FITS)cfg[k]=FITS[k].map(id=>({id,on:true}));
+let bplace='folder';
+function rows(){const list=cfg[bplace];$('#rows').innerHTML=list.map((r,i)=>'<li class="'+(r.on?'':'off')+'"><label><input type="checkbox" data-i="'+i+'"'+(r.on?' checked':'')+'>'+esc(ITEMS[r.id])+'</label><button type="button" data-up="'+i+'" aria-label="Move '+esc(ITEMS[r.id])+' up"'+(i?'':' disabled')+'>↑</button></li>').join('')}
+$('#rows').addEventListener('change',e=>{const i=e.target.dataset.i;if(i==null)return;cfg[bplace][i].on=e.target.checked;rows();$('#rows').querySelector('input[data-i="'+i+'"]').focus()});
+$('#rows').addEventListener('click',e=>{const b=e.target.closest('button[data-up]');if(!b)return;const i=+b.dataset.up,l=cfg[bplace];[l[i-1],l[i]]=[l[i],l[i-1]];rows();const n=$('#rows').querySelector('button[data-up="'+(i-1)+'"]');(n&&!n.disabled?n:$('#rows').querySelector('input[data-i="'+(i-1)+'"]')).focus()});
+document.querySelectorAll('#builder .seg button').forEach(b=>b.addEventListener('click',()=>{bplace=b.dataset.place;document.querySelectorAll('#builder .seg button').forEach(o=>o.setAttribute('aria-checked',o===b));rows()}));
+rows();
 function build(it){const finder=it?['Open','Get Info','Rename','Compress']:['Get Info','Use Groups','Show View Options'];
   let h=finder.map(f=>'<div class="mi off" role="menuitem" aria-disabled="true">'+f+'</div>').join('')+'<hr>';
-  const place=it?(it.k==='folder'?'folder':'file'):'empty';
-  if(place!=='file')h+='<div class="mi tw" role="menuitem" data-sub="1">New File<span class="k">▸</span><div class="menu sub">'+types.map(([l,e])=>'<div class="mi" role="menuitem" data-a="new:'+e+'">'+l+'</div>').join('')+'</div></div>'+mi('New Folder','folder');
-  if(it)h+=mi('Cut','cut');
-  if(place!=='file'&&cut.length)h+=mi('Paste '+(cut.length>1?cut.length+' Items ':'')+'Here','paste');
-  h+=mi('Copy Path','path');if(!it)h+=mi('Show Hidden Files','hidden');if(it)h+=mi('Copy Name','name');
-  const list=it?apps[it.k]:['Terminal'];h+='<hr>'+list.map(a=>mi('Open in '+a,'open:'+a)).join('');
-  h+='<div class="mi tw" role="menuitem" data-sub="1">Open in<span class="k">▸</span><div class="menu sub">'+['iTerm','Cursor','Sublime Text'].map(a=>'<div class="mi" role="menuitem" data-a="open:'+a+'">'+a+'</div>').join('')+'<hr><div class="mi" role="menuitem" data-a="choose">Choose App…</div></div></div>';
-  return h}
-function open(x,y,i){target=i;sel=i;draw();menu.innerHTML=build(i==null?null:items[i]);menu.hidden=false;
+  const place=it?(it.k==='folder'?'folder':'file'):'empty',many=multi.size>1&&it&&multi.has(target)?multi.size:0;
+  const part={newfile:()=>'<div class="mi tw" role="menuitem" data-sub="1">New File<span class="k">▸</span><div class="menu sub">'+types.map(([l,e])=>'<div class="mi" role="menuitem" data-a="new:'+e+'">'+l+'</div>').join('')+'</div></div>',
+    newfolder:()=>mi('New Folder','folder'),cut:()=>mi(many?'Cut '+many+' Items':'Cut','cut'),
+    paste:()=>cut.length?mi('Paste '+(cut.length>1?cut.length+' Items ':'')+'Here','paste'):'',
+    path:()=>mi('Copy Path','path'),name:()=>mi('Copy Name','name'),hidden:()=>mi('Show Hidden Files','hidden'),
+    apps:()=>'<hr>'+(it?apps[it.k]:['Terminal']).map(a=>mi('Open in '+a,'open:'+a)).join(''),
+    openin:()=>'<div class="mi tw" role="menuitem" data-sub="1">Open in<span class="k">▸</span><div class="menu sub">'+['iTerm','Cursor','Sublime Text'].map(a=>'<div class="mi" role="menuitem" data-a="open:'+a+'">'+a+'</div>').join('')+'<hr><div class="mi" role="menuitem" data-a="choose">Choose App…</div></div></div>'};
+  const mine=cfg[place].filter(r=>r.on).map(r=>part[r.id]()).join('').replace(/^<hr>/,'');
+  return h+(mine||'<div class="mi off" role="menuitem" aria-disabled="true">No LiftDrop items here</div>')}
+function open(x,y,i){target=i;if(!(i!=null&&multi.has(i)))multi.clear();sel=i;draw();menu.innerHTML=build(i==null?null:items[i]);menu.querySelectorAll('.mi:not(.off)').forEach(m=>m.tabIndex=-1);menu.hidden=false;
   const w=menu.offsetWidth,h=menu.offsetHeight;menu.style.left=Math.min(x,innerWidth-w-8)+'px';menu.style.top=Math.min(y,innerHeight-h-8)+'px';menu.classList.toggle('flip',menu.getBoundingClientRect().right+240>innerWidth)}
-function close(){menu.hidden=true}
+function close(){if(menu.hidden)return;const back=menu.contains(document.activeElement);menu.hidden=true;if(back)grid.focus()}
+const focusables=box=>[...box.querySelectorAll(':scope>.mi:not(.off)')];
+function openKb(){const el=sel!=null&&grid.querySelectorAll('.item')[sel],r=(el||grid).getBoundingClientRect();open(r.left+r.width/2,r.top+r.height/2,el?sel:null);focusables(menu)[0]?.focus()}
+grid.addEventListener('focus',()=>keys=true);
+grid.addEventListener('keydown',e=>{const n=items.length,cols=Math.max(1,Math.round(grid.clientWidth/96));
+  if(e.key==='ContextMenu'||(e.key==='F10'&&e.shiftKey)){e.preventDefault();openKb();return}
+  const d={ArrowRight:1,ArrowLeft:-1,ArrowDown:cols,ArrowUp:-cols}[e.key];if(!d)return;e.preventDefault();
+  sel=sel==null?0:Math.max(0,Math.min(n-1,sel+d));multi.clear();draw()});
+menu.addEventListener('keydown',e=>{const m=document.activeElement.closest('.mi');if(!m)return;const box=m.parentNode,list=focusables(box),i=list.indexOf(m);
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();list[(i+(e.key==='ArrowDown'?1:-1)+list.length)%list.length].focus()}
+  else if(e.key==='ArrowRight'&&m.dataset.sub){e.preventDefault();m.classList.add('open');focusables(m.querySelector('.sub'))[0]?.focus()}
+  else if(e.key==='ArrowLeft'&&box.classList.contains('sub')){e.preventDefault();const p=box.closest('.mi');p.classList.remove('open');p.focus()}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();m.click()}
+  else if(e.key==='Tab'){e.preventDefault();close()}});
 function pathOf(n){return '/Users/you/Desktop'+(n?'/'+n:'')}
 function act(a){const it=target==null?null:items[target];close();
   if(a.startsWith('new:')){const e=a.slice(4),into=it&&it.k==='folder'?it.n:null;if(into){say('Created untitled.'+e+' in '+into);return}items.push({n:unique('untitled',e),k:e,fresh:1});sel=items.length-1;draw();say('Created '+items[sel].n)}
   else if(a==='folder'){if(it){say('Created “untitled folder” in '+it.n);return}items.push({n:unique('untitled folder'),k:'folder',fresh:1});sel=items.length-1;draw()}
-  else if(a==='cut'){cut=[it.n];draw();pill()}
+  else if(a==='cut'){cut=picked(target);multi.clear();draw();pill()}
   else if(a==='paste')paste(it)
-  else if(a==='path'){const p=pathOf(it&&it.n);navigator.clipboard?.writeText(p);say('Copied '+p)}
-  else if(a==='name'){navigator.clipboard?.writeText(it.n);say('Copied '+it.n)}
+  else if(a==='path'){const p=pathOf(it&&it.n);navigator.clipboard?.writeText(p).catch(()=>{});say('Copied '+p)}
+  else if(a==='name'){navigator.clipboard?.writeText(it.n).catch(()=>{});say('Copied '+it.n)}
   else if(a.startsWith('open:'))say('Opens '+(it?it.n:'Desktop')+' in '+a.slice(5))
   else if(a==='hidden')say('Shows hidden files, like .gitignore, without restarting Finder')
   else if(a==='choose')say('Pick any app; LiftDrop can add it to the menu')}
 grid.addEventListener('contextmenu',e=>{e.preventDefault();const el=e.target.closest('.item');open(e.clientX,e.clientY,el?+el.dataset.i:null)});
-grid.addEventListener('click',e=>{const el=e.target.closest('.item');sel=el?+el.dataset.i:null;draw()});
+grid.addEventListener('click',e=>{const el=e.target.closest('.item'),i=el?+el.dataset.i:null;
+  if(i!=null&&(e.metaKey||e.ctrlKey)){if(sel!=null&&!multi.size)multi.add(sel);multi.has(i)?multi.delete(i):multi.add(i);sel=i}else{multi.clear();sel=i}draw()});
 // The cut pill, like LiftDrop's under the notch: a card per cut file, × takes one out.
 const pillEl=$('#pill');let keys=false,pt;
 function pill(moved){clearTimeout(pt);if(moved){pillEl.innerHTML='<div class="hd"><span class="ok">✓</span>Moved '+moved+(moved>1?' items':' item')+'<span class="k">⌘Z in Finder to undo</span></div>';pillEl.classList.add('on');pt=setTimeout(()=>pillEl.classList.remove('on'),1800);return}
@@ -415,12 +573,12 @@ function pill(moved){clearTimeout(pt);if(moved){pillEl.innerHTML='<div class="hd
   pillEl.classList.add('on')}
 function paste(it){if(!cut.length)return;if(!it||it.k!=='folder'){say('Pick a folder to move them into');return}
   if(cut.includes(it.n)){say('Can’t move a folder into itself');return}
-  const n=cut.length;items=items.filter(i=>!cut.includes(i.n));cut=[];sel=null;draw();pill(n);say('Moved into '+it.n)}
+  const n=cut.length;items=items.filter(i=>!cut.includes(i.n));cut=[];sel=null;multi.clear();draw();pill(n);say('Moved into '+it.n)}
 pillEl.addEventListener('click',e=>{const x=e.target.closest('.x');if(!x)return;e.stopPropagation();cut=cut.filter(n=>n!==x.dataset.n);draw();pill()});
 $('#win').addEventListener('mousedown',()=>keys=true);
 document.addEventListener('mousedown',e=>{if(!$('#win').contains(e.target))keys=false});
 document.addEventListener('keydown',e=>{if(!keys)return;const mod=e.metaKey||e.ctrlKey,k=e.key.toLowerCase();
-  if(mod&&k==='x'&&sel!=null){e.preventDefault();cut=[items[sel].n];draw();pill()}
+  if(mod&&k==='x'&&sel!=null){e.preventDefault();cut=picked(sel);multi.clear();draw();pill()}
   else if(mod&&k==='v'&&cut.length){e.preventDefault();paste(sel==null?null:items[sel])}
   else if(e.key==='Escape'&&cut.length){cut=[];draw();pill()}});
 let lp;grid.addEventListener('touchstart',e=>{const t=e.touches[0],el=e.target.closest('.item');lp=setTimeout(()=>open(t.clientX,t.clientY,el?+el.dataset.i:null),450)},{passive:true});
