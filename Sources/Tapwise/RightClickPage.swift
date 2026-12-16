@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 import TapwiseCore
 
 /// The settings file the Finder extension reads.
@@ -58,6 +59,11 @@ struct RightClickPage: View {
     @StateObject private var typeError = Box(false)
     /// What the user is typing in each file-types box, by item id (saved parsed, shown as typed).
     @StateObject private var typesText = Box([String: String]())
+
+    private static let openCheck = RCOpenCheck()
+
+    /// What the sample item is, for the open check: folder, or notes.txt.
+    private var sampleKinds: [String] { place.value == .file ? ["txt"] : [RCOpenCheck.folder] }
 
     private static let help: [RCAction: String] = [
         .newFile: "Makes a new file where you right-clicked. Never replaces a file. Choose which kinds it offers:",
@@ -167,7 +173,8 @@ struct RightClickPage: View {
     // MARK: Menu preview
 
     private var menuPreview: some View {
-        let m = settings.value.menu(at: place.value)
+        let kinds = sampleKinds
+        let m = settings.value.menu(at: place.value) { Self.openCheck.canOpen($0, kinds: kinds) }
         return VStack(alignment: .leading, spacing: 1) {
             Text("Finder\u{2019}s own items\u{2026}").font(.callout).foregroundStyle(.tertiary)
                 .padding(.horizontal, 8).padding(.vertical, 3)
@@ -244,8 +251,18 @@ struct RightClickPage: View {
     private func addAppMenu(shown: Set<String>) -> some View {
         let apps = settings.value.apps.filter { !shown.contains("app:" + $0.id) }
         let added = Set(settings.value.apps.map(\.path))
+        let kinds = sampleKinds
+        let probe = { (url: URL) in
+            Self.openCheck.canOpen(RCApp(id: "", name: "", path: url.path, rule: .default(for: .openIn), pinned: false), kinds: kinds)
+        }
+        // Apps that say they open this kind first (Finder itself left out), then the usual editors and terminals.
+        let type = place.value == .file ? UTType.plainText : .folder
+        var capable = NSWorkspace.shared.urlsForApplications(toOpen: type)
+        capable += suggestedApps.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }.filter(probe)
+        var seen = added
+        capable = capable.filter { $0.lastPathComponent != "Finder.app" && seen.insert($0.path).inserted }
         let found = suggestedApps.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
-            .filter { !added.contains($0.path) }
+            .filter { seen.insert($0.path).inserted }
         return Menu {
             if !apps.isEmpty {
                 Section("Your apps") {
@@ -256,8 +273,17 @@ struct RightClickPage: View {
                     }
                 }
             }
+            if !capable.isEmpty {
+                Section(place.value == .file ? "Can open notes.txt" : "Can open a folder") {
+                    ForEach(capable.prefix(10), id: \.self) { url in
+                        Button { addApp(url) } label: {
+                            Label { Text(appName(url)) } icon: { Image(nsImage: Self.smallIcon(url.path)) }
+                        }
+                    }
+                }
+            }
             if !found.isEmpty {
-                Section("Installed") {
+                Section("Other editors and terminals") {
                     ForEach(found, id: \.self) { url in
                         Button { addApp(url) } label: {
                             Label { Text(appName(url)) } icon: { Image(nsImage: Self.smallIcon(url.path)) }
@@ -328,6 +354,11 @@ struct RightClickPage: View {
                     Text("Leave empty for every file, or list types like png, jpg.").font(.caption).foregroundStyle(.secondary)
                 }
                 if case .app(let app) = item {
+                    Toggle("Only where it can open the item", isOn: Binding(
+                        get: { app.smart },
+                        set: { v in update { s in if let i = s.apps.firstIndex(where: { $0.id == app.id }) { s.apps[i].smart = v } } }))
+                        .toggleStyle(.checkbox)
+                        .help("Uses what macOS knows about the app. Terminals always show on folders.")
                     Text(FileManager.default.fileExists(atPath: app.path) ? app.path : "Not found: \(app.path)")
                         .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                     Button("Remove \(app.name) from Tapwise") {

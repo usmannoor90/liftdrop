@@ -1,4 +1,5 @@
-import Foundation
+import AppKit
+import UniformTypeIdentifiers
 
 /// Finder right-click menu: the pieces shared by the Finder extension and the
 /// app. See docs/superpowers/specs/2026-12-16-finder-right-click-design.md.
@@ -80,10 +81,21 @@ public struct RCApp: Codable, Equatable, Identifiable {
     public var rule: RCActionRule
     /// In Finder's main menu; otherwise under "Open in ▸".
     public var pinned: Bool
+    /// Show only on items macOS says this app can open (see RCOpenCheck).
+    public var smart: Bool = true
+
+    public init(id: String, name: String, path: String, rule: RCActionRule, pinned: Bool, smart: Bool = true) {
+        self.id = id
+        self.name = name
+        self.path = path
+        self.rule = rule
+        self.pinned = pinned
+        self.smart = smart
+    }
 }
 
 extension RCApp {
-    private enum Keys: String, CodingKey { case id, name, path, rule, pinned }
+    private enum Keys: String, CodingKey { case id, name, path, rule, pinned, smart }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -91,6 +103,7 @@ extension RCApp {
         path = try c.decode(String.self, forKey: .path)
         rule = try c.decode(RCActionRule.self, forKey: .rule)
         pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
+        smart = try c.decodeIfPresent(Bool.self, forKey: .smart) ?? true
     }
 }
 
@@ -213,9 +226,9 @@ public struct RCSettings: Codable, Equatable {
     }
 
     /// Finder's menu: main items in order, then unpinned apps for "Open in ▸".
-    public func menu(at place: RCPlace, extensions: [String] = []) -> (main: [RCItem], more: [RCApp]) {
+    public func menu(at place: RCPlace, extensions: [String] = [], canOpen: (RCApp) -> Bool = { _ in true }) -> (main: [RCItem], more: [RCApp]) {
         var main: [RCItem] = [], more: [RCApp] = []
-        for item in items(at: place, extensions: extensions) {
+        for item in items(at: place, extensions: extensions, canOpen: canOpen) {
             if case .app(let a) = item, !a.pinned { more.append(a) } else { main.append(item) }
         }
         return (main, more)
@@ -223,10 +236,13 @@ public struct RCSettings: Codable, Equatable {
 
     /// The menu for a right-click, in order. `extensions`: one per selected
     /// file (only used at `.file`); every one must be in the item's list.
-    public func items(at place: RCPlace, extensions: [String] = []) -> [RCItem] {
+    /// `canOpen`: whether an app can open what was right-clicked, for apps with
+    /// `smart` on; file types the user typed win over it.
+    public func items(at place: RCPlace, extensions: [String] = [], canOpen: (RCApp) -> Bool = { _ in true }) -> [RCItem] {
         guard enabled else { return [] }
         return allItems.filter { item in
             guard let r = rule(item.id), r.on, item.allowedPlaces.contains(place), r.places.contains(place) else { return false }
+            if case .app(let app) = item, app.smart, place != .file || r.fileTypes.isEmpty, !canOpen(app) { return false }
             guard place == .file, !r.fileTypes.isEmpty else { return true }
             let wanted = Set(r.fileTypes.map { $0.lowercased() })
             return extensions.allSatisfy { wanted.contains($0.lowercased()) }
@@ -498,4 +514,44 @@ public func rcValidExtension(_ text: String) -> String? {
     if e.hasPrefix(".") { e.removeFirst() }
     guard (1...16).contains(e.count), e.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return nil }
     return e
+}
+
+/// Which apps can open what: macOS's own list (the apps' declared document
+/// types), plus terminals for folders, which open them but don't declare it.
+/// Answers are cached by app and kind: Finder waits for its menu.
+public final class RCOpenCheck {
+    /// The kind for a folder; files use their extension.
+    public static let folder = "/"
+    static let terminals: Set<String> = [
+        "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty",
+        "net.kovidgoyal.kitty", "org.alacritty", "co.zeit.hyper", "com.github.wez.wezterm",
+    ]
+    private var cache: [String: Bool] = [:]
+
+    public init() {}
+
+    /// true when the app can open every kind ("txt", `folder`).
+    public func canOpen(_ app: RCApp, kinds: [String]) -> Bool {
+        Set(kinds).allSatisfy { one(app.path, $0.lowercased()) }
+    }
+
+    private func one(_ path: String, _ kind: String) -> Bool {
+        let key = path + "\u{0}" + kind
+        if let v = cache[key] { return v }
+        let app = URL(fileURLWithPath: path).standardizedFileURL
+        var v: Bool
+        if kind == Self.folder, let id = Bundle(url: app)?.bundleIdentifier, Self.terminals.contains(id) {
+            v = true
+        } else {
+            let type = kind == Self.folder ? UTType.folder : (UTType(filenameExtension: kind) ?? .data)
+            let apps = NSWorkspace.shared.urlsForApplications(toOpen: type)
+            // No app claims it (an odd extension, or no answer): can't tell, so show.
+            v = apps.isEmpty || apps.contains { $0.standardizedFileURL.path == app.path }
+        }
+        cache[key] = v
+        return v
+    }
+
+    /// Apps can be installed or removed while this runs.
+    public func clear() { cache.removeAll() }
 }

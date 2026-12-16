@@ -159,6 +159,42 @@ import Testing
         #expect(s.order.last == "app:x")
     }
 
+    @Test func smartAppsShowOnlyWhereTheyCanOpen() {
+        var s = on()
+        let a = s.addApp(name: "TextEdit", path: "/A/TextEdit.app")
+        let no: (RCApp) -> Bool = { _ in false }
+        #expect(s.apps[0].smart, "on by default")
+        #expect(!s.items(at: .folder, canOpen: no).map(\.id).contains("app:" + a))
+        #expect(s.items(at: .folder).map(\.id).contains("app:" + a), "no check given: shown")
+        s.apps[0].smart = false
+        #expect(s.items(at: .folder, canOpen: no).map(\.id).contains("app:" + a), "switch off: always shown")
+    }
+
+    @Test func typedFileTypesWinOverTheCheck() {
+        var s = on()
+        let a = s.addApp(name: "Code", path: "/A/Code.app")
+        s.update("app:" + a) { $0.fileTypes = ["log"] }
+        let no: (RCApp) -> Bool = { _ in false }
+        #expect(s.items(at: .file, extensions: ["log"], canOpen: no).map(\.id).contains("app:" + a))
+        #expect(!s.items(at: .folder, canOpen: no).map(\.id).contains("app:" + a), "folders still checked")
+    }
+
+    @Test func appWithoutSmartKeyDecodesSmart() throws {
+        let json = #"{"apps":[{"id":"x","name":"Code","path":"/A/Code.app","rule":{"on":true,"places":["folder"],"fileTypes":[]}}]}"#
+        #expect(try JSONDecoder().decode(RCSettings.self, from: Data(json.utf8)).apps.first?.smart == true)
+    }
+
+    @Test func openCheckAsksMacOS() {
+        let check = RCOpenCheck()
+        let textEdit = RCApp(id: "t", name: "TextEdit", path: "/System/Applications/TextEdit.app", rule: .default(for: .openIn), pinned: false)
+        let terminal = RCApp(id: "m", name: "Terminal", path: "/System/Applications/Utilities/Terminal.app", rule: .default(for: .openIn), pinned: false)
+        #expect(check.canOpen(textEdit, kinds: ["txt"]))
+        #expect(!check.canOpen(textEdit, kinds: [RCOpenCheck.folder]))
+        #expect(!check.canOpen(textEdit, kinds: ["txt", RCOpenCheck.folder]), "every item must fit")
+        #expect(check.canOpen(terminal, kinds: [RCOpenCheck.folder]), "terminals open folders though macOS doesn't list them")
+        #expect(check.canOpen(textEdit, kinds: ["zzqqxx9"]), "no app claims it: can't tell, so show")
+    }
+
     @Test func settingsRoundTrip() throws {
         var s = on()
         s.rules[.newFolder]!.on = false

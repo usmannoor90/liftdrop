@@ -12,6 +12,7 @@ final class TapwiseFinderSync: FIFinderSync {
     private var giveUp: DispatchWorkItem?
     /// Items Tapwise holds from Cut; Paste Here shows only while there are some.
     private var cutCount = 0
+    private let openCheck = RCOpenCheck()
 
     override init() {
         super.init()
@@ -22,7 +23,10 @@ final class TapwiseFinderSync: FIFinderSync {
             ws.addObserver(forName: n, object: nil, queue: .main) { [weak self] _ in self?.watchVolumes() }
         }
         let dnc = DistributedNotificationCenter.default()
-        dnc.addObserver(forName: .init(RCNames.settingsChanged), object: nil, queue: .main) { [weak self] _ in self?.loadSettings() }
+        dnc.addObserver(forName: .init(RCNames.settingsChanged), object: nil, queue: .main) { [weak self] _ in
+            self?.loadSettings()
+            self?.openCheck.clear()  // a newly added app may have been installed since
+        }
         dnc.addObserver(forName: .init(RCNames.ready), object: nil, queue: .main) { [weak self] _ in self?.flush() }
         dnc.addObserver(forName: .init(RCNames.cutChanged), object: nil, queue: .main) { [weak self] n in
             self?.cutCount = (n.object as? String).flatMap(Int.init) ?? 0
@@ -52,7 +56,11 @@ final class TapwiseFinderSync: FIFinderSync {
         // From the URLs alone (hasDirectoryPath): Finder waits for this menu, so no disk reads.
         let files = selected.filter { !$0.hasDirectoryPath }
         let place: RCPlace = selected.isEmpty ? .empty : files.isEmpty ? .folder : .file
-        var (items, more) = settings.menu(at: place, extensions: files.map(\.pathExtension))
+        // What each app must open: the window's folder, or every selected item.
+        let kinds = selected.isEmpty ? [RCOpenCheck.folder] : selected.map { $0.hasDirectoryPath ? RCOpenCheck.folder : $0.pathExtension }
+        var (items, more) = settings.menu(at: place, extensions: files.map(\.pathExtension)) { [openCheck] in
+            openCheck.canOpen($0, kinds: kinds)
+        }
         // New items go into one folder: not offered on several folders at once.
         if place == .folder, selected.count > 1 {
             items.removeAll { $0 == .action(.newFile) || $0 == .action(.newFolder) || $0 == .action(.paste) }
