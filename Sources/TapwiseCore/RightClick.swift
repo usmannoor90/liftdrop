@@ -280,6 +280,11 @@ public struct RCSettings: Codable, Equatable {
     // items: keep what is understood, default the rest.
     private enum CodingKeys: String, CodingKey { case enabled, rules, apps, order, hiddenFileTypes, customFileTypes, showChooseApp }
     private struct LooseRule: Decodable { var on: Bool?; var places: [String]?; var fileTypes: [String]? }
+    private struct LooseApp: Decodable { var id, name, path: String?; var rule: LooseRule?; var pinned, smart: Bool? }
+    private struct Maybe<T: Decodable>: Decodable {
+        let value: T?
+        init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -292,7 +297,15 @@ public struct RCSettings: Codable, Equatable {
                                     places: r.places.map { Set($0.compactMap(RCPlace.init(rawValue:))) } ?? d.places,
                                     fileTypes: r.fileTypes ?? d.fileTypes))
         })
-        apps = (try? c.decodeIfPresent([RCApp].self, forKey: .apps)) ?? []
+        // One app at a time: a damaged or newer entry mustn't take the others with it.
+        apps = ((try? c.decodeIfPresent([Maybe<LooseApp>].self, forKey: .apps)) ?? []).compactMap { m in
+            guard let a = m.value, let id = a.id, let name = a.name, let path = a.path else { return nil }
+            let d = RCActionRule.default(for: .openIn)
+            let rule = RCActionRule(on: a.rule?.on ?? d.on,
+                                    places: a.rule?.places.map { Set($0.compactMap(RCPlace.init(rawValue:))) } ?? d.places,
+                                    fileTypes: a.rule?.fileTypes ?? d.fileTypes)
+            return RCApp(id: id, name: name, path: path, rule: rule, pinned: a.pinned ?? false, smart: a.smart ?? true)
+        }
         hiddenFileTypes = Set(((try? c.decodeIfPresent([String].self, forKey: .hiddenFileTypes)) ?? []).compactMap(RCFileType.init(rawValue:)))
         customFileTypes = []
         showChooseApp = (try? c.decodeIfPresent(Bool.self, forKey: .showChooseApp)) ?? true
@@ -309,9 +322,43 @@ public struct RCSettings: Codable, Equatable {
 
 /// Open in: which app, and what to open. nil unless the request names an app
 /// the user added (requests can come from any local program).
-public func rcOpenPlan(_ req: RCRequest, _ settings: RCSettings) -> (app: URL, urls: [URL])? {
+public func rcOpenPlan(_ req: RCRequest, _ settings: RCSettings,
+                       isTerminal: (URL) -> Bool = { _ in false },
+                       isFolder: (String) -> Bool = rcIsFolder) -> (app: URL, urls: [URL])? {
     guard req.action == .openIn, let id = req.option, let app = settings.apps.first(where: { $0.id == id }) else { return nil }
-    return (URL(fileURLWithPath: app.path), rcOpenURLs(req))
+    let appURL = URL(fileURLWithPath: app.path)
+    var urls = rcOpenURLs(req)
+    // A terminal runs a file it opens (.command, .sh): give it only folders.
+    if isTerminal(appURL) { urls = rcFoldersOnly(urls, isFolder: isFolder) }
+    return (appURL, urls)
+}
+
+/// Files become the folder they're in, once each: what a terminal may be given.
+public func rcFoldersOnly(_ urls: [URL], isFolder: (String) -> Bool = rcIsFolder) -> [URL] {
+    var seen = Set<String>()
+    return urls.map { isFolder($0.path) ? $0 : $0.deletingLastPathComponent() }.filter { seen.insert($0.path).inserted }
+}
+
+public func rcIsFolder(_ path: String) -> Bool {
+    var d: ObjCBool = false
+    return FileManager.default.fileExists(atPath: path, isDirectory: &d) && d.boolValue
+}
+
+/// Requests come over a channel any local program can post to. Refuse any that
+/// touch system or Library folders (login items, app containers), after
+/// resolving ".." and symlinks.
+public func rcRequestAllowed(_ req: RCRequest, home: String) -> Bool {
+    let blocked = [home + "/Library", "/Library", "/System", "/usr", "/bin", "/sbin", "/private", "/etc", "/var", "/cores", "/opt"]
+    return ([req.target] + req.items).allSatisfy { p in
+        let r = URL(fileURLWithPath: p).standardizedFileURL.resolvingSymlinksInPath().path
+        return !blocked.contains { r == $0 || r.hasPrefix($0 + "/") }
+    }
+}
+
+/// App bundles, Photos libraries and other packages look like folders but must
+/// not get files put inside them.
+func rcIsPackage(_ url: URL) -> Bool {
+    (try? url.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
 }
 
 /// What Open in opens: the selection, or the window's folder when nothing is selected.
@@ -457,6 +504,7 @@ public func rcCreate(_ req: RCRequest, fm: FileManager = .default) throws -> URL
     var isDir: ObjCBool = false
     guard fm.fileExists(atPath: req.target, isDirectory: &isDir), isDir.boolValue else { throw RCError.notAFolder(req.target) }
     let dir = URL(fileURLWithPath: req.target, isDirectory: true)
+    guard !rcIsPackage(dir) else { throw RCError.notAFolder(req.target) }
     let exists = { (u: URL) in fm.fileExists(atPath: u.path) }
     switch req.action {
     case .newFile:
@@ -503,20 +551,22 @@ public func rcWindowsPath(_ posix: String) -> String {
 /// put. One failure doesn't stop the rest.
 public func rcMove(_ items: [URL], into dir: URL, fm: FileManager = .default) -> (moved: [URL], failed: [(URL, Error)]) {
     var isDir: ObjCBool = false
-    guard fm.fileExists(atPath: dir.path, isDirectory: &isDir), isDir.boolValue else {
+    guard fm.fileExists(atPath: dir.path, isDirectory: &isDir), isDir.boolValue, !rcIsPackage(dir) else {
         return ([], items.map { ($0, RCError.notAFolder(dir.path)) })
     }
     let to = dir.resolvingSymlinksInPath().path
     var moved: [URL] = [], failed: [(URL, Error)] = []
     for item in items {
-        let from = item.resolvingSymlinksInPath()
-        if from.deletingLastPathComponent().path == to { moved.append(item); continue }
-        if to == from.path || to.hasPrefix(from.path + "/") { failed.append((item, RCError.intoItself(item.path))); continue }
-        var itemIsDir: ObjCBool = false
-        guard fm.fileExists(atPath: item.path, isDirectory: &itemIsDir) else {
+        // Resolve the folder it's in, not the item: a symlink moves as itself.
+        let from = item.deletingLastPathComponent().resolvingSymlinksInPath().path + "/" + item.lastPathComponent
+        if (from as NSString).deletingLastPathComponent == to { moved.append(item); continue }
+        if to == from || to.hasPrefix(from + "/") { failed.append((item, RCError.intoItself(item.path))); continue }
+        // attributesOfItem doesn't follow links, so a dangling link still counts.
+        guard let attrs = try? fm.attributesOfItem(atPath: item.path) else {
             failed.append((item, CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: item.path]))); continue
         }
-        let ext = itemIsDir.boolValue || item.pathExtension.isEmpty ? nil : item.pathExtension
+        let itemIsDir = attrs[.type] as? FileAttributeType == .typeDirectory
+        let ext = itemIsDir || item.pathExtension.isEmpty ? nil : item.pathExtension
         let base = ext == nil ? item.lastPathComponent : item.deletingPathExtension().lastPathComponent
         let dest = rcUniqueURL(in: dir, base: base, ext: ext) { fm.fileExists(atPath: $0.path) }
         // moveItem refuses an existing destination, so a race can't replace anything.
@@ -540,7 +590,7 @@ public func rcValidExtension(_ text: String) -> String? {
 public final class RCOpenCheck {
     /// The kind for a folder; files use their extension.
     public static let folder = "/"
-    static let terminals: Set<String> = [
+    public static let terminals: Set<String> = [
         "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty",
         "net.kovidgoyal.kitty", "org.alacritty", "co.zeit.hyper", "com.github.wez.wezterm",
     ]
@@ -554,6 +604,7 @@ public final class RCOpenCheck {
     }
 
     private func one(_ path: String, _ kind: String) -> Bool {
+        if kind.isEmpty { return true }  // Makefile, .gitignore: no type to ask about
         let key = path + "\u{0}" + kind
         if let v = cache[key] { return v }
         let app = URL(fileURLWithPath: path).standardizedFileURL

@@ -363,6 +363,78 @@ import Testing
         #expect(throws: RCError.self) { try rcCreate(RCRequest(action: .newFile, target: d.path, items: [], option: "ext:../x")) }
     }
 
+    // MARK: Final review fixes
+
+    @Test func requestsIntoSystemOrLibraryFoldersAreRefused() {
+        let home = "/Users/me"
+        let ok = RCRequest(action: .paste, target: "/Users/me/Documents", items: [], option: nil)
+        #expect(rcRequestAllowed(ok, home: home))
+        for bad in ["/Users/me/Library/LaunchAgents", "/Users/me/Documents/../Library/LaunchAgents", "/Library/LaunchDaemons", "/System/Library", "/usr/local/bin", "/private/etc"] {
+            #expect(!rcRequestAllowed(RCRequest(action: .paste, target: bad, items: [], option: nil), home: home), "\(bad)")
+        }
+        let fromContainer = RCRequest(action: .cut, target: "/Users/me", items: ["/Users/me/Library/Containers/x/Data/evil.plist"], option: nil)
+        #expect(!rcRequestAllowed(fromContainer, home: home), "items are checked too")
+    }
+
+    @Test func requestThroughSymlinkIntoLibraryIsRefused() throws {
+        let d = try tempDir()
+        let lib = d.appendingPathComponent("Library/LaunchAgents")
+        try FileManager.default.createDirectory(at: lib, withIntermediateDirectories: true)
+        let link = d.appendingPathComponent("innocent")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: lib)
+        let req = RCRequest(action: .paste, target: link.path, items: [], option: nil)
+        #expect(!rcRequestAllowed(req, home: d.resolvingSymlinksInPath().path))
+    }
+
+    @Test func terminalsOnlyGetFolders() {
+        var s = on()
+        let id = s.addApp(name: "Terminal", path: "/System/Applications/Utilities/Terminal.app")
+        let req = RCRequest(action: .openIn, target: "/Users/me", items: ["/Users/me/Downloads/evil.command", "/Users/me/proj"], option: id)
+        let isFolder = { (p: String) in p == "/Users/me/proj" }
+        let plan = rcOpenPlan(req, s, isTerminal: { _ in true }, isFolder: isFolder)
+        #expect(plan?.urls.map(\.path) == ["/Users/me/Downloads", "/Users/me/proj"], "a file becomes its folder; no duplicates")
+        let editor = rcOpenPlan(req, s, isTerminal: { _ in false }, isFolder: isFolder)
+        #expect(editor?.urls.map(\.lastPathComponent) == ["evil.command", "proj"])
+    }
+
+    @Test func createRefusesInsideAppBundles() throws {
+        let d = try tempDir()
+        let app = d.appendingPathComponent("Foo.app")
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+        #expect(throws: RCError.self) { try rcCreate(RCRequest(action: .newFolder, target: app.path, items: [], option: nil)) }
+        try Data().write(to: d.appendingPathComponent("x.txt"))
+        let r = rcMove([d.appendingPathComponent("x.txt")], into: app)
+        #expect(r.moved.isEmpty && r.failed.count == 1)
+    }
+
+    @Test func movingASymlinkMovesTheLinkItself() throws {
+        let d = try tempDir()
+        let code = d.appendingPathComponent("Code"), proj = code.appendingPathComponent("proj")
+        let desk = d.appendingPathComponent("Desktop")
+        for u in [proj, desk] { try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true) }
+        let link = desk.appendingPathComponent("proj")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: proj)
+        let r = rcMove([link], into: code)
+        #expect(r.failed.isEmpty)
+        #expect(r.moved.map(\.lastPathComponent) == ["proj 2"], "the link moved, next to its target")
+        #expect(!FileManager.default.fileExists(atPath: link.path))
+        let dangling = desk.appendingPathComponent("gone")
+        try FileManager.default.createSymbolicLink(atPath: dangling.path, withDestinationPath: "/nonexistent/x")
+        #expect(rcMove([dangling], into: code).failed.isEmpty, "a dangling link still moves")
+    }
+
+    @Test func filesWithoutExtensionDontHideApps() {
+        let preview = RCApp(id: "p", name: "Preview", path: "/System/Applications/Preview.app", rule: .default(for: .openIn), pinned: false)
+        #expect(RCOpenCheck().canOpen(preview, kinds: [""]), "Makefile, .gitignore: can't tell, so show")
+    }
+
+    @Test func oneBadAppEntryKeepsTheOthers() throws {
+        let json = #"{"apps":[{"id":"bad","name":"X"},{"id":"ok","name":"Code","path":"/A/Code.app","rule":{"on":true,"places":["folder","someNewPlace"],"fileTypes":[]}}]}"#
+        let s = try JSONDecoder().decode(RCSettings.self, from: Data(json.utf8))
+        #expect(s.apps.map(\.id) == ["ok"])
+        #expect(s.apps.first?.rule.places == [.folder])
+    }
+
     @Test func createMakesUniqueFile() throws {
         let d = try tempDir()
         let old = d.appendingPathComponent("untitled.txt")

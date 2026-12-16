@@ -21,6 +21,11 @@ final class RightClickActions {
     }
 
     private func handle(_ req: RCRequest) {
+        // Every request comes from a click in Finder's menu, so Finder is in front.
+        // Any local program can post one, so also refuse system and Library folders.
+        let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
+        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder",
+              rcRequestAllowed(req, home: home) else { return }
         switch req.action {
         case .newFile, .newFolder:
             queue.async {
@@ -33,12 +38,11 @@ final class RightClickActions {
                 }
             }
         case .openIn where req.option == RCNames.chooseApp:
-            // Shows a panel, so only for a click in Finder's menu.
-            guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" else { return }
             chooseApp(for: rcOpenURLs(req))
         case .openIn:
             // Only apps the user added on the Right-Click page, looked up by id.
-            guard let plan = rcOpenPlan(req, RCStore.load()) else { return }
+            let isTerminal = { (app: URL) in Bundle(url: app)?.bundleIdentifier.map(RCOpenCheck.terminals.contains) ?? false }
+            guard let plan = rcOpenPlan(req, RCStore.load(), isTerminal: isTerminal) else { return }
             guard plan.app.pathExtension == "app", FileManager.default.fileExists(atPath: plan.app.path) else {
                 Self.alert("Couldn\u{2019}t open the app", "\u{201C}\(plan.app.path)\u{201D} is gone. Remove it on Tapwise\u{2019}s Right-Click page or add it again.")
                 return
@@ -48,9 +52,6 @@ final class RightClickActions {
                 DispatchQueue.main.async { Self.alert("Couldn\u{2019}t open in \(plan.app.deletingPathExtension().lastPathComponent)", error.localizedDescription) }
             }
         case .cut, .paste:
-            // Both come from a click in Finder's menu, so Finder is in front; refuse
-            // otherwise, so another program can't use Tapwise to move files.
-            guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" else { return }
             if req.action == .cut {
                 setCut(req.items.map { URL(fileURLWithPath: $0) })
             } else {
@@ -81,7 +82,8 @@ final class RightClickActions {
             s.rememberApp(name: (FileManager.default.displayName(atPath: app.path) as NSString).deletingPathExtension, path: app.path)
             RCStore.save(s)
         }
-        NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+        let terminal = Bundle(url: app)?.bundleIdentifier.map(RCOpenCheck.terminals.contains) ?? false
+        NSWorkspace.shared.open(terminal ? rcFoldersOnly(urls) : urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
             guard let error else { return }
             DispatchQueue.main.async { Self.alert("Couldn\u{2019}t open in \(app.deletingPathExtension().lastPathComponent)", error.localizedDescription) }
         }
