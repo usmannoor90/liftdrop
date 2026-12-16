@@ -67,6 +67,35 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 - **Synthetic clicks:** `CGEventPost` sends mouse down, up and drag events, with the click count set for double-clicks and held modifier keys copied on.
 - **Event tap:** one tap sees real clicks (press guard), Finder keys, and LiftDrop's own clicks (to prove macOS still accepts them).
 
+## Gestures in detail
+
+| You do | You get |
+|---|---|
+| One-finger quick tap | Left click, instantly |
+| Two / three quick taps in the same spot | Double-click (selects a word) / triple-click (selects a line or paragraph) |
+| Hold ⌘ / ⇧ / ⌥ / ⌃ while tapping | Same as ⌘-click, ⇧-click, and so on (for example, ⌘-tap opens a link in a new tab) |
+| Tap, then put your finger back down **right away** (within 0.14 s, a quick tap-tap rhythm) and slide | Drag. Lifting your finger drops it immediately |
+| Press the trackpad down and move | Drag, handled by macOS, also released instantly |
+| Tap, then touch again a little later (0.17 s or more) and move | Just moves the cursor. Nothing is dragged, so tapping a chess piece or a tab and then moving the cursor is always safe |
+| Two-finger quick tap | Right-click |
+| Two-finger scroll, pinch, swipes | Unchanged, handled by macOS |
+| Pressing the trackpad down (a physical click) | Unchanged, handled by macOS. LiftDrop never adds a second click |
+| Pressing the trackpad while a tap-drag is already in progress | Ignored. The drag continues until you lift your finger |
+
+### Safeguards
+
+- **Physical clicks are left alone.** If the trackpad is pressed during a touch, LiftDrop does nothing, so a click never counts twice (a checkbox won't toggle on and back off).
+- **Palm guard:** taps within 0.3 s of a key press are ignored, so resting your palm while typing doesn't move the text cursor.
+- **Scroll guard:** for 0.35 s after a two-finger gesture, one-finger taps are ignored, so lifting your fingers unevenly after a scroll doesn't click.
+- **Phantom contacts ignored:** the trackpad sometimes reports a second contact for a frame or two as a finger lands. A touch only counts as two-finger after 3 frames (24 ms), so a tap never turns into a right-click.
+- **Magic Mouse is skipped.** Only trackpads are used.
+- **No stuck button:** a drag interrupted by sleep, quitting or a second finger always releases the button. If the trackpad stops reporting mid-touch, the touch is ended and the button released after 1 s.
+- **Press guard:** a real press during a tap-drag is intercepted, so it can't end or restart the drag.
+- **Load-proof timing:** gestures are timed with the trackpad's own hardware timestamps at user-interactive priority, so a busy Mac can't turn a quick tap into an ignored long press.
+- **Never slows your keyboard or clicks:** the event tap does no waiting and takes no locks; Finder checks run on a background thread. If macOS reports the tap as too slow twice within two minutes, LiftDrop turns the Finder keys off, and if it happens again it pauses the press guard for 10 minutes.
+- **Self-healing:** after wake, or when the cursor moves but the trackpad sends no data, LiftDrop reconnects to the trackpad. If macOS silently drops the clicks LiftDrop posts, can't recreate its event tap, or keeps a stale "no Accessibility" answer, LiftDrop relaunches itself.
+- **Double-click speed:** a tap clicks when your finger lifts, so the two clicks of a double-tap arrive 0.15–0.25 s apart. Finder ignores double-clicks slower than the system **Double-click speed**, so at the fastest setting double-tapping a folder rarely opens it. LiftDrop raises that setting to 0.5 s (the Windows default) if it is faster. Apps that were already open, including Finder, use the new value after they restart (`killall Finder`). Untick the menu item to leave the setting alone; change it back in System Settings → Accessibility → Pointer Control → Double-click speed.
+
 ## Limitations
 
 - `MultitouchSupport` is a private Apple framework. A future macOS update could break it.
