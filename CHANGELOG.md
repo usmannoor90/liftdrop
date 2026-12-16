@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.6.0] - 2026-12-17
 
 ### Fixed
 - ⌘X in Finder with nothing selected no longer marks files you copied earlier as cut, so ⌘V can't move them by surprise. LiftDrop now waits for Finder's own copy, up to a second.
