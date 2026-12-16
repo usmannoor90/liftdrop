@@ -115,6 +115,11 @@ struct StatusInfo {
         case .running:
             let pad = engine.trackpads ?? "Trackpad"
             if !SetupCheck.allGood { return .init(title: "On, but setup isn't finished", detail: pad, color: .systemOrange) }
+            if engine.finderKeysPaused {
+                return .init(title: "On, but Finder keys are paused",
+                             detail: "macOS said they were slowing typing. Quit and reopen LiftDrop to turn them back on",
+                             color: .systemOrange)
+            }
             guard let last = engine.lastGesture else {
                 return .init(title: "LiftDrop is on", detail: "\(pad) \u{00B7} tap anywhere to try it", color: .systemGreen)
             }
@@ -125,7 +130,7 @@ struct StatusInfo {
 
     static var needsAttention: Bool {
         let s = Engine.shared.status
-        return s == .otherCopyRunning || s == .noTrackpad || !SetupCheck.allGood
+        return s == .otherCopyRunning || s == .noTrackpad || !SetupCheck.allGood || Engine.shared.finderKeysPaused
     }
 
     private static func name(_ kind: GestureKind) -> String {

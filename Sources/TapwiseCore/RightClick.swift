@@ -447,12 +447,15 @@ public struct RCRequest: Codable, Equatable {
     public var target: String
     public var items: [String]
     public var option: String?
+    /// The secret the app wrote for its extension (see `rcTokenMatches`).
+    public var token: String?
 
-    public init(action: RCAction, target: String, items: [String], option: String?) {
+    public init(action: RCAction, target: String, items: [String], option: String?, token: String? = nil) {
         self.action = action
         self.target = target
         self.items = items
         self.option = option
+        self.token = token
     }
 
     /// nil when there are too many items to send.
@@ -467,6 +470,14 @@ public struct RCRequest: Codable, Equatable {
     }
 }
 
+/// Requests come over a channel any local program can post to, sandboxed apps
+/// included. Only the extension can read the secret file (its sandbox allows the
+/// app's settings folder), so only its requests carry the right secret.
+public func rcTokenMatches(_ req: RCRequest, _ secret: String?) -> Bool {
+    guard let secret, !secret.isEmpty, let t = req.token else { return false }
+    return t == secret
+}
+
 public enum RCNames {
     public static let request = "io.github.usmannoor90.Tapwise.rc.request"
     public static let ready = "io.github.usmannoor90.Tapwise.rc.ready"
@@ -479,6 +490,8 @@ public enum RCNames {
     public static let hiddenChanged = "io.github.usmannoor90.Tapwise.rc.hiddenChanged"
     /// Relative to the user's real home folder (not the extension's container).
     public static let settingsPath = "Library/Application Support/Tapwise/right-click.json"
+    /// The secret requests must carry; made once by the app.
+    public static let tokenPath = "Library/Application Support/Tapwise/request-token"
     public static let extensionID = "io.github.usmannoor90.Tapwise.FinderExtension"
     public static let appID = "io.github.usmannoor90.Tapwise"
 }

@@ -71,6 +71,7 @@ extension Engine_ {
             pg.recover()
             #expect(pg.finderKeys == nil && pg.port == nil && !pg.failed && !features.finderKeys,
                     "recover turns Finder keys off first")
+            #expect(pg.keysPaused, "and says so, for the menu")
             pg.failed = true
             pg.recover()
             #expect(pg.retryAt > env.monotonic() + 60, "then pauses the press guard")

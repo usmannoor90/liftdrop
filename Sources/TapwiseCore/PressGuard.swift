@@ -39,6 +39,17 @@ public struct CutRemap: Equatable {
     public let action: Action
 }
 
+/// After ⌘X became ⌘C: what to do with the clipboard.
+public enum CutClipboard: Equatable { case take, wait, giveUp }
+
+/// Finder's files count as cut only once the clipboard changed after ⌘X. With
+/// nothing selected Finder copies nothing, and an older copy must not become a
+/// cut (⌘V would move it). Finder gets `limit` seconds to copy.
+public func cutClipboardStep(countAtCut: Int, count: Int, waited: Double, limit: Double = 1) -> CutClipboard {
+    if count != countAtCut { return .take }
+    return waited >= limit ? .giveUp : .wait
+}
+
 /// Set by the app: something is cut, so ⌘V in Finder moves instead of copying.
 public var cutPending = false
 /// Keycode of C in the current keyboard layout (the app keeps it current).
@@ -224,6 +235,8 @@ final class PressGuard {
     var retryAt = 0.0
     var createFailures = 0
     var everWorked = false
+    /// Finder keys turned themselves off because macOS found the tap too slow.
+    var keysPaused = false
 
     @discardableResult
     func start() -> Bool {
@@ -250,6 +263,7 @@ final class PressGuard {
         t.qualityOfService = .userInteractive
         t.start()
         if features.finderKeys || features.finderCut {
+            keysPaused = false
             finderKeys = FinderKeys()
             finderKeys?.start()
         }
@@ -273,6 +287,7 @@ final class PressGuard {
             stop()
             features.finderKeys = false
             features.finderCut = false
+            keysPaused = true
             log.warning("macOS reported the event tap as too slow; Finder keys are off until LiftDrop restarts so typing can't lag")
         } else {
             stop()

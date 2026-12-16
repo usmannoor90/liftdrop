@@ -9,16 +9,44 @@ final class RightClickActions {
     /// Whether Finder shows hidden files. Read from Finder's setting when it has one.
     private var showingHidden = RightClickActions.finderShowsHidden() ?? false
 
+    /// Requests must carry this; only the extension can read it (see rcTokenMatches).
+    private var secret: String?
+
     func start() {
+        secret = Self.loadOrCreateSecret()
         let dnc = DistributedNotificationCenter.default()
         dnc.addObserver(forName: .init(RCNames.request), object: nil, queue: .main) { [weak self] n in
             // Any local program can post this: decode strictly, act only on known actions.
-            guard let s = n.object as? String, let req = RCRequest.decode(s) else { return }
-            self?.handle(req)
+            guard let self, let s = n.object as? String, let req = RCRequest.decode(s),
+                  rcTokenMatches(req, self.secret) else { return }
+            self.handle(req)
         }
         // The extension holds clicks made while Tapwise was starting until it hears this.
         dnc.postNotificationName(.init(RCNames.ready), object: nil, userInfo: nil, deliverImmediately: true)
         postHidden()
+    }
+
+    /// The secret on file, or a new random one, readable only by this user (and so
+    /// by the extension). A new one means an extension from before 2.6 may still
+    /// run without it: stop it, and Finder starts the new one on its next menu.
+    private static func loadOrCreateSecret() -> String? {
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(RCNames.tokenPath)
+        if let s = try? String(contentsOf: url, encoding: .utf8), s.count >= 64 { return s }
+        var bytes = [UInt8](repeating: 0, count: 32)
+        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { return nil }
+        let secret = bytes.map { String(format: "%02x", $0) }.joined()
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(secret.utf8).write(to: url, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        } catch {
+            return nil  // no secret on file: every request is refused rather than trusted
+        }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+        p.arguments = ["-x", "TapwiseFinder"]
+        try? p.run()
+        return secret
     }
 
     private func handle(_ req: RCRequest) {

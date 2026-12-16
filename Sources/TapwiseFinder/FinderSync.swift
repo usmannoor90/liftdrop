@@ -8,7 +8,7 @@ import TapwiseCore
 @objc(TapwiseFinderSync)
 final class TapwiseFinderSync: FIFinderSync {
     private var settings = RCSettings.default
-    private var pending: [String] = []   // requests waiting for Tapwise to start
+    private var pending: [RCRequest] = []   // requests waiting for Tapwise to start
     private var giveUp: DispatchWorkItem?
     /// Items Tapwise holds from Cut; Paste Here shows only while there are some.
     private var cutCount = 0
@@ -268,48 +268,60 @@ final class TapwiseFinderSync: FIFinderSync {
     @objc func cut(_ sender: AnyObject?) {
         let c = FIFinderSyncController.default()
         let items = (c.selectedItemURLs() ?? []).map(\.path)
-        guard !items.isEmpty, let dir = c.targetedURL(),
-              let s = RCRequest(action: .cut, target: dir.path, items: items, option: nil).encoded() else { NSSound.beep(); return }
+        guard !items.isEmpty, let dir = c.targetedURL() else { NSSound.beep(); return }
+        guard queue(RCRequest(action: .cut, target: dir.path, items: items, option: nil)) else { return }
         cutCount = items.count  // Tapwise confirms with cutChanged
-        queue(s)
     }
 
     @objc func chooseApp(_ sender: AnyObject?) {
         let c = FIFinderSyncController.default()
         let items = (c.selectedItemURLs() ?? []).map(\.path)
-        guard let dir = c.targetedURL(),
-              let s = RCRequest(action: .openIn, target: dir.path, items: items, option: RCNames.chooseApp).encoded() else { NSSound.beep(); return }
-        queue(s)
+        guard let dir = c.targetedURL() else { NSSound.beep(); return }
+        queue(RCRequest(action: .openIn, target: dir.path, items: items, option: RCNames.chooseApp))
     }
 
     @objc func openIn(_ sender: AnyObject?) {
         guard let item = sender as? NSMenuItem, settings.apps.indices.contains(item.tag) else { return }
         let c = FIFinderSyncController.default()
         let items = (c.selectedItemURLs() ?? []).map(\.path)
-        guard let dir = c.targetedURL(),
-              let s = RCRequest(action: .openIn, target: dir.path, items: items, option: settings.apps[item.tag].id).encoded() else { NSSound.beep(); return }
-        queue(s)
+        guard let dir = c.targetedURL() else { NSSound.beep(); return }
+        queue(RCRequest(action: .openIn, target: dir.path, items: items, option: settings.apps[item.tag].id))
     }
 
     private func send(_ action: RCAction, option: String?) {
-        guard let dir = createTarget(),
-              let s = RCRequest(action: action, target: dir.path, items: [], option: option).encoded() else { NSSound.beep(); return }
-        queue(s)
+        guard let dir = createTarget() else { NSSound.beep(); return }
+        queue(RCRequest(action: action, target: dir.path, items: [], option: option))
     }
 
-    private func queue(_ s: String) {
-        pending.append(s)
+    /// false (and a beep) when the request is too big to send.
+    @discardableResult
+    private func queue(_ r: RCRequest) -> Bool {
+        guard r.encoded() != nil else { NSSound.beep(); return false }
+        pending.append(r)
         if NSRunningApplication.runningApplications(withBundleIdentifier: RCNames.appID).isEmpty {
             launchTapwise()
         } else {
             flush()
         }
+        return true
+    }
+
+    /// Read at each send: the app may have made it after this extension started.
+    private func secret() -> String? {
+        let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
+        let url = URL(fileURLWithPath: home).appendingPathComponent(RCNames.tokenPath)
+        return (try? String(contentsOf: url, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func flush() {
         giveUp?.cancel()
         let dnc = DistributedNotificationCenter.default()
-        for s in pending { dnc.postNotificationName(.init(RCNames.request), object: s, userInfo: nil, deliverImmediately: true) }
+        let token = secret()
+        for var r in pending {
+            r.token = token
+            guard let s = r.encoded() else { continue }
+            dnc.postNotificationName(.init(RCNames.request), object: s, userInfo: nil, deliverImmediately: true)
+        }
         pending.removeAll()
     }
 
