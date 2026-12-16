@@ -16,6 +16,7 @@ final class RightClickActions {
         verifier = RCVerifier(secret: Self.loadOrCreateSecret())
         // After an update the old extension keeps running and speaking the old way:
         // stop it, and Finder starts the new one on its next menu.
+        // shortcut: if the old extension started the app, its waiting click is dropped (it couldn't sign it anyway), fine while that's once per update.
         let version = Bundle.main.infoDictionary?["CFBundleVersion"] as? String
         if UserDefaults.standard.string(forKey: "extensionVersion") != version {
             Self.stopExtension()
