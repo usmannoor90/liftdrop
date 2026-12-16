@@ -178,6 +178,23 @@ the home-relative read-only exception (path from `getpwuid`, not
   item count. Delete Permanently is off by default.
 - No network access, no new permissions beyond what Tapwise already asks for.
 
+### Menu layout (user-controlled, added 2026-12-16 at the user's request)
+
+The Right-Click page lets the user decide what shows where:
+
+- **Places:** each action has checkboxes for *Empty space* (right-click in a
+  window), *Folders* and *Files*. Places that make no sense for an action are
+  shown as a dash (e.g. Copy Name on empty space). A selection with any file
+  counts as *Files*; a single folder as *Folders*.
+- **File types:** for actions shown on files, a list of extensions (e.g.
+  `png, jpg, heic`); empty means all types. Every selected file must match.
+- **Order:** drag rows to set the order in Finder's menu.
+- **New File types:** a checkbox per type, grouped like the submenu.
+- **Enable all / Disable all / Reset** buttons.
+- Changes apply on the next right-click; no Finder restart.
+
+Part of step 1, so the settings file format is settled before more actions.
+
 ### Turning it on and off
 
 - **Main switch** on the Right-Click page. On: Tapwise runs
