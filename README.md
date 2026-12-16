@@ -61,7 +61,7 @@ Now tap something. It clicks instantly.
 
 **Coming from Tapwise?** Download LiftDrop and open it. It keeps your settings and the Accessibility permission, quits Tapwise and moves Tapwise.app to the Trash. With Homebrew: `brew uninstall --cask tapwise && brew install --cask usmannoor90/tap/liftdrop`.
 
-`brew upgrade --cask liftdrop`, or download the new zip and replace the app in Applications. Since 2.0.2 every release is signed with the same certificate, so macOS keeps the Accessibility permission. Coming from 2.0.0 or 2.0.1, allow it once more: in **Privacy & Security → Accessibility**, select LiftDrop, remove it with **−**, then open LiftDrop again and allow it.
+Open LiftDrop → About → **Check for Updates**, then **Update and Restart** (from 2.3.0). Or `brew upgrade --cask liftdrop`, or download the new zip and replace the app in Applications. Since 2.0.2 every release is signed with the same certificate, so macOS keeps the Accessibility permission. Coming from 2.0.0 or 2.0.1, allow it once more: in **Privacy & Security → Accessibility**, select LiftDrop, remove it with **−**, then open LiftDrop again and allow it.
 
 ## The LiftDrop window
 
