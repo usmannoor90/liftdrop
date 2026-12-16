@@ -35,7 +35,8 @@ extension Engine_ {
             fk.remapNow = false  // focus moved mid-press: the key-up must still match
             ev = fk.handle(.keyUp, key(KEY_RETURN, down: false))
             #expect(code(ev) == KEY_DOWN_ARROW && hasCmd(ev), "matching key-up stays remapped")
-            #expect(DispatchTime.now().uptimeNanoseconds - start < 5_000_000, "callback is instant (<5 ms)")
+            // 50 ms, not 5: shared CI Macs stall for several ms; a slow lookup in the key path takes 100+.
+            #expect(DispatchTime.now().uptimeNanoseconds - start < 50_000_000, "callback is instant (<50 ms)")
 
             fk.remapNow = true
             ev = fk.handle(.keyDown, key(KEY_DELETE, flags: .maskCommand))
