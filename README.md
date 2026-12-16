@@ -67,6 +67,7 @@ Open it from the menu bar (**Open Tapwise…**) or by opening the app again from
 | **General** | Live status (on, paused, needs permission…), a setup checklist that ticks itself off as you fix each step, Start at Login, Pause/Resume |
 | **Gestures** | An animated demo of every gesture next to a plain explanation and an on/off switch: tap to click, double/triple tap, tap-tap-drag (and the "tap, pause, move = no drag" rule), two-finger right-click |
 | **Finder & System** | Finder keys (Return opens, Delete goes back) and the double-click speed fix |
+| **Right-Click** | Tapwise items in Finder's own right-click menu: one main switch and a switch per action |
 | **Try It** | A small chess board: tap, double-tap, right-click, tap-tap-drag the knight. Tapwise lists what it understood and whether it came from a tap or a physical press |
 | **About** | Version, links, and **Diagnostics** (permission, press guard, click path check, trackpads found, double-click speed) with a Copy button for bug reports |
 
@@ -104,6 +105,21 @@ The menu-bar icon shows a warning triangle when something needs your attention. 
 ## Finder keys, Windows style
 
 In Finder, **Return opens** the selected folder or file (⌘↓) and **Delete / Backspace goes back** (⌘[), like Windows Explorer. Only when Finder is frontmost, no modifier key is held, and keyboard focus is on a Finder file view (not Spotlight, Raycast or another panel over Finder), so renaming (Return confirms), the search box, dialogs and ⌘Delete (Move to Trash) behave as normal. Untick it in the menu to turn it off.
+
+## Right-click menu in Finder
+
+Tapwise can add its own items to Finder's right-click menu, on your Mac's disk and on external drives:
+
+- **New File ▸** an empty text, Markdown, HTML, Python, Swift or shell file, where you right-clicked
+- **New Folder**
+- **Copy Path** (hold ⌥ for a Windows-style path; right-click empty space to copy the folder's path)
+- **Copy Name**
+
+New items never replace an existing file: they get "untitled 2", "untitled 3"… like Finder.
+
+Turn it on on the **Right-Click** page of the Tapwise window. That also switches on Tapwise in System Settings → General → Login Items & Extensions → Finder. Each action has its own switch. It is off until you turn it on.
+
+Tapwise must be in your **Applications** folder (not run from Downloads) for Finder to find the menu. It works in Finder windows, not on the Desktop. iCloud Drive, Dropbox and network folders may not show it yet.
 
 ## Troubleshooting
 
