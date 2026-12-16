@@ -16,6 +16,15 @@ cp App/Info.plist "$APP/Contents/"
 cp App/AppIcon.icns "$APP/Contents/Resources/"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
+# Finder right-click menu: the sandboxed extension, same universal build.
+APPEX="$APP/Contents/PlugIns/TapwiseFinder.appex"
+mkdir -p "$APPEX/Contents/MacOS"
+cp "$(swift build -c release --arch arm64 --arch x86_64 --scratch-path .build-universal --show-bin-path)/TapwiseFinder" "$APPEX/Contents/MacOS/TapwiseFinder"
+cp App/FinderExtension-Info.plist "$APPEX/Contents/Info.plist"
+version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' App/Info.plist)"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" -c "Set :CFBundleVersion $version" "$APPEX/Contents/Info.plist"
+plutil -lint "$APPEX/Contents/Info.plist" >/dev/null
+
 # Signing. With TAPWISE_P12 (+ TAPWISE_P12_PASSWORD) every build is signed with
 # the same certificate, so macOS keeps the Accessibility permission across
 # updates. Without it the build is ad-hoc signed: macOS then ties the permission
@@ -33,10 +42,14 @@ if [[ -n "${TAPWISE_P12:-}" ]]; then
     security import "$TAPWISE_P12" -k "$kc" -P "$TAPWISE_P12_PASSWORD" -T /usr/bin/codesign >/dev/null
     security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpw" "$kc" >/dev/null
     identity="$(security find-identity -p codesigning "$kc" | awk '/Tapwise Code Signing/ {print $2; exit}')"
-    codesign --force --keychain "$kc" --sign "$identity" --identifier io.github.usmannoor90.Tapwise "$APP"
+    sign=(--keychain "$kc" --sign "$identity")
 else
-    codesign --force --sign - --identifier io.github.usmannoor90.Tapwise "$APP"
+    sign=(--sign -)
 fi
+# Extension first (with its sandbox entitlements), then the app that contains it.
+codesign --force "${sign[@]}" --entitlements App/FinderExtension.entitlements --identifier io.github.usmannoor90.Tapwise.FinderExtension "$APPEX"
+codesign --force "${sign[@]}" --identifier io.github.usmannoor90.Tapwise "$APP"
+codesign --verify --strict "$APPEX"
 codesign --verify --strict "$APP"
 codesign -d -r- "$APP" 2>&1 | grep designated
 
