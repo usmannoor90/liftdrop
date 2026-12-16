@@ -59,8 +59,7 @@ Grouped as they appear in the menu. Each is one switch on the settings page.
 | Edit | Delete Permanently (skips Trash, always asks first) | off | Tapwise |
 | Copy | Copy Path (⌥: Windows-style path); empty space = current folder | on | extension |
 | Copy | Copy Name | on | extension |
-| Open | Open in Terminal ▸ Terminal, iTerm2, Warp, Ghostty (installed ones only) | on | Tapwise |
-| Open | Open in Editor ▸ VS Code, Cursor, Zed, Sublime… (installed ones only) | on | Tapwise |
+| Open | Open in ⟨any app the user adds⟩ (step 1, see Menu layout) | – | Tapwise |
 | Open | Favourites ▸ user's folders | on | Tapwise |
 | View | Hide / Show selected items; empty space = show/hide hidden files (all Finder windows, as ⌘⇧. does) | on | Tapwise |
 | View | File Info (size, dates, permissions, MD5 / SHA-1 / SHA-256) | on | Tapwise |
@@ -192,6 +191,14 @@ The Right-Click page lets the user decide what shows where:
 - **New File types:** a checkbox per type, grouped like the submenu.
 - **Enable all / Disable all / Reset** buttons.
 - Changes apply on the next right-click; no Finder restart.
+
+- **Open in any app:** "Add app" lists installed editors and terminals (VS Code,
+  Cursor, Zed, Sublime, Xcode, Terminal, iTerm, Warp, Ghostty, TextEdit) plus
+  "Other App…". Each becomes an "Open in <App>" row with the app's icon and
+  the same controls, and can be removed. Empty space or a folder opens that
+  folder in the app; files open in it. Requests carry the app's id; Tapwise
+  opens only apps on this list. Replaces step 2's fixed Terminal / Editor items.
+- Rows can be moved with ↑ ↓ as well as by dragging.
 
 Part of step 1, so the settings file format is settled before more actions.
 
