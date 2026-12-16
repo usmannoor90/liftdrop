@@ -6,6 +6,8 @@ import TapwiseCore
 final class RightClickActions {
     static let shared = RightClickActions()
     private let queue = DispatchQueue(label: "Tapwise.rightClick")
+    /// Items marked with Cut, waiting for Paste Here.
+    private var cutItems: [URL] = []
 
     func start() {
         let dnc = DistributedNotificationCenter.default()
@@ -41,8 +43,40 @@ final class RightClickActions {
                 guard let error else { return }
                 DispatchQueue.main.async { Self.alert("Couldn\u{2019}t open in \(plan.app.deletingPathExtension().lastPathComponent)", error.localizedDescription) }
             }
+        case .cut, .paste:
+            // Both come from a click in Finder's menu, so Finder is in front; refuse
+            // otherwise, so another program can't use Tapwise to move files.
+            guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" else { return }
+            if req.action == .cut {
+                setCut(req.items.map { URL(fileURLWithPath: $0) })
+            } else {
+                paste(into: URL(fileURLWithPath: req.target, isDirectory: true))
+            }
         case .copyPath, .copyName:
             break  // done by the extension itself
+        }
+    }
+
+    private func setCut(_ items: [URL]) {
+        cutItems = items
+        DistributedNotificationCenter.default().postNotificationName(
+            .init(RCNames.cutChanged), object: String(items.count), userInfo: nil, deliverImmediately: true)
+    }
+
+    private func paste(into dir: URL) {
+        let items = cutItems
+        guard !items.isEmpty else { return }
+        setCut([])
+        queue.async {
+            // Across drives this copies then deletes, so it can take a while: off the main thread.
+            let r = rcMove(items, into: dir)
+            DispatchQueue.main.async {
+                if !r.moved.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(r.moved) }
+                guard !r.failed.isEmpty else { return }
+                let lines = r.failed.prefix(5).map { "\u{2022} \($0.0.lastPathComponent): \($0.1.localizedDescription)" }
+                Self.alert(r.failed.count == 1 ? "Couldn\u{2019}t move 1 item" : "Couldn\u{2019}t move \(r.failed.count) items",
+                           lines.joined(separator: "\n") + (r.failed.count > 5 ? "\n\u{2026}" : ""))
+            }
         }
     }
 

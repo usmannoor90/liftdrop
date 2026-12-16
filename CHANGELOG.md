@@ -6,7 +6,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 
 ### Added
-- Right-click menu in Finder (Right-Click page): New File, New Folder, Copy Path and Copy Name, on every drive. Off until you turn it on.
+- Right-click menu in Finder (Right-Click page): New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, on every drive. Edit the menu in a sample Finder window. Off until you turn it on.
 - Demo of real taps in the README and on the website.
 - Install with Homebrew: `brew install --cask usmannoor90/tap/tapwise`.
 

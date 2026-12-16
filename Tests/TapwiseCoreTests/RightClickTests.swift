@@ -15,9 +15,9 @@ import Testing
         #expect(s.enabled == false)
         #expect(s.items(at: .empty).isEmpty, "main switch off hides everything")
         s.enabled = true
-        #expect(ids(s, .empty) == ["newFile", "newFolder", "copyPath"])
-        #expect(ids(s, .folder) == ["newFile", "newFolder", "copyPath", "copyName"])
-        #expect(ids(s, .file, ["txt"]) == ["copyPath", "copyName"])
+        #expect(ids(s, .empty) == ["newFile", "newFolder", "paste", "copyPath"])
+        #expect(ids(s, .folder) == ["newFile", "newFolder", "cut", "paste", "copyPath", "copyName"])
+        #expect(ids(s, .file, ["txt"]) == ["cut", "copyPath", "copyName"])
         #expect(!RCAction.builtIns.contains(.openIn), "Open in is per app, not a built-in row")
     }
 
@@ -70,7 +70,7 @@ import Testing
     @Test func addedAppShowsEverywhereAfterBuiltIns() {
         var s = on()
         let id = s.addApp(name: "Visual Studio Code", path: "/Applications/Visual Studio Code.app")
-        #expect(ids(s, .empty) == ["newFile", "newFolder", "copyPath", "app:" + id])
+        #expect(ids(s, .empty) == ["newFile", "newFolder", "paste", "copyPath", "app:" + id])
         #expect(ids(s, .folder).last == "app:" + id)
         #expect(ids(s, .file, ["py"]).last == "app:" + id)
         #expect(s.items(at: .empty).last?.title == "Open in Visual Studio Code")
@@ -118,7 +118,7 @@ import Testing
         let c = s.addApp(name: "iTerm", path: "/A/iTerm.app")
         #expect(s.apps.map(\.pinned) == [true, true, false])
         let m = s.menu(at: .folder)
-        #expect(m.main.map(\.id) == ["newFile", "newFolder", "copyPath", "copyName", "app:" + a, "app:" + b])
+        #expect(m.main.map(\.id) == ["newFile", "newFolder", "cut", "paste", "copyPath", "copyName", "app:" + a, "app:" + b])
         #expect(m.more.map(\.id) == [c])
     }
 
@@ -175,7 +175,7 @@ import Testing
         let json = #"{"enabled":true,"order":["copyName","formatDisk","app:gone"],"rules":{"copyName":{"on":false}}}"#
         let s = try JSONDecoder().decode(RCSettings.self, from: Data(json.utf8))
         #expect(s.enabled)
-        #expect(s.order == ["copyName", "newFile", "newFolder", "copyPath"], "unknown dropped, missing appended")
+        #expect(s.order == ["copyName", "newFile", "newFolder", "cut", "paste", "copyPath"], "unknown dropped, missing appended")
         #expect(s.rules[.copyName]!.on == false)
         #expect(s.rules[.copyName]!.places == RCAction.copyName.allowedPlaces, "missing places = default")
         #expect(s.rules[.newFile] == RCActionRule.default(for: .newFile))
@@ -212,6 +212,52 @@ import Testing
         let d = FileManager.default.temporaryDirectory.appendingPathComponent("rc-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
+    }
+
+    @Test func moveNeverOverwrites() throws {
+        let a = try tempDir(), b = try tempDir()
+        try Data("moving".utf8).write(to: a.appendingPathComponent("x.txt"))
+        try Data("stays".utf8).write(to: b.appendingPathComponent("x.txt"))
+        let r = rcMove([a.appendingPathComponent("x.txt")], into: b)
+        #expect(r.failed.isEmpty)
+        #expect(r.moved.map(\.lastPathComponent) == ["x 2.txt"])
+        #expect(try String(contentsOf: b.appendingPathComponent("x.txt"), encoding: .utf8) == "stays")
+        #expect(try String(contentsOf: b.appendingPathComponent("x 2.txt"), encoding: .utf8) == "moving")
+        #expect(!FileManager.default.fileExists(atPath: a.appendingPathComponent("x.txt").path))
+    }
+
+    @Test func moveIntoSameFolderLeavesItAlone() throws {
+        let a = try tempDir()
+        let f = a.appendingPathComponent("x.txt")
+        try Data().write(to: f)
+        let r = rcMove([f], into: a)
+        #expect(r.moved.map(\.path) == [f.path] && r.failed.isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: a.path) == ["x.txt"], "no copy made")
+    }
+
+    @Test func folderCannotMoveIntoItself() throws {
+        let a = try tempDir()
+        let sub = a.appendingPathComponent("sub/inner", isDirectory: true)
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        let r = rcMove([a.appendingPathComponent("sub")], into: sub)
+        #expect(r.moved.isEmpty && r.failed.count == 1)
+        #expect(FileManager.default.fileExists(atPath: sub.path))
+    }
+
+    @Test func moveReportsMissingAndKeepsGoing() throws {
+        let a = try tempDir(), b = try tempDir()
+        try Data().write(to: a.appendingPathComponent("ok.txt"))
+        let r = rcMove([a.appendingPathComponent("gone.txt"), a.appendingPathComponent("ok.txt")], into: b)
+        #expect(r.failed.count == 1)
+        #expect(r.moved.map(\.lastPathComponent) == ["ok.txt"])
+    }
+
+    @Test func moveIntoMissingFolderFailsAll() throws {
+        let a = try tempDir()
+        try Data().write(to: a.appendingPathComponent("ok.txt"))
+        let r = rcMove([a.appendingPathComponent("ok.txt")], into: a.appendingPathComponent("nope"))
+        #expect(r.moved.isEmpty && r.failed.count == 1)
+        #expect(FileManager.default.fileExists(atPath: a.appendingPathComponent("ok.txt").path))
     }
 
     @Test func createMakesUniqueFile() throws {

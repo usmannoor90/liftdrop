@@ -62,6 +62,8 @@ struct RightClickPage: View {
         .newFolder: "Makes an \u{201C}untitled folder\u{201D} where you right-clicked.",
         .copyPath: "Copies the full path. Hold \u{2325} (Option) while choosing it for a Windows-style path.",
         .copyName: "Copies the names of the selected items.",
+        .cut: "Marks the selected items to move. Then right-click another folder and choose Paste Here.",
+        .paste: "Moves the items you cut into this folder. Shows only after you cut something. Never replaces a file.",
     ]
 
     var body: some View {

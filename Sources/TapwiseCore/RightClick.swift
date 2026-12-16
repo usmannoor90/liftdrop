@@ -5,16 +5,19 @@ import Foundation
 
 public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
     case newFile, newFolder, copyPath, copyName
+    /// Cut marks files; Paste Here moves them into the folder.
+    case cut, paste
     /// Open in an app the user added; one menu item per app (see RCApp).
     case openIn
 
     /// The fixed rows of the menu layout, in default order.
-    public static let builtIns: [RCAction] = [.newFile, .newFolder, .copyPath, .copyName]
+    public static let builtIns: [RCAction] = [.newFile, .newFolder, .cut, .paste, .copyPath, .copyName]
 
     /// Where the action makes sense at all.
     public var allowedPlaces: Set<RCPlace> {
         switch self {
-        case .newFile, .newFolder: return [.empty, .folder]
+        case .newFile, .newFolder, .paste: return [.empty, .folder]
+        case .cut: return [.folder, .file]
         case .copyPath, .openIn: return [.empty, .folder, .file]
         case .copyName: return [.folder, .file]
         }
@@ -25,6 +28,8 @@ public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
         case .newFolder: return "New Folder"
         case .copyPath: return "Copy Path"
         case .copyName: return "Copy Name"
+        case .cut: return "Cut"
+        case .paste: return "Paste Here"
         case .openIn: return "Open in"
         }
     }
@@ -36,6 +41,8 @@ public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
         case .newFolder: return "folder.badge.plus"
         case .copyPath: return "doc.on.clipboard"
         case .copyName: return "textformat"
+        case .cut: return "scissors"
+        case .paste: return "arrow.down.doc"
         case .openIn: return "arrow.up.forward.app"
         }
     }
@@ -363,6 +370,8 @@ public enum RCNames {
     public static let request = "io.github.usmannoor90.Tapwise.rc.request"
     public static let ready = "io.github.usmannoor90.Tapwise.rc.ready"
     public static let settingsChanged = "io.github.usmannoor90.Tapwise.rc.settingsChanged"
+    /// Tapwise to extension: how many items are cut (object: the count as text).
+    public static let cutChanged = "io.github.usmannoor90.Tapwise.rc.cutChanged"
     /// Relative to the user's real home folder (not the extension's container).
     public static let settingsPath = "Library/Application Support/Tapwise/right-click.json"
     public static let extensionID = "io.github.usmannoor90.Tapwise.FinderExtension"
@@ -381,10 +390,11 @@ public func rcUniqueURL(in dir: URL, base: String, ext: String?, exists: (URL) -
 }
 
 public enum RCError: LocalizedError {
-    case notAFolder(String), unsupported
+    case notAFolder(String), intoItself(String), unsupported
     public var errorDescription: String? {
         switch self {
         case .notAFolder(let p): return "\u{201C}\(p)\u{201D} is not a folder that exists."
+        case .intoItself(let p): return "\u{201C}\((p as NSString).lastPathComponent)\u{201D} can\u{2019}t go inside itself."
         case .unsupported: return "Tapwise can't do that here."
         }
     }
@@ -408,7 +418,7 @@ public func rcCreate(_ req: RCRequest, fm: FileManager = .default) throws -> URL
         let url = rcUniqueURL(in: dir, base: "untitled folder", ext: nil, exists: exists)
         try fm.createDirectory(at: url, withIntermediateDirectories: false)
         return url
-    case .copyPath, .copyName, .openIn:
+    case .copyPath, .copyName, .openIn, .cut, .paste:
         throw RCError.unsupported
     }
 }
@@ -428,4 +438,31 @@ public func rcWindowsPath(_ posix: String) -> String {
         return parts[1] + ":\\" + parts.dropFirst(2).joined(separator: "\\")
     }
     return "\\" + parts.joined(separator: "\\")
+}
+
+/// Paste Here: moves items into `dir` the way Finder does. A taken name gets a
+/// free one ("x 2.txt"); nothing is ever replaced. Items already in `dir` stay
+/// put. One failure doesn't stop the rest.
+public func rcMove(_ items: [URL], into dir: URL, fm: FileManager = .default) -> (moved: [URL], failed: [(URL, Error)]) {
+    var isDir: ObjCBool = false
+    guard fm.fileExists(atPath: dir.path, isDirectory: &isDir), isDir.boolValue else {
+        return ([], items.map { ($0, RCError.notAFolder(dir.path)) })
+    }
+    let to = dir.resolvingSymlinksInPath().path
+    var moved: [URL] = [], failed: [(URL, Error)] = []
+    for item in items {
+        let from = item.resolvingSymlinksInPath()
+        if from.deletingLastPathComponent().path == to { moved.append(item); continue }
+        if to == from.path || to.hasPrefix(from.path + "/") { failed.append((item, RCError.intoItself(item.path))); continue }
+        var itemIsDir: ObjCBool = false
+        guard fm.fileExists(atPath: item.path, isDirectory: &itemIsDir) else {
+            failed.append((item, CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: item.path]))); continue
+        }
+        let ext = itemIsDir.boolValue || item.pathExtension.isEmpty ? nil : item.pathExtension
+        let base = ext == nil ? item.lastPathComponent : item.deletingPathExtension().lastPathComponent
+        let dest = rcUniqueURL(in: dir, base: base, ext: ext) { fm.fileExists(atPath: $0.path) }
+        // moveItem refuses an existing destination, so a race can't replace anything.
+        do { try fm.moveItem(at: item, to: dest); moved.append(dest) } catch { failed.append((item, error)) }
+    }
+    return (moved, failed)
 }

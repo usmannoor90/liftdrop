@@ -10,6 +10,8 @@ final class TapwiseFinderSync: FIFinderSync {
     private var settings = RCSettings.default
     private var pending: [String] = []   // requests waiting for Tapwise to start
     private var giveUp: DispatchWorkItem?
+    /// Items Tapwise holds from Cut; Paste Here shows only while there are some.
+    private var cutCount = 0
 
     override init() {
         super.init()
@@ -22,6 +24,9 @@ final class TapwiseFinderSync: FIFinderSync {
         let dnc = DistributedNotificationCenter.default()
         dnc.addObserver(forName: .init(RCNames.settingsChanged), object: nil, queue: .main) { [weak self] _ in self?.loadSettings() }
         dnc.addObserver(forName: .init(RCNames.ready), object: nil, queue: .main) { [weak self] _ in self?.flush() }
+        dnc.addObserver(forName: .init(RCNames.cutChanged), object: nil, queue: .main) { [weak self] n in
+            self?.cutCount = (n.object as? String).flatMap(Int.init) ?? 0
+        }
     }
 
     // MARK: Settings and drives
@@ -49,7 +54,10 @@ final class TapwiseFinderSync: FIFinderSync {
         let place: RCPlace = selected.isEmpty ? .empty : files.isEmpty ? .folder : .file
         var (items, more) = settings.menu(at: place, extensions: files.map(\.pathExtension))
         // New items go into one folder: not offered on several folders at once.
-        if place == .folder, selected.count > 1 { items.removeAll { $0 == .action(.newFile) || $0 == .action(.newFolder) } }
+        if place == .folder, selected.count > 1 {
+            items.removeAll { $0 == .action(.newFile) || $0 == .action(.newFolder) || $0 == .action(.paste) }
+        }
+        if cutCount == 0 { items.removeAll { $0 == .action(.paste) } }
 
         let m = NSMenu(title: "")
         for item in items {
@@ -57,6 +65,7 @@ final class TapwiseFinderSync: FIFinderSync {
             case .action(let a):
                 let i = NSMenuItem(title: a.title, action: Self.selector[a], keyEquivalent: "")
                 i.image = NSImage(systemSymbolName: a.symbol, accessibilityDescription: nil)
+                if a == .paste, cutCount > 1 { i.title = "Paste \(cutCount) Items Here" }
                 if a == .newFile {
                     guard let sub = newFileMenu() else { continue }
                     i.action = nil
@@ -99,6 +108,7 @@ final class TapwiseFinderSync: FIFinderSync {
     private static let selector: [RCAction: Selector] = [
         .newFile: #selector(newFile(_:)), .newFolder: #selector(newFolder(_:)),
         .copyPath: #selector(copyPath(_:)), .copyName: #selector(copyName(_:)),
+        .cut: #selector(cut(_:)), .paste: #selector(paste(_:)),
     ]
 
     /// Grouped like QuickRight's: a greyed heading per group, an icon per type.
@@ -162,6 +172,17 @@ final class TapwiseFinderSync: FIFinderSync {
     }
 
     @objc func newFolder(_ sender: AnyObject?) { send(.newFolder, option: nil) }
+
+    @objc func paste(_ sender: AnyObject?) { send(.paste, option: nil) }
+
+    @objc func cut(_ sender: AnyObject?) {
+        let c = FIFinderSyncController.default()
+        let items = (c.selectedItemURLs() ?? []).map(\.path)
+        guard !items.isEmpty, let dir = c.targetedURL(),
+              let s = RCRequest(action: .cut, target: dir.path, items: items, option: nil).encoded() else { NSSound.beep(); return }
+        cutCount = items.count  // Tapwise confirms with cutChanged
+        queue(s)
+    }
 
     @objc func openIn(_ sender: AnyObject?) {
         guard let item = sender as? NSMenuItem, settings.apps.indices.contains(item.tag) else { return }

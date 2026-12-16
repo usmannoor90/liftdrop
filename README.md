@@ -114,10 +114,12 @@ Tapwise can add its own items to Finder's right-click menu, on your Mac's disk a
 - **New Folder**
 - **Copy Path** (hold ⌥ for a Windows-style path; right-click empty space to copy the folder's path)
 - **Copy Name**
+- **Cut** and **Paste Here**: cut files, then right-click another folder to move them there
+- **Open in ⟨any app⟩**: open a folder or files in VS Code, Terminal, iTerm or any app you add. Pin up to 3 apps to the main menu; the rest go under **Open in ▸**
 
-New items never replace an existing file: they get "untitled 2", "untitled 3"… like Finder.
+New items never replace an existing file: they get "untitled 2", "untitled 3"… like Finder. Paste Here does the same when a name is taken.
 
-Turn it on on the **Right-Click** page of the Tapwise window. That also switches on Tapwise in System Settings → General → Login Items & Extensions → Finder. Each action has its own switch. It is off until you turn it on.
+Turn it on on the **Right-Click** page of the Tapwise window. That also switches on Tapwise in System Settings → General → Login Items & Extensions → Finder. It is off until you turn it on. The page shows a small Finder window: click the folder, the file or empty space to see the menu you get there, then add, remove, reorder and pin items right in it.
 
 Tapwise must be in your **Applications** folder (not run from Downloads) for Finder to find the menu. It works in Finder windows, not on the Desktop. iCloud Drive, Dropbox and network folders may not show it yet.
 
