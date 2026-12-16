@@ -132,6 +132,7 @@ final class RightClickActions {
             let r = rcMove(items, into: dir)
             DispatchQueue.main.async {
                 if !r.moved.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(r.moved) }
+                CutBoard.shared.movedByPasteHere(r.moved.count)
                 guard !r.failed.isEmpty else { return }
                 let lines = r.failed.prefix(5).map { "\u{2022} \($0.0.lastPathComponent): \($0.1.localizedDescription)" }
                 Self.alert(r.failed.count == 1 ? "Couldn\u{2019}t move 1 item" : "Couldn\u{2019}t move \(r.failed.count) items",

@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.4.1] - 2026-12-16
+
+### Changed
+- The cut pill shows previews of the cut files, appears only while Finder is in front, slides out of the notch, and turns into a green "Moved" check after you paste.
+
 ## [2.4.0] - 2026-12-16
 
 ### Added
