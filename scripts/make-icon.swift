@@ -1,4 +1,4 @@
-// Draws the Tapwise logo: a trackpad with a tap ripple on a blue squircle.
+// Draws the LiftDrop logo: a trackpad with a tap ripple on a blue squircle.
 // Usage: swift scripts/make-icon.swift <out.png>   (1024x1024)
 import AppKit
 

@@ -251,7 +251,7 @@ public final class Engine {
             ("macOS", ProcessInfo.processInfo.operatingSystemVersionString),
             ("Accessibility", AXIsProcessTrusted() ? "granted" : "NOT granted"),
             ("Press guard", pressGuard.port != nil ? "active" : "off"),
-            ("Click path", postCheck.verified ? "verified (macOS accepts Tapwise clicks)" : "not verified yet (tap once)"),
+            ("Click path", postCheck.verified ? "verified (macOS accepts LiftDrop clicks)" : "not verified yet (tap once)"),
         ]
         let list = createDeviceList()
         let devices = withExtendedLifetime(list) { TapwiseCore.devices(in: list).map(describe) }
@@ -346,7 +346,7 @@ public final class Engine {
             }
             if !running {
                 running = true
-                log.info("Tapwise engine started (pid \(getpid()))")
+                log.info("LiftDrop engine started (pid \(getpid()))")
                 if features.raiseDoubleClick { ensureDoubleClickTime() }
                 startDevices { !self.paused }
                 if AXIsProcessTrusted() { pressGuard.start() }
@@ -379,7 +379,7 @@ public final class Engine {
                 pressGuard.stop()  // restarted below with the new event mask
             }
             if pressGuard.port != nil && postCheck.dropped(now: mono) {
-                relaunch("macOS is dropping the clicks Tapwise posts")
+                relaunch("macOS is dropping the clicks LiftDrop posts")
             } else if pressGuard.port == nil {
                 postCheck.posted = 0  // can't verify without the tap
             }

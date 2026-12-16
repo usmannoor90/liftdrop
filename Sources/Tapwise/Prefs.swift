@@ -3,7 +3,7 @@ import ApplicationServices
 import ServiceManagement
 import TapwiseCore
 
-let repoURL = "https://github.com/usmannoor90/tapwise"
+let repoURL = "https://github.com/usmannoor90/liftdrop"
 
 /// One user-facing switch, shared by the menu and the window.
 struct Toggle_ {
@@ -55,7 +55,7 @@ enum Prefs {
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
             alert.messageText = "Couldn't change Start at Login"
-            alert.informativeText = "\(error.localizedDescription)\n\nMove Tapwise to the Applications folder and try again, or add it in System Settings \u{203A} General \u{203A} Login Items."
+            alert.informativeText = "\(error.localizedDescription)\n\nMove LiftDrop to the Applications folder and try again, or add it in System Settings \u{203A} General \u{203A} Login Items."
             alert.runModal()
         }
         if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
@@ -97,19 +97,19 @@ struct StatusInfo {
         switch engine.status {
         case .starting, .paused: return .init(title: "Starting\u{2026}", detail: "Looking for your trackpad", color: .systemGray)
         case .otherCopyRunning:
-            return .init(title: "Off: another copy of Tapwise is running",
+            return .init(title: "Off: another copy of LiftDrop is running",
                          detail: "Quit the other copy; this one takes over within a second", color: .systemRed)
         case .noTrackpad:
-            return .init(title: "No trackpad found", detail: "Tapwise attaches as soon as one connects", color: .systemOrange)
+            return .init(title: "No trackpad found", detail: "LiftDrop attaches as soon as one connects", color: .systemOrange)
         case .needsAccessibility:
-            return .init(title: "Needs Accessibility permission", detail: "Taps won't work until you allow it. Already on? Remove Tapwise with \u{2212} and add it again", color: .systemOrange)
+            return .init(title: "Needs Accessibility permission", detail: "Taps won't work until you allow it. Already on? Remove LiftDrop with \u{2212} and add it again", color: .systemOrange)
         case .running:
             let pad = engine.trackpads ?? "Trackpad"
             if !SetupCheck.allGood { return .init(title: "On, but setup isn't finished", detail: pad, color: .systemOrange) }
             guard let last = engine.lastGesture else {
-                return .init(title: "Tapwise is on", detail: "\(pad) \u{00B7} tap anywhere to try it", color: .systemGreen)
+                return .init(title: "LiftDrop is on", detail: "\(pad) \u{00B7} tap anywhere to try it", color: .systemGreen)
             }
-            return .init(title: "Tapwise is on", detail: "\(pad) \u{00B7} last: \(name(last.kind)) \(ago(last.secondsAgo))",
+            return .init(title: "LiftDrop is on", detail: "\(pad) \u{00B7} last: \(name(last.kind)) \(ago(last.secondsAgo))",
                          color: .systemGreen)
         }
     }

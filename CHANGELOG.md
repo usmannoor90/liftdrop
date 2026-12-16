@@ -3,10 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.2.0] - 2026-12-16
 
 ### Changed
-- New website: try the drag delay, tap to click and the Finder right-click menu live on the page.
+- Tapwise is now called **LiftDrop**. Your settings and the Accessibility permission carry over. The first time LiftDrop opens it quits the old Tapwise and moves Tapwise.app to the Trash. Homebrew: `brew uninstall --cask tapwise && brew install --cask usmannoor90/tap/liftdrop`.
+- New website at https://usmannoor90.github.io/liftdrop/: try the drag delay, tap to click and the Finder right-click menu live on the page.
 
 ## [2.1.0] - 2026-12-16
 
