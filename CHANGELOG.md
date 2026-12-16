@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.3.0] - 2026-12-16
+
+### Added
+- Updates inside the app: About → Check for Updates shows what's new, then **Update and Restart** downloads the new version, installs it only if it is signed by LiftDrop, and relaunches. Settings and the Accessibility permission stay.
+
 ## [2.2.0] - 2026-12-16
 
 ### Changed

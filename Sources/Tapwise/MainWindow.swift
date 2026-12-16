@@ -477,10 +477,10 @@ struct AboutPage: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button("GitHub Page") { NSWorkspace.shared.open(URL(string: repoURL)!) }
-                    Button("Check for Updates") { NSWorkspace.shared.open(URL(string: "\(repoURL)/releases/latest")!) }
                     Button("Report a Problem") { NSWorkspace.shared.open(URL(string: "\(repoURL)/issues/new")!) }
                 }
             }
+            Section("Updates") { UpdateRow() }
             // Permission, devices and settings at a glance, for bug reports.
             Section {
                 ForEach(rows.value.indices, id: \.self) { i in
