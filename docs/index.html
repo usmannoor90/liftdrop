@@ -146,6 +146,15 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .menu .sub{display:none;position:absolute;left:100%;top:-5px}.menu.flip .sub{left:auto;right:100%}.menu .mi.open>.sub{display:block}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;z-index:50;box-shadow:0 10px 30px #0005;transition:opacity .2s}
 .toast[hidden]{display:block;opacity:0;pointer-events:none}
+.win{position:relative}
+.pill{position:absolute;z-index:5;left:50%;top:0;width:min(400px,92%);transform:translate(-50%,-110%);transition:transform .28s cubic-bezier(.2,.9,.3,1.1);background:#000;color:#fff;border-radius:0 0 20px 20px;padding:10px 14px 12px;font-size:13px;box-shadow:0 12px 30px #0006}
+.pill.on{transform:translate(-50%,0)}
+.pill .hd{display:flex;align-items:center;gap:8px;font-weight:600}.pill .hd .k{margin-left:auto;font-weight:400;opacity:.6;font-size:11px}
+.pill .cards{display:flex;gap:6px;margin-top:8px}
+.pill .card{position:relative;width:76px;padding:6px 4px;border-radius:9px;background:#ffffff14;text-align:center;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill .card b{display:block;height:22px;margin:0 auto 4px;width:18px;border-radius:2px 6px 2px 2px;background:#fff}.pill .card b.f{width:26px;border-radius:3px;background:linear-gradient(#7cc0ff,#3d93f5)}
+.pill .x{position:absolute;top:2px;right:2px;width:16px;height:16px;border:0;border-radius:50%;background:#555;color:#fff;font-size:10px;line-height:16px;padding:0;cursor:pointer}
+.pill .ok{color:#34c759;font-size:16px}
 .legend{margin-top:18px;color:var(--mute);font-size:15px}
 .legend b{color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
@@ -171,7 +180,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <div class="progress" aria-hidden="true"></div>
 <nav aria-label="Main">
   <a class="brand" href="#top"><img src="logo.png" alt="">LiftDrop</a>
-  <div class="links"><a href="#try">Try it</a><a href="#finder">Finder menu</a><a href="#install">Install</a><a href="#faq">FAQ</a></div>
+  <div class="links"><a href="#try">Try it</a><a href="#finder">Finder menu</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="https://github.com/usmannoor90/liftdrop/blob/main/DEVELOPERS.md">Developers</a></div>
   <a class="btn" href="https://github.com/usmannoor90/liftdrop/releases/latest/download/LiftDrop.zip">Download</a>
 </nav>
 
@@ -225,9 +234,11 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
       <div class="chips"><span>New File ▸ any type</span><span>New Folder</span><span>Cut · Paste Here</span><span>Copy Path</span><span>Copy Name</span><span>Open in any app</span><span>Choose App…</span><span>Show Hidden Files</span></div>
       <p>Each app shows only on what it can open. You pick what appears on folders, on files and on empty space, in a sample Finder window inside LiftDrop. Nothing ever replaces an existing file.</p>
       <p class="legend"><b>Try it:</b> right-click the folder, the file or empty space in the window. On a phone, press and hold.</p>
+      <p class="legend"><b>Cut with the keyboard:</b> click a file and press <kbd>⌘X</kbd> (or <kbd>Ctrl X</kbd>), click the Projects folder and press <kbd>⌘V</kbd>. <kbd>Esc</kbd> or the × cancels.</p>
     </div>
     <div class="win" id="win">
       <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Desktop</span></div>
+      <div class="pill" id="pill" aria-live="polite"></div>
       <div class="wbody">
         <div class="side"><div>Recents</div><div>Applications</div><div class="on">Desktop</div><div>Documents</div><div>Downloads</div><div>My Passport</div></div>
         <div class="grid" id="grid"></div>
@@ -360,9 +371,8 @@ function pathOf(n){return '/Users/you/Desktop'+(n?'/'+n:'')}
 function act(a){const it=target==null?null:items[target];close();
   if(a.startsWith('new:')){const e=a.slice(4),into=it&&it.k==='folder'?it.n:null;if(into){say('Created untitled.'+e+' in '+into);return}items.push({n:unique('untitled',e),k:e,fresh:1});sel=items.length-1;draw();say('Created '+items[sel].n)}
   else if(a==='folder'){if(it){say('Created “untitled folder” in '+it.n);return}items.push({n:unique('untitled folder'),k:'folder',fresh:1});sel=items.length-1;draw()}
-  else if(a==='cut'){cut=[it.n];draw();say('Cut '+it.n+'. Right-click a folder or empty space to paste.')}
-  else if(a==='paste'){if(it&&cut.includes(it.n)){say('Can’t move a folder into itself');return}
-    if(it){items=items.filter(i=>!cut.includes(i.n));say('Moved '+cut.join(', ')+' into '+it.n)}else say(cut.join(', ')+' is already here');cut=[];sel=null;draw()}
+  else if(a==='cut'){cut=[it.n];draw();pill()}
+  else if(a==='paste')paste(it)
   else if(a==='path'){const p=pathOf(it&&it.n);navigator.clipboard?.writeText(p);say('Copied '+p)}
   else if(a==='name'){navigator.clipboard?.writeText(it.n);say('Copied '+it.n)}
   else if(a.startsWith('open:'))say('Opens '+(it?it.n:'Desktop')+' in '+a.slice(5))
@@ -370,6 +380,22 @@ function act(a){const it=target==null?null:items[target];close();
   else if(a==='choose')say('Pick any app; LiftDrop can add it to the menu')}
 grid.addEventListener('contextmenu',e=>{e.preventDefault();const el=e.target.closest('.item');open(e.clientX,e.clientY,el?+el.dataset.i:null)});
 grid.addEventListener('click',e=>{const el=e.target.closest('.item');sel=el?+el.dataset.i:null;draw()});
+// The cut pill, like LiftDrop's under the notch: a card per cut file, × takes one out.
+const pillEl=$('#pill');let keys=false,pt;
+function pill(moved){clearTimeout(pt);if(moved){pillEl.innerHTML='<div class="hd"><span class="ok">✓</span>Moved '+moved+(moved>1?' items':' item')+'<span class="k">⌘Z in Finder to undo</span></div>';pillEl.classList.add('on');pt=setTimeout(()=>pillEl.classList.remove('on'),1800);return}
+  if(!cut.length){pillEl.classList.remove('on');return}
+  pillEl.innerHTML='<div class="hd">✂️ '+cut.length+(cut.length>1?' items':' item')+' cut<span class="k">⌘V to move here · esc to cancel</span></div><div class="cards">'+cut.map(n=>{const it=items.find(i=>i.n===n);return '<div class="card"><b'+(it&&it.k==='folder'?' class="f"':'')+'></b>'+esc(n)+'<button class="x" type="button" data-n="'+esc(n)+'" aria-label="Don’t move '+esc(n)+'">✕</button></div>'}).join('')+'</div>';
+  pillEl.classList.add('on')}
+function paste(it){if(!cut.length)return;if(!it||it.k!=='folder'){say('Pick a folder to move them into');return}
+  if(cut.includes(it.n)){say('Can’t move a folder into itself');return}
+  const n=cut.length;items=items.filter(i=>!cut.includes(i.n));cut=[];sel=null;draw();pill(n);say('Moved into '+it.n)}
+pillEl.addEventListener('click',e=>{const x=e.target.closest('.x');if(!x)return;e.stopPropagation();cut=cut.filter(n=>n!==x.dataset.n);draw();pill()});
+$('#win').addEventListener('mousedown',()=>keys=true);
+document.addEventListener('mousedown',e=>{if(!$('#win').contains(e.target))keys=false});
+document.addEventListener('keydown',e=>{if(!keys)return;const mod=e.metaKey||e.ctrlKey,k=e.key.toLowerCase();
+  if(mod&&k==='x'&&sel!=null){e.preventDefault();cut=[items[sel].n];draw();pill()}
+  else if(mod&&k==='v'&&cut.length){e.preventDefault();paste(sel==null?null:items[sel])}
+  else if(e.key==='Escape'&&cut.length){cut=[];draw();pill()}});
 let lp;grid.addEventListener('touchstart',e=>{const t=e.touches[0],el=e.target.closest('.item');lp=setTimeout(()=>open(t.clientX,t.clientY,el?+el.dataset.i:null),450)},{passive:true});
 ['touchend','touchmove'].forEach(ev=>grid.addEventListener(ev,()=>clearTimeout(lp),{passive:true}));
 menu.addEventListener('click',e=>{const m=e.target.closest('.mi');if(!m||m.classList.contains('off'))return;e.stopPropagation();
