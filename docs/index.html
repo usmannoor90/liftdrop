@@ -163,6 +163,10 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 /* video, install, faq */
 .video{border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -24px #0f1f4d66;background:#000}
 .video video{display:block;width:100%}
+#recorded .split+.split{margin-top:56px}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
+.shots img{width:100%;height:auto;display:block}
+@media(max-width:700px){.shots{grid-template-columns:minmax(0,1fr)}}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px;counter-reset:s}
 .steps li{list-style:none;padding:22px;border-radius:16px;background:var(--bg);counter-increment:s}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;margin-bottom:12px}
@@ -256,6 +260,38 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
       <h2>Real taps, recorded</h2>
       <p class="lead">Single taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts. Recorded on a MacBook in LiftDrop's own Try It board.</p>
       <p>LiftDrop checks your setup live, walks you through the two macOS settings to turn off, and lets you test every gesture before you rely on it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="recorded">
+  <div class="in split">
+    <div>
+      <h2>Cut and paste, recorded in Finder</h2>
+      <p class="lead">⌘X three photos and a pill drops from the notch with a card for each. × leaves one behind. ⌘V in another folder moves the rest, and the pill says how many moved.</p>
+      <p>Finder does the move itself, so you get its progress bar and ⌘Z undo. Esc cancels the cut.</p>
+    </div>
+    <div class="video"><video src="media/cut-paste.mp4" poster="media/pill-cut.png" autoplay loop muted playsinline aria-label="Three photos cut with ⌘X; the pill shows a card for each; × removes one; ⌘V in Photos moves the other two and the pill says Moved 2 items"></video></div>
+  </div>
+  <div class="in split">
+    <div class="video"><video src="media/right-click.mp4" autoplay loop muted playsinline aria-label="Right-click on empty space, New File, Markdown makes untitled.md; then the right-click menu on a photo"></video></div>
+    <div>
+      <h2>The right-click menu, recorded</h2>
+      <p class="lead">New File ▸ Markdown makes untitled.md right where you clicked. On a file you get Copy Path, Copy Name, Cut and Open in.</p>
+      <p>Items sit below Finder's own, on your Mac's disk and on external drives.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="settings">
+  <div class="in">
+    <h2>Every switch in one window</h2>
+    <p class="lead">Setup that checks itself, a live demo for each gesture, your right-click menu, and diagnostics for bug reports.</p>
+    <div class="shots">
+      <img src="media/settings-general.png" alt="General page: LiftDrop is on and every setup step is done" loading="lazy">
+      <img src="media/settings-gestures.png" alt="Gestures page: an animated demo and switch for each gesture" loading="lazy">
+      <img src="media/settings-rightclick.png" alt="Right-Click page: a sample Finder window and your menu" loading="lazy">
+      <img src="media/settings-about.png" alt="About page: Check for Updates and Diagnostics" loading="lazy">
     </div>
   </div>
 </section>
