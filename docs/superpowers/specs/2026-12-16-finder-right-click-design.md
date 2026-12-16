@@ -141,6 +141,12 @@ notification Tapwise receives; the extension reads the settings file through
 the entitlement and receives "settings changed". The existing spike only proved
 a URL-scheme hand-off; its menu code is reusable, its hand-off code is not.
 
+**Verified 2026-12-16** (ad-hoc signed spike): the sandboxed extension posted a
+request whose `object` string Tapwise's stand-in received; it received the
+reply notification with its `object` string; it read the settings file through
+the home-relative read-only exception (path from `getpwuid`, not
+`NSHomeDirectory()`). No prompts. No fallback needed.
+
 ### Security
 
 - Any program on the Mac can post or listen to these notifications, so a
