@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds dist/LiftDrop.app (universal, ad-hoc signed) and dist/LiftDrop.zip.
+# Builds dist/LiftDrop.app (universal; signed with TAPWISE_P12 when set, else ad hoc) and dist/LiftDrop.zip.
 # Usage: scripts/build-app.sh            (needs Xcode or the Command Line Tools)
 set -euo pipefail
 cd "$(dirname "$0")/.."

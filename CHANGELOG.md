@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Docs
+- RELEASING.md no longer says releases are ad-hoc signed and need Accessibility re-allowed: every release uses the same certificate, so the permission stays.
+
 ## [2.6.1] - 2026-12-17
 
 ### Security

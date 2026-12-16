@@ -56,11 +56,3 @@ Accessibility once. Back up that folder. Local signed build:
 
 The icon is drawn by `scripts/make-icon.swift`. After editing it run
 `scripts/make-icns.sh`, which rewrites `App/AppIcon.icns` and `docs/logo.png`.
-
-## Signing
-
-Builds are ad-hoc signed (free). macOS ties the Accessibility grant to the
-exact build, so release notes for every update must remind users to re-tick
-LiftDrop in System Settings > Privacy & Security > Accessibility (or remove it
-with "-" and add it again). A paid Apple Developer ID would remove that step
-and the Gatekeeper warning.
