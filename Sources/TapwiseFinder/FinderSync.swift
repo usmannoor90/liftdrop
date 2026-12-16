@@ -46,6 +46,18 @@ final class TapwiseFinderSync: FIFinderSync {
     // MARK: Cut badges
 
     /// Cut files get a scissors badge until they are pasted or the cut ends.
+    /// One copy at a time: an exclusive lock on a file in our container. The lock
+    /// goes away when its holder quits, so a later copy takes over by itself.
+    private static var lockFD: Int32 = -1
+    static func isOnlyCopy() -> Bool {
+        if lockFD >= 0 { return true }
+        let fd = open(NSTemporaryDirectory() + "menu.lock", O_CREAT | O_RDWR, 0o600)
+        guard fd >= 0 else { return true }  // can't tell: better a doubled menu than none
+        if flock(fd, LOCK_EX | LOCK_NB) == 0 { lockFD = fd; return true }
+        close(fd)
+        return false
+    }
+
     private func badge(_ paths: [String]) {
         let now = Set(paths)
         let c = FIFinderSyncController.default()
@@ -85,6 +97,9 @@ final class TapwiseFinderSync: FIFinderSync {
     // MARK: Menu (built from memory only: Finder waits for it)
 
     override func menu(for kind: FIMenuKind) -> NSMenu? {
+        // macOS sometimes runs two copies of this extension (after an update) and
+        // Finder merges their menus: only the copy holding the lock answers.
+        guard Self.isOnlyCopy() else { return nil }
         guard kind == .contextualMenuForItems || kind == .contextualMenuForContainer else { return nil }
         let selected = kind == .contextualMenuForItems ? (FIFinderSyncController.default().selectedItemURLs() ?? []) : []
         // From the URLs alone (hasDirectoryPath): Finder waits for this menu, so no disk reads.
