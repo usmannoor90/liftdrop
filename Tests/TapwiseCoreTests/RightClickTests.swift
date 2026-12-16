@@ -363,6 +363,23 @@ import Testing
         #expect(throws: RCError.self) { try rcCreate(RCRequest(action: .newFile, target: d.path, items: [], option: "ext:../x")) }
     }
 
+    // MARK: Cut badges
+
+    @Test func cutMessageCarriesCountAndPaths() {
+        let items = (0..<600).map { URL(fileURLWithPath: "/tmp/f \($0) é.txt") }
+        let cut = rcCutDecode(rcCutMessage(items))
+        #expect(cut.count == 600)
+        #expect(cut.paths.count == 500, "badges for the first 500; the count stays exact")
+        #expect(cut.paths.first == "/tmp/f 0 é.txt")
+        #expect(rcCutDecode(rcCutMessage([])) == RCCut(count: 0, paths: []))
+    }
+
+    @Test func cutMessageToleratesOldAndBadInput() {
+        #expect(rcCutDecode("3") == RCCut(count: 3, paths: []))
+        #expect(rcCutDecode("garbage") == RCCut(count: 0, paths: []))
+        #expect(rcCutDecode(nil) == RCCut(count: 0, paths: []))
+    }
+
     // MARK: Show Hidden Files
 
     @Test func showHiddenFilesIsOnEmptySpaceByDefault() {

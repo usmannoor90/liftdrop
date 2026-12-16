@@ -634,3 +634,23 @@ public final class RCOpenCheck {
 
 /// The menu item's title: what clicking it will do.
 public func rcHiddenFilesTitle(showing: Bool) -> String { showing ? "Hide Hidden Files" : "Show Hidden Files" }
+
+/// Tapwise → extension on cutChanged: how many items are cut, and the paths to
+/// badge (the first 500, to keep the notification small).
+public struct RCCut: Codable, Equatable {
+    public var count: Int
+    public var paths: [String]
+    public init(count: Int, paths: [String]) { self.count = count; self.paths = paths }
+}
+
+public func rcCutMessage(_ items: [URL]) -> String {
+    let cut = RCCut(count: items.count, paths: items.prefix(500).map(\.path))
+    return String(data: (try? JSONEncoder().encode(cut)) ?? Data(), encoding: .utf8) ?? "0"
+}
+
+/// Accepts the old plain count ("3") too; anything else means nothing is cut.
+public func rcCutDecode(_ s: String?) -> RCCut {
+    guard let s else { return RCCut(count: 0, paths: []) }
+    if let n = Int(s) { return RCCut(count: n, paths: []) }
+    return (try? JSONDecoder().decode(RCCut.self, from: Data(s.utf8))) ?? RCCut(count: 0, paths: [])
+}

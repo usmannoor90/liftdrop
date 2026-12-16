@@ -33,7 +33,15 @@ enum Prefs {
                 detail: "Taps click when your finger lifts, so double-taps are a bit slower than double-clicks. This lets Finder accept them. Restart Finder once after turning it on.",
                 symbol: "cursorarrow.click.2", path: \.raiseDoubleClick),
     ]
-    static let all = gestures + system
+    static let cut = [
+        Toggle_(key: "finderCut", title: "\u{2318}X and \u{2318}V move files in Finder",
+                detail: "\u{2318}X cuts the selected files and \u{2318}V moves them into the folder you\u{2019}re in. Finder does the move, so \u{2318}Z undoes it. While you rename a file or search, \u{2318}X and \u{2318}V cut and paste text as usual.",
+                symbol: "scissors", path: \.finderCut),
+        Toggle_(key: "cutPill", title: "Show what\u{2019}s cut at the top of the screen",
+                detail: "A small pill under the notch names what\u{2019}s waiting to be pasted. Its \u{00D7} cancels the cut. Cut files also get a scissors badge in Finder.",
+                symbol: "rectangle.topthird.inset.filled", path: \.cutPill),
+    ]
+    static let all = gestures + system + cut
 
     static func load() {
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: all.map { ($0.key, true) }))
@@ -43,7 +51,8 @@ enum Prefs {
     static func set(_ t: Toggle_, _ on: Bool) {
         UserDefaults.standard.set(on, forKey: t.key)
         features[keyPath: t.path] = on
-        if t.path == \Features.finderKeys { Engine.shared.restartPressGuard() }
+        if t.path == \Features.finderKeys || t.path == \Features.finderCut { Engine.shared.restartPressGuard() }
+        if t.path == \Features.finderCut && !on { CutBoard.shared.clear() }
         if t.path == \Features.raiseDoubleClick && on { Engine.shared.raiseDoubleClickNow() }
     }
 

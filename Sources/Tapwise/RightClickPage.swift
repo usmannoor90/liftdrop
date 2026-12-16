@@ -106,6 +106,8 @@ struct RightClickPage: View {
             }
             .disabled(!settings.value.enabled)
 
+            CutSection()
+
             Section {
                 HStack {
                     Button("Reset to defaults") { reset() }
@@ -540,5 +542,36 @@ struct RightClickPage: View {
         guard let on = RCExtension.isOn else { registered.value = false; return }
         registered.value = true
         if on != settings.value.enabled { update { $0.enabled = on } }
+    }
+}
+
+/// Cut and Paste: the keys, the pill, and what is cut right now.
+private struct CutSection: View {
+    @ObservedObject private var board = CutBoard.shared
+
+    var body: some View {
+        Section {
+            FeatureRow(Prefs.cut[0]) { EmptyView() }
+            FeatureRow(Prefs.cut[1]) { EmptyView() }
+            HStack(spacing: 10) {
+                Image(systemName: board.items.isEmpty ? "scissors" : "scissors.circle.fill")
+                    .foregroundStyle(board.items.isEmpty ? Color.secondary : Color.orange)
+                if board.items.isEmpty {
+                    Text("Nothing is cut right now.").foregroundStyle(.secondary)
+                } else {
+                    let names = board.items.prefix(3).map(\.lastPathComponent).joined(separator: ", ")
+                    Text("Cut: \(names)\(board.items.count > 3 ? " and \(board.items.count - 3) more" : "")")
+                        .lineLimit(2).truncationMode(.middle)
+                    Spacer()
+                    Button("Cancel Cut") { board.clear() }
+                }
+            }
+            .padding(.vertical, 2)
+        } header: {
+            Text("Cut and Paste")
+        } footer: {
+            Text("Cut with \u{2318}X or right-click \u{2192} Cut. Cut files get a scissors badge, and they stay where they are until you paste. Then press \u{2318}V in another folder, or right-click it \u{2192} Paste Here. Copying something else cancels the cut. Nothing is ever replaced without Finder asking you first.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
     }
 }

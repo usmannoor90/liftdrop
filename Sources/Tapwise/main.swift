@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.updateIcon() }
         engine.start()
         RightClickActions.shared.start()
+        CutBoard.shared.start()
         // First launch, or something still needs doing: show the setup page.
         if !UserDefaults.standard.bool(forKey: "welcomed") || !SetupCheck.allGood {
             UserDefaults.standard.set(true, forKey: "welcomed")
@@ -129,7 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
         menu.addItem(sectionHeader("Quick Switches"))
-        for t in Prefs.all {
+        for t in Prefs.all where t.key != "cutPill" {
             let it = item(t.title, nil, t.symbol) { Prefs.set(t, !UserDefaults.standard.bool(forKey: t.key)) }
             it.state = UserDefaults.standard.bool(forKey: t.key) ? .on : .off
             it.isEnabled = !engine.paused
