@@ -69,6 +69,9 @@ Open LiftDrop → About → **Check for Updates**, then **Update and Restart** (
 
 Open it from the menu bar (**Open LiftDrop…**) or by opening the app again from Applications.
 
+<p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: LiftDrop is on, and a setup checklist with every step done"> <img src="docs/media/settings-gestures.png" width="400" alt="Gestures page: an animated demo and an on/off switch for each gesture"><br>
+<img src="docs/media/settings-rightclick.png" width="400" alt="Right-Click page: a sample Finder window and your menu, with items you can reorder, pin or remove"> <img src="docs/media/settings-about.png" width="400" alt="About page: version, Check for Updates, and Diagnostics"></p>
+
 | Page | What's there |
 |---|---|
 | **General** | Live status (on, paused, needs permission…), a setup checklist that ticks itself off as you fix each step, Start at Login, Pause/Resume |
@@ -117,6 +120,8 @@ In Finder, **Return opens** the selected folder or file (⌘↓) and **Delete / 
 
 Finder can't cut files on its own. With LiftDrop:
 
+<p align="center"><img src="docs/media/cut-paste.gif" width="640" alt="Recorded in Finder: three photos are cut with ⌘X and the pill shows a card for each; × takes Mac Purple out; in the Photos folder ⌘V moves the other two and the pill says Moved 2 items"></p>
+
 1. Select files and press **⌘X** (or right-click → **Cut**). They get a scissors badge, and a black pill drops from the notch showing each cut file.
 2. Open the folder you want them in and press **⌘V** (or right-click → **Paste Here**). Finder moves them, shows its own progress, and **⌘Z** undoes it. The pill turns into a green check.
 
@@ -128,9 +133,13 @@ Finder can't cut files on its own. With LiftDrop:
 - While you rename a file or search, ⌘X and ⌘V cut and paste text as usual.
 - Switch the keys or the pill off in the LiftDrop window → **Right-Click** → **Cut and Paste**.
 
+<p align="center"><img src="docs/media/settings-cut.png" width="460" alt="The Cut and Paste settings: switches for the ⌘X/⌘V keys and for the pill"></p>
+
 ## Right-click menu in Finder
 
 Optional, and off until you turn it on. LiftDrop adds handy items to the menu you get when you right-click in a Finder window, on your Mac's disk and on external drives:
+
+<p align="center"><img src="docs/media/right-click.gif" width="640" alt="Recorded in Finder: right-click on empty space, New File, Markdown makes untitled.md; then the right-click menu on a photo with Copy Path, Copy Name, Cut and Open in"></p>
 
 | Item | What it does |
 |---|---|
