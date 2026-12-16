@@ -8,16 +8,18 @@ public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
     case newFile, newFolder, copyPath, copyName
     /// Cut marks files; Paste Here moves them into the folder.
     case cut, paste
+    /// Shows or hides hidden files in Finder, like ⌘⇧. (Command-Shift-period).
+    case hiddenFiles
     /// Open in an app the user added; one menu item per app (see RCApp).
     case openIn
 
     /// The fixed rows of the menu layout, in default order.
-    public static let builtIns: [RCAction] = [.newFile, .newFolder, .cut, .paste, .copyPath, .copyName]
+    public static let builtIns: [RCAction] = [.newFile, .newFolder, .cut, .paste, .copyPath, .copyName, .hiddenFiles]
 
     /// Where the action makes sense at all.
     public var allowedPlaces: Set<RCPlace> {
         switch self {
-        case .newFile, .newFolder, .paste: return [.empty, .folder]
+        case .newFile, .newFolder, .paste, .hiddenFiles: return [.empty, .folder]
         case .cut: return [.folder, .file]
         case .copyPath, .openIn: return [.empty, .folder, .file]
         case .copyName: return [.folder, .file]
@@ -31,6 +33,7 @@ public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
         case .copyName: return "Copy Name"
         case .cut: return "Cut"
         case .paste: return "Paste Here"
+        case .hiddenFiles: return "Show Hidden Files"
         case .openIn: return "Open in"
         }
     }
@@ -44,6 +47,7 @@ public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
         case .copyName: return "textformat"
         case .cut: return "scissors"
         case .paste: return "arrow.down.doc"
+        case .hiddenFiles: return "eye"
         case .openIn: return "arrow.up.forward.app"
         }
     }
@@ -62,7 +66,8 @@ public struct RCActionRule: Codable, Equatable {
     public var fileTypes: [String]
 
     public static func `default`(for a: RCAction) -> RCActionRule {
-        RCActionRule(on: true, places: a.allowedPlaces, fileTypes: [])
+        // Show Hidden Files starts on empty space only, to keep folder menus short.
+        RCActionRule(on: true, places: a == .hiddenFiles ? [.empty] : a.allowedPlaces, fileTypes: [])
     }
 
     public init(on: Bool, places: Set<RCPlace>, fileTypes: [String]) {
@@ -470,6 +475,8 @@ public enum RCNames {
     /// Open in's option for "Choose App…": Tapwise asks which app.
     public static let chooseApp = "choose"
     public static let cutChanged = "io.github.usmannoor90.Tapwise.rc.cutChanged"
+    /// Tapwise → extension: object "1" when Finder shows hidden files, "0" when not.
+    public static let hiddenChanged = "io.github.usmannoor90.Tapwise.rc.hiddenChanged"
     /// Relative to the user's real home folder (not the extension's container).
     public static let settingsPath = "Library/Application Support/Tapwise/right-click.json"
     public static let extensionID = "io.github.usmannoor90.Tapwise.FinderExtension"
@@ -524,7 +531,7 @@ public func rcCreate(_ req: RCRequest, fm: FileManager = .default) throws -> URL
         let url = rcUniqueURL(in: dir, base: "untitled folder", ext: nil, exists: exists)
         try fm.createDirectory(at: url, withIntermediateDirectories: false)
         return url
-    case .copyPath, .copyName, .openIn, .cut, .paste:
+    case .copyPath, .copyName, .openIn, .cut, .paste, .hiddenFiles:
         throw RCError.unsupported
     }
 }
@@ -624,3 +631,6 @@ public final class RCOpenCheck {
     /// Apps can be installed or removed while this runs.
     public func clear() { cache.removeAll() }
 }
+
+/// The menu item's title: what clicking it will do.
+public func rcHiddenFilesTitle(showing: Bool) -> String { showing ? "Hide Hidden Files" : "Show Hidden Files" }

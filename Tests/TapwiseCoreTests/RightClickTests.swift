@@ -15,7 +15,7 @@ import Testing
         #expect(s.enabled == false)
         #expect(s.items(at: .empty).isEmpty, "main switch off hides everything")
         s.enabled = true
-        #expect(ids(s, .empty) == ["newFile", "newFolder", "paste", "copyPath"])
+        #expect(ids(s, .empty) == ["newFile", "newFolder", "paste", "copyPath", "hiddenFiles"])
         #expect(ids(s, .folder) == ["newFile", "newFolder", "cut", "paste", "copyPath", "copyName"])
         #expect(ids(s, .file, ["txt"]) == ["cut", "copyPath", "copyName"])
         #expect(!RCAction.builtIns.contains(.openIn), "Open in is per app, not a built-in row")
@@ -70,7 +70,7 @@ import Testing
     @Test func addedAppShowsEverywhereAfterBuiltIns() {
         var s = on()
         let id = s.addApp(name: "Visual Studio Code", path: "/Applications/Visual Studio Code.app")
-        #expect(ids(s, .empty) == ["newFile", "newFolder", "paste", "copyPath", "app:" + id])
+        #expect(ids(s, .empty) == ["newFile", "newFolder", "paste", "copyPath", "hiddenFiles", "app:" + id])
         #expect(ids(s, .folder).last == "app:" + id)
         #expect(ids(s, .file, ["py"]).last == "app:" + id)
         #expect(s.items(at: .empty).last?.title == "Open in Visual Studio Code")
@@ -243,7 +243,7 @@ import Testing
         let json = #"{"enabled":true,"order":["copyName","formatDisk","app:gone"],"rules":{"copyName":{"on":false}}}"#
         let s = try JSONDecoder().decode(RCSettings.self, from: Data(json.utf8))
         #expect(s.enabled)
-        #expect(s.order == ["copyName", "newFile", "newFolder", "cut", "paste", "copyPath"], "unknown dropped, missing appended")
+        #expect(s.order == ["copyName", "newFile", "newFolder", "cut", "paste", "copyPath", "hiddenFiles"], "unknown dropped, missing appended")
         #expect(s.rules[.copyName]!.on == false)
         #expect(s.rules[.copyName]!.places == RCAction.copyName.allowedPlaces, "missing places = default")
         #expect(s.rules[.newFile] == RCActionRule.default(for: .newFile))
@@ -361,6 +361,29 @@ import Testing
         #expect(url.lastPathComponent == "untitled.yaml")
         #expect(try Data(contentsOf: url).isEmpty)
         #expect(throws: RCError.self) { try rcCreate(RCRequest(action: .newFile, target: d.path, items: [], option: "ext:../x")) }
+    }
+
+    // MARK: Show Hidden Files
+
+    @Test func showHiddenFilesIsOnEmptySpaceByDefault() {
+        let s = on()
+        #expect(RCAction.builtIns.contains(.hiddenFiles))
+        #expect(s.items(at: .empty).map(\.id).contains("hiddenFiles"))
+        #expect(!s.items(at: .folder).map(\.id).contains("hiddenFiles"), "off on folders until the user adds it")
+        #expect(!s.items(at: .file).map(\.id).contains("hiddenFiles"))
+        #expect(RCAction.hiddenFiles.allowedPlaces == [.empty, .folder])
+    }
+
+    @Test func olderSettingsGainShowHiddenFiles() throws {
+        let old = #"{"enabled":true,"order":["newFile","copyPath"]}"#
+        let s = try JSONDecoder().decode(RCSettings.self, from: Data(old.utf8))
+        #expect(s.order.contains("hiddenFiles"))
+        #expect(s.rule("hiddenFiles")?.places == [.empty])
+    }
+
+    @Test func hiddenFilesTitleFollowsFinder() {
+        #expect(rcHiddenFilesTitle(showing: false) == "Show Hidden Files")
+        #expect(rcHiddenFilesTitle(showing: true) == "Hide Hidden Files")
     }
 
     // MARK: Final review fixes

@@ -12,6 +12,8 @@ final class TapwiseFinderSync: FIFinderSync {
     private var giveUp: DispatchWorkItem?
     /// Items Tapwise holds from Cut; Paste Here shows only while there are some.
     private var cutCount = 0
+    /// Whether Finder shows hidden files, as Tapwise last reported.
+    private var showingHidden = false
     private let openCheck = RCOpenCheck()
 
     override init() {
@@ -30,6 +32,9 @@ final class TapwiseFinderSync: FIFinderSync {
         dnc.addObserver(forName: .init(RCNames.ready), object: nil, queue: .main) { [weak self] _ in self?.flush() }
         dnc.addObserver(forName: .init(RCNames.cutChanged), object: nil, queue: .main) { [weak self] n in
             self?.cutCount = (n.object as? String).flatMap(Int.init) ?? 0
+        }
+        dnc.addObserver(forName: .init(RCNames.hiddenChanged), object: nil, queue: .main) { [weak self] n in
+            self?.showingHidden = (n.object as? String) == "1"
         }
     }
 
@@ -74,6 +79,10 @@ final class TapwiseFinderSync: FIFinderSync {
                 let i = NSMenuItem(title: a.title, action: Self.selector[a], keyEquivalent: "")
                 i.image = NSImage(systemSymbolName: a.symbol, accessibilityDescription: nil)
                 if a == .paste, cutCount > 1 { i.title = "Paste \(cutCount) Items Here" }
+                if a == .hiddenFiles {
+                    i.title = rcHiddenFilesTitle(showing: showingHidden)
+                    i.image = NSImage(systemSymbolName: showingHidden ? "eye.slash" : "eye", accessibilityDescription: nil)
+                }
                 if a == .newFile {
                     guard let sub = newFileMenu() else { continue }
                     i.action = nil
@@ -122,6 +131,7 @@ final class TapwiseFinderSync: FIFinderSync {
         .newFile: #selector(newFile(_:)), .newFolder: #selector(newFolder(_:)),
         .copyPath: #selector(copyPath(_:)), .copyName: #selector(copyName(_:)),
         .cut: #selector(cut(_:)), .paste: #selector(paste(_:)),
+        .hiddenFiles: #selector(hiddenFiles(_:)),
     ]
 
     /// Grouped like QuickRight's: a greyed heading per group, an icon per type.
@@ -205,6 +215,11 @@ final class TapwiseFinderSync: FIFinderSync {
     @objc func newFolder(_ sender: AnyObject?) { send(.newFolder, option: nil) }
 
     @objc func paste(_ sender: AnyObject?) { send(.paste, option: nil) }
+
+    @objc func hiddenFiles(_ sender: AnyObject?) {
+        showingHidden.toggle()  // Tapwise confirms with hiddenChanged
+        send(.hiddenFiles, option: nil)
+    }
 
     @objc func cut(_ sender: AnyObject?) {
         let c = FIFinderSyncController.default()

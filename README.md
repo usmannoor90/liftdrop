@@ -122,6 +122,7 @@ Optional, and off until you turn it on. LiftDrop adds handy items to the menu yo
 | **Cut** / **Paste Here** | Cut files, then right-click another folder (or empty space) and choose Paste Here to move them |
 | **Copy Path** | Copies the full path. Hold ⌥ for a Windows-style path. On empty space it copies the folder's path |
 | **Copy Name** | Copies the names of the selected items |
+| **Show Hidden Files** | Shows or hides hidden files like `.gitignore`, the same as ⌘⇧. but easy to find. Reads **Hide Hidden Files** while they're showing |
 | **Open in ⟨app⟩** | Opens a folder or files in VS Code, Terminal, iTerm or any app you add |
 | **Open in ▸ Choose App…** | Opens with any app on the spot, and can keep that app in the menu for next time |
 

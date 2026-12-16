@@ -8,6 +8,8 @@ final class RightClickActions {
     private let queue = DispatchQueue(label: "Tapwise.rightClick")
     /// Items marked with Cut, waiting for Paste Here.
     private var cutItems: [URL] = []
+    /// Whether Finder shows hidden files. Read from Finder's setting when it has one.
+    private var showingHidden = RightClickActions.finderShowsHidden() ?? false
 
     func start() {
         let dnc = DistributedNotificationCenter.default()
@@ -18,6 +20,7 @@ final class RightClickActions {
         }
         // The extension holds clicks made while Tapwise was starting until it hears this.
         dnc.postNotificationName(.init(RCNames.ready), object: nil, userInfo: nil, deliverImmediately: true)
+        postHidden()
     }
 
     private func handle(_ req: RCRequest) {
@@ -57,9 +60,43 @@ final class RightClickActions {
             } else {
                 paste(into: URL(fileURLWithPath: req.target, isDirectory: true))
             }
+        case .hiddenFiles:
+            toggleHiddenFiles()
         case .copyPath, .copyName:
             break  // done by the extension itself
         }
+    }
+
+    /// Show Hidden Files: presses ⌘⇧. for Finder (in front, since its menu was
+    /// just clicked), so it switches at once without restarting Finder.
+    private func toggleHiddenFiles() {
+        let before = Self.finderShowsHidden()
+        let src = CGEventSource(stateID: .hidSystemState)
+        for down in [true, false] {
+            let e = CGEvent(keyboardEventSource: src, virtualKey: 47, keyDown: down)  // 47: period
+            e?.flags = [.maskCommand, .maskShift]
+            e?.post(tap: .cghidEventTap)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            let after = Self.finderShowsHidden()
+            // Use Finder's own setting when it changed; otherwise count the toggle.
+            self.showingHidden = after != nil && after != before ? after! : !self.showingHidden
+            self.postHidden()
+        }
+    }
+
+    private func postHidden() {
+        DistributedNotificationCenter.default().postNotificationName(
+            .init(RCNames.hiddenChanged), object: showingHidden ? "1" : "0", userInfo: nil, deliverImmediately: true)
+    }
+
+    /// Finder's "AppleShowAllFiles" setting (a bool, or "YES"/"TRUE"/"1"), nil when unset.
+    private static func finderShowsHidden() -> Bool? {
+        CFPreferencesAppSynchronize("com.apple.finder" as CFString)
+        let v = CFPreferencesCopyAppValue("AppleShowAllFiles" as CFString, "com.apple.finder" as CFString)
+        if let b = v as? Bool { return b }
+        if let s = v as? String { return ["1", "yes", "true"].contains(s.lowercased()) }
+        return nil
     }
 
     /// "Choose App…": pick any app, open the items in it, and (ticked by default)
