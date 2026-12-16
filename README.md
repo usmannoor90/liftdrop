@@ -10,8 +10,9 @@
 - **Tap-and-drag lets go the moment you lift your finger.** No more waiting for macOS to drop a window, file or slider after you've already let go.
 - **Tapping something and then moving the cursor never drags it** (safe for chess, tabs and icons).
 - **Two-finger tap right-clicks.** It doesn't misfire at the end of a scroll.
+- **A better Finder right-click menu** (optional): New File of any type, Cut and Paste, Copy Path, and Open in VS Code, Terminal or any app. [See what you get](#right-click-menu-in-finder).
 
-Native Swift app: under 2 MB, about 13 MB of memory, no Dock icon, nothing sent over the network.
+Native Swift app: about 4 MB, about 13 MB of memory, no Dock icon, nothing sent over the network.
 
 <p align="center"><img src="docs/tapwise-demo.gif" width="640" alt="Tapwise's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts, each logged as a tap"></p>
 
@@ -67,7 +68,7 @@ Open it from the menu bar (**Open Tapwise…**) or by opening the app again from
 | **General** | Live status (on, paused, needs permission…), a setup checklist that ticks itself off as you fix each step, Start at Login, Pause/Resume |
 | **Gestures** | An animated demo of every gesture next to a plain explanation and an on/off switch: tap to click, double/triple tap, tap-tap-drag (and the "tap, pause, move = no drag" rule), two-finger right-click |
 | **Finder & System** | Finder keys (Return opens, Delete goes back) and the double-click speed fix |
-| **Right-Click** | Tapwise items in Finder's own right-click menu: one main switch and a switch per action |
+| **Right-Click** | Your Finder right-click menu: click a folder, a file or empty space in a sample Finder window, then add, remove, reorder and pin items |
 | **Try It** | A small chess board: tap, double-tap, right-click, tap-tap-drag the knight. Tapwise lists what it understood and whether it came from a tap or a physical press |
 | **About** | Version, links, and **Diagnostics** (permission, press guard, click path check, trackpads found, double-click speed) with a Copy button for bug reports |
 
@@ -108,20 +109,29 @@ In Finder, **Return opens** the selected folder or file (⌘↓) and **Delete / 
 
 ## Right-click menu in Finder
 
-Tapwise can add its own items to Finder's right-click menu, on your Mac's disk and on external drives:
+Optional, and off until you turn it on. Tapwise adds handy items to the menu you get when you right-click in a Finder window, on your Mac's disk and on external drives:
 
-- **New File ▸** a new text, Rich Text or Markdown file, or an HTML, CSS, JavaScript, Python, Swift or shell file, where you right-clicked. Add any other type you want (yaml, json, csv…) on the Right-Click page
-- **New Folder**
-- **Copy Path** (hold ⌥ for a Windows-style path; right-click empty space to copy the folder's path)
-- **Copy Name**
-- **Cut** and **Paste Here**: cut files, then right-click another folder to move them there
-- **Open in ⟨any app⟩**: open a folder or files in VS Code, Terminal, iTerm or any app you add. Pin up to 3 apps to the main menu; the rest go under **Open in ▸**. Each app shows only on items macOS says it can open (terminals on folders). **Open in ▸ Choose App…** opens with any app on the spot and can add it to the menu
+| Item | What it does |
+|---|---|
+| **New File ▸** | Makes a new file where you right-clicked: text, Rich Text, Markdown, HTML, CSS, JavaScript, Python, Swift or shell. Add any other type you use (yaml, json, csv…) |
+| **New Folder** | Makes an "untitled folder" |
+| **Cut** / **Paste Here** | Cut files, then right-click another folder (or empty space) and choose Paste Here to move them |
+| **Copy Path** | Copies the full path. Hold ⌥ for a Windows-style path. On empty space it copies the folder's path |
+| **Copy Name** | Copies the names of the selected items |
+| **Open in ⟨app⟩** | Opens a folder or files in VS Code, Terminal, iTerm or any app you add |
+| **Open in ▸ Choose App…** | Opens with any app on the spot, and can keep that app in the menu for next time |
 
-New items never replace an existing file: they get "untitled 2", "untitled 3"… like Finder. Paste Here does the same when a name is taken.
+**Smart about apps.** Each app shows only on items it can open: VS Code on code files and folders, Preview on images, terminals on folders. Pin up to 3 apps to the main menu; the rest wait under **Open in ▸**, so the menu stays short.
 
-Turn it on on the **Right-Click** page of the Tapwise window. That also switches on Tapwise in System Settings → General → Login Items & Extensions → Finder. It is off until you turn it on. The page shows a small Finder window: click the folder, the file or empty space to see the menu you get there, then add, remove, reorder and pin items right in it.
+**Safe.** Nothing ever replaces a file: a new or moved item whose name is taken gets "untitled 2", "x 2.txt"… like Finder. Tapwise opens only apps you chose.
 
-Tapwise must be in your **Applications** folder (not run from Downloads) for Finder to find the menu. It works in Finder windows, not on the Desktop. iCloud Drive, Dropbox and network folders may not show it yet.
+### Set it up
+
+1. Tapwise must be in your **Applications** folder.
+2. Open the Tapwise window, go to **Right-Click** and switch it on. This also turns Tapwise on in System Settings → General → Login Items & Extensions → Finder.
+3. The page shows a small Finder window. Click the folder, the file or empty space to see the menu you get there. Remove an item with ×, move it with the arrows, pin apps, and use **Add an app…** in the Open in group. Click an item for its options, like file types or New File's kinds.
+
+Changes show on your next right-click. It works in Finder windows, not on the Desktop. iCloud Drive, Dropbox and network folders may not show it yet.
 
 ## Troubleshooting
 
