@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+- New website: try the drag delay, tap to click and the Finder right-click menu live on the page.
+
 ## [2.1.0] - 2026-12-16
 
 ### Added
