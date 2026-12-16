@@ -10,13 +10,14 @@ final class Box<T>: ObservableObject {
 }
 
 enum Page: String, CaseIterable, Identifiable {
-    case general = "General", gestures = "Gestures", finder = "Finder & System", tryIt = "Try It", about = "About"
+    case general = "General", gestures = "Gestures", finder = "Finder & System", rightClick = "Right-Click", tryIt = "Try It", about = "About"
     var id: String { rawValue }
     var symbol: String {
         switch self {
         case .general: return "gearshape"
         case .gestures: return "hand.tap"
         case .finder: return "folder"
+        case .rightClick: return "contextualmenu.and.cursorarrow"
         case .tryIt: return "sparkles"
         case .about: return "info.circle"
         }
@@ -41,6 +42,7 @@ struct RootView: View {
                 case .general: GeneralPage(goTo: { nav.value = $0 })
                 case .gestures: GesturesPage()
                 case .finder: FinderPage()
+                case .rightClick: RightClickPage()
                 case .tryIt: TryItPage()
                 case .about: AboutPage()
                 }

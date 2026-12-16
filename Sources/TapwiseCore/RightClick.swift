@@ -119,6 +119,13 @@ public func rcCreate(_ req: RCRequest, fm: FileManager = .default) throws -> URL
     }
 }
 
+/// Reads `pluginkit -m -i <id>`: "+" on, "-" or blank off, nil when the
+/// extension isn't registered (Tapwise not in a real folder yet).
+public func rcPluginkitIsOn(_ output: String) -> Bool? {
+    guard let line = output.split(separator: "\n").first(where: { $0.contains(RCNames.extensionID) }) else { return nil }
+    return line.first == "+"
+}
+
 /// Windows-style form of a path: backslashes, and a drive's name as its letter
 /// ("/Volumes/USB/a" -> "USB:\a").
 public func rcWindowsPath(_ posix: String) -> String {

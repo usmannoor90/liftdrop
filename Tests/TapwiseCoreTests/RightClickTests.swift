@@ -103,6 +103,13 @@ import Testing
         #expect(try FileManager.default.contentsOfDirectory(atPath: d.path).isEmpty)
     }
 
+    @Test func pluginkitState() {
+        #expect(rcPluginkitIsOn("+    io.github.usmannoor90.Tapwise.FinderExtension(2.0.2)\n") == true)
+        #expect(rcPluginkitIsOn("-    io.github.usmannoor90.Tapwise.FinderExtension(2.0.2)\n") == false)
+        #expect(rcPluginkitIsOn("     io.github.usmannoor90.Tapwise.FinderExtension(2.0.2)\n") == false, "registered, never switched")
+        #expect(rcPluginkitIsOn("  (no matches)\n") == nil, "not registered at all")
+    }
+
     @Test func windowsPath() {
         #expect(rcWindowsPath("/Users/me/a b/c.txt") == #"\Users\me\a b\c.txt"#)
         #expect(rcWindowsPath("/Volumes/New Volume/x") == #"New Volume:\x"#)
