@@ -3,6 +3,12 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.5.0] - 2026-12-16
+
+### Changed
+- The cut pill lists each cut file as its own card with a preview and an ×, so you can take one file out of the cut. More than four show as "+N".
+- **Esc cancels the cut** while you're in a Finder window (it still ends a rename as usual).
+
 ## [2.4.1] - 2026-12-16
 
 ### Changed

@@ -36,3 +36,13 @@ struct CutKeysTests {
         #expect(r("", 9, pending: true)?.action == .paste)
     }
 }
+
+struct CutEscTests {
+    @Test func escCancelsACutInTheFileView() {
+        #expect(FinderKeys.cancelsCut(keycode: 53, flags: [], fileView: true, cutPending: true))
+        #expect(!FinderKeys.cancelsCut(keycode: 53, flags: [], fileView: true, cutPending: false), "nothing cut")
+        #expect(!FinderKeys.cancelsCut(keycode: 53, flags: [], fileView: false, cutPending: true), "renaming: Esc ends the rename")
+        #expect(!FinderKeys.cancelsCut(keycode: 53, flags: .maskCommand, fileView: true, cutPending: true))
+        #expect(!FinderKeys.cancelsCut(keycode: 7, flags: [], fileView: true, cutPending: true))
+    }
+}

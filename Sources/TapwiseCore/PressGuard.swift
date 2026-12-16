@@ -33,7 +33,7 @@ let PRESS_GUARD_RETRY_SECONDS = 600.0
 
 /// What ⌘X / ⌘V become in Finder.
 public struct CutRemap: Equatable {
-    public enum Action { case cut, paste }
+    public enum Action { case cut, paste, cancel }
     public let key: Int64
     public let flags: CGEventFlags
     public let action: Action
@@ -147,6 +147,12 @@ final class FinderKeys {
         return nil
     }
 
+    /// Esc in a Finder file view while something is cut cancels the cut. Esc still
+    /// reaches Finder; while renaming it ends the rename instead.
+    static func cancelsCut(keycode: Int64, flags: CGEventFlags, fileView: Bool, cutPending: Bool) -> Bool {
+        keycode == 53 && fileView && cutPending && flags.intersection(MODIFIER_MASK).isEmpty
+    }
+
     private func handleCut(_ type: CGEventType, _ event: CGEvent) -> Bool {
         let keycode = event.getIntegerValueField(.keyboardEventKeycode)
         if let (key, flags) = cutActive[keycode] {  // repeat or key-up of a remapped key
@@ -156,6 +162,10 @@ final class FinderKeys {
             return true
         }
         guard type == .keyDown, features.finderCut else { return false }
+        if FinderKeys.cancelsCut(keycode: keycode, flags: event.flags, fileView: remapNow, cutPending: cutPending) {
+            DispatchQueue.main.async { finderCutHandler?(.cancel) }
+            return false
+        }
         var length = 0
         var chars = [UniChar](repeating: 0, count: 4)
         event.keyboardGetUnicodeString(maxStringLength: 4, actualStringLength: &length, unicodeString: &chars)

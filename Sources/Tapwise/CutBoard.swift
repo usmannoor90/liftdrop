@@ -24,6 +24,8 @@ final class CutBoard: ObservableObject {
             case .paste:
                 // Finder is moving them now (with its own progress and Undo).
                 self?.pasted()
+            case .cancel:
+                self?.clear()
             }
         }
         updateCopyKey()
@@ -70,6 +72,9 @@ final class CutBoard: ObservableObject {
 
     /// Right-click Paste Here finished.
     func movedByPasteHere(_ count: Int) { if count > 0 { pill.moved(count) } }
+
+    /// The × on one file in the pill: the rest stay cut, and on the clipboard.
+    func remove(_ url: URL) { cut(items.filter { $0 != url }) }
 
     func clear() {
         guard !items.isEmpty || cutPending else { return }
@@ -131,7 +136,8 @@ final class CutBoard: ObservableObject {
 }
 
 /// The pill at the top of the screen, hanging from the notch on Macs that have
-/// one. It shows only while Finder is in front, with previews of the cut files.
+/// one. It shows only while Finder is in front: each cut file with its preview
+/// and its own ×.
 final class CutPill {
     private let model = PillModel()
     private var panel: NSPanel?
@@ -147,16 +153,14 @@ final class CutPill {
         hideLater?.cancel()
         model.moved = nil
         model.urls = urls
-        model.previews = urls.prefix(3).map { NSWorkspace.shared.icon(forFile: $0.path) }
-        for (i, url) in urls.prefix(3).enumerated() {  // real previews for photos, PDFs and the like
+        for url in urls.prefix(PillModel.shown) where model.previews[url] == nil {
+            model.previews[url] = NSWorkspace.shared.icon(forFile: url.path)
+            // Real previews for photos, PDFs and the like.
             let req = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 64, height: 64),
                                                    scale: NSScreen.main?.backingScaleFactor ?? 2, representationTypes: .thumbnail)
             QLThumbnailGenerator.shared.generateBestRepresentation(for: req) { [weak self] rep, _ in
                 guard let image = rep?.nsImage else { return }
-                DispatchQueue.main.async {
-                    guard let self, self.model.urls.first == urls.first, i < self.model.previews.count else { return }
-                    self.model.previews[i] = image
-                }
+                DispatchQueue.main.async { self?.model.previews[url] = image }
             }
         }
         update()
@@ -165,7 +169,6 @@ final class CutPill {
     /// The paste finished: a green check, then the pill tucks away.
     func moved(_ count: Int) {
         model.moved = count
-        if model.previews.isEmpty { model.previews = [NSWorkspace.shared.icon(for: .item)] }
         present(true)
         let w = DispatchWorkItem { [weak self] in self?.hide() }
         hideLater = w
@@ -175,6 +178,7 @@ final class CutPill {
     func hide() {
         hideLater?.cancel()
         model.urls = []
+        model.previews = [:]
         model.moved = nil
         present(false)
     }
@@ -188,15 +192,15 @@ final class CutPill {
     private func present(_ visible: Bool) {
         guard let screen = NSScreen.main else { return }
         let notch = screen.safeAreaInsets.top
-        let size = NSSize(width: 380, height: notch + 64)
+        let size = NSSize(width: 460, height: notch + (model.moved == nil ? 118 : 60))
         let top = notch > 0 ? screen.frame.maxY : screen.visibleFrame.maxY - 6
         let shown = NSRect(x: screen.frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
         let tucked = shown.offsetBy(dx: 0, dy: size.height * 0.6)
         let p = panel ?? makePanel(shown)
         panel = p
+        model.notch = notch
         if visible {
             if !p.isVisible { p.setFrame(tucked, display: false); p.alphaValue = 0; p.orderFrontRegardless() }
-            model.flat = notch > 0
             NSAnimationContext.runAnimationGroup { c in
                 c.duration = 0.28
                 c.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.3, 1.1)  // a little spring
@@ -226,71 +230,90 @@ final class CutPill {
 }
 
 final class PillModel: ObservableObject {
+    static let shown = 4  // files with their own card; the rest count as "+N"
     @Published var urls: [URL] = []
-    @Published var previews: [NSImage] = []
+    @Published var previews: [URL: NSImage] = [:]
     @Published var moved: Int?
-    @Published var flat = true  // the top edge meets the notch
+    @Published var notch: CGFloat = 0  // the top edge meets the notch when > 0
 }
 
 struct CutPillView: View {
     @ObservedObject var model: PillModel
 
     var body: some View {
-        let notch = NSScreen.main?.safeAreaInsets.top ?? 0
-        HStack(spacing: 12) {
-            stack
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-                Text(subtitle).font(.system(size: 11)).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            if model.moved == nil {
-                Button { CutBoard.shared.clear() } label: {
-                    Image(systemName: "xmark.circle.fill").font(.system(size: 17)).foregroundStyle(.white.opacity(0.55))
+        VStack(alignment: .leading, spacing: 10) {
+            if let n = model.moved {
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(.white, .green)
+                    Text(n == 1 ? "Moved 1 item" : "Moved \(n) items").font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    Text("\u{2318}Z in Finder to undo").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                 }
-                .buttonStyle(.plain).help("Cancel the cut").accessibilityLabel("Cancel the cut")
+                .transition(.opacity)
+            } else {
+                HStack(spacing: 8) {
+                    Image(systemName: "scissors").font(.system(size: 12, weight: .bold)).foregroundStyle(.orange)
+                    Text(model.urls.count == 1 ? "1 item cut" : "\(model.urls.count) items cut")
+                        .font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    Text("\u{2318}V to move here \u{00B7} esc to cancel").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                    Button { CutBoard.shared.clear() } label: {
+                        Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(.white.opacity(0.5))
+                    }
+                    .buttonStyle(.plain).help("Cancel the cut").accessibilityLabel("Cancel the cut")
+                }
+                HStack(spacing: 8) {
+                    ForEach(model.urls.prefix(PillModel.shown), id: \.self) { FileCard(url: $0, preview: model.previews[$0]) }
+                    if model.urls.count > PillModel.shown {
+                        Text("+\(model.urls.count - PillModel.shown)").font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.7))
+                            .frame(width: 44, height: 58)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.08)))
+                    }
+                }
+                .transition(.opacity)
             }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 16)
-        .padding(.top, notch)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.top, model.notch + 8)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(
-            UnevenRoundedRectangle(topLeadingRadius: model.flat ? 0 : 24, bottomLeadingRadius: 24,
-                                   bottomTrailingRadius: 24, topTrailingRadius: model.flat ? 0 : 24)
+            UnevenRoundedRectangle(topLeadingRadius: model.notch > 0 ? 0 : 22, bottomLeadingRadius: 22,
+                                   bottomTrailingRadius: 22, topTrailingRadius: model.notch > 0 ? 0 : 22)
                 .fill(.black))
+        .animation(.spring(duration: 0.3), value: model.urls)
         .animation(.spring(duration: 0.3), value: model.moved)
     }
+}
 
-    /// Up to three previews, fanned like a small pile of cards; a green check once moved.
-    private var stack: some View {
-        ZStack {
-            ForEach(Array(model.previews.enumerated().reversed()), id: \.offset) { i, image in
-                Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
-                    .frame(width: 34, height: 34)
-                    .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
-                    .rotationEffect(.degrees(Double(i) * 8 - 4))
-                    .offset(x: CGFloat(i) * 7, y: CGFloat(-i) * 2)
-            }
-            .opacity(model.moved == nil ? 1 : 0.35)
-            if model.moved != nil {
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(.white, .green).transition(.scale.combined(with: .opacity))
-            } else {
-                Image(systemName: "scissors.circle.fill").font(.system(size: 15))
-                    .foregroundStyle(.white, .orange).offset(x: 16, y: 13)
-            }
+/// One cut file: its preview, its name, and an × that takes it out of the cut.
+private struct FileCard: View {
+    let url: URL
+    let preview: NSImage?
+    @StateObject private var hover = Box(false)
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(nsImage: preview ?? NSWorkspace.shared.icon(forFile: url.path))
+                .resizable().aspectRatio(contentMode: .fit).frame(width: 32, height: 32)
+            Text(url.lastPathComponent).font(.system(size: 10)).lineLimit(1).truncationMode(.middle)
+                .foregroundStyle(.white.opacity(0.85))
         }
-        .frame(width: 48, height: 44)
-    }
-
-    private var title: String {
-        if let n = model.moved { return n == 1 ? "Moved 1 item" : "Moved \(n) items" }
-        return model.urls.count == 1 ? "Cut \u{201C}\(model.urls[0].lastPathComponent)\u{201D}" : "Cut \(model.urls.count) items"
-    }
-
-    private var subtitle: String {
-        model.moved != nil ? "Press \u{2318}Z in Finder to undo"
-            : "Press \u{2318}V in any folder to move \(model.urls.count == 1 ? "it" : "them") there"
+        .frame(width: 86, height: 58)
+        .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(hover.value ? 0.14 : 0.08)))
+        .overlay(alignment: .topTrailing) {
+            Button { CutBoard.shared.remove(url) } label: {
+                Image(systemName: "xmark.circle.fill").font(.system(size: 14))
+                    .foregroundStyle(.white, Color(white: 0.35))
+            }
+            .buttonStyle(.plain).offset(x: 5, y: -5)
+            .help("Don\u{2019}t move \u{201C}\(url.lastPathComponent)\u{201D}")
+            .accessibilityLabel("Remove \(url.lastPathComponent) from the cut")
+        }
+        .onHover { hover.value = $0 }
+        .transition(.scale(scale: 0.6).combined(with: .opacity))
     }
 }
