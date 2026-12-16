@@ -279,3 +279,25 @@ Each step is its own pull request, shippable alone:
 Menu titles and SF Symbol icons, the exact settings layout (follow the existing
 pages), JPEG / compress quality, where Extract Icon saves (next to the item),
 how long the "last 5 used" list is kept.
+
+## Gap against QuickRight 2.3 and Vorssaint 3.4.6 (checked 2026-12-16 from their bundles)
+
+Done in step 1: New File (text and code kinds), New Folder, Copy Path (⌥ Windows), Copy Name,
+Cut / Paste Here, Open in any app (pin up to 3, rest under Open in ▸), external drives,
+menu editor in a sample Finder window.
+
+Still missing, proposed order:
+1. ⌘X / ⌘V cut and paste with the keyboard in Finder (Vorssaint): goes in FinderKeys
+   (PressGuard.swift) after the Finder search session lands; floating card listing cut
+   files, hidden when Finder is in the background; progress across drives.
+2. Copy To / Move To (up to 9 saved folders, recent targets), Copy Here, Duplicate.
+3. Compress to ZIP / Decompress; image Convert (JPEG, PNG, HEIC, TIFF, GIF, BMP) and Compress.
+4. Hide selected / Show hidden / toggle hidden files; Dissolve Folder; Permanently Delete
+   (confirm first).
+5. Office, iWork and WPS templates plus the user's own template files in New File.
+6. Favorite folders submenu; Open Terminal Here; Smart Open (per-extension preferred app).
+7. File Info and Hash (MD5, SHA-1, SHA-256); Extract Icon; folder colours and custom icons;
+   Extract Colors.
+8. Developer: Clear DerivedData, Open Project in, Open Containing Folder.
+9. iCloud Drive / OneDrive folders (Finder Sync can't reach them; QuickRight uses a modifier +
+   right-click with Accessibility).

@@ -84,10 +84,9 @@ struct RightClickPage: View {
             }
 
             Section {
-                HStack(alignment: .top, spacing: 20) {
+                HStack(alignment: .top, spacing: 14) {
                     miniFinder
                     menuPreview
-                    Spacer(minLength: 0)
                 }
                 .padding(.vertical, 6)
                 details
@@ -120,13 +119,12 @@ struct RightClickPage: View {
             HStack(spacing: 6) {
                 ForEach([Color.red, .yellow, .green], id: \.self) { Circle().fill($0.opacity(0.75)).frame(width: 9, height: 9) }
                 Spacer()
-                Text("Documents").font(.caption).foregroundStyle(.secondary)
+                Text("Documents").font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
                 Spacer()
-                Color.clear.frame(width: 39, height: 1)
             }
             .padding(8)
             .background(Color.primary.opacity(0.05))
-            HStack(alignment: .top, spacing: 18) {
+            HStack(alignment: .top, spacing: 10) {
                 target(.folder, "Projects", NSWorkspace.shared.icon(for: .folder))
                 target(.file, "notes.txt", NSWorkspace.shared.icon(for: .plainText))
                 Spacer(minLength: 0)
@@ -137,7 +135,7 @@ struct RightClickPage: View {
                 .font(.caption).foregroundStyle(place.value == .empty ? Color.accentColor : .secondary)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(10)
         }
-        .frame(width: 230, height: 230)
+        .frame(width: 180, height: 230)
         .background(place.value == .empty ? Color.accentColor.opacity(0.10) : Color(nsColor: .textBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.15)))
@@ -150,7 +148,7 @@ struct RightClickPage: View {
     private func target(_ p: RCPlace, _ name: String, _ image: NSImage) -> some View {
         let on = place.value == p
         return VStack(spacing: 4) {
-            Image(nsImage: image).resizable().frame(width: 52, height: 52)
+            Image(nsImage: image).resizable().frame(width: 46, height: 46)
                 .padding(4)
                 .background(on ? Color.primary.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6))
             Text(name).font(.caption)
@@ -197,7 +195,7 @@ struct RightClickPage: View {
             }
         }
         .padding(5)
-        .frame(width: 330)
+        .frame(minWidth: 250, maxWidth: 340)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.12)))
         .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
@@ -218,11 +216,11 @@ struct RightClickPage: View {
                     .help(app.pinned ? "Move under \u{201C}Open in\u{201D}" : "Pin to the main menu")
             }
             Button { swap(group, i, i - 1) } label: { Image(systemName: "chevron.up") }
-                .disabled(i == 0).help("Move up")
+                .disabled(i == 0).help("Move up").accessibilityLabel("Move up")
             Button { swap(group, i, i + 1) } label: { Image(systemName: "chevron.down") }
-                .disabled(i == group.count - 1).help("Move down")
+                .disabled(i == group.count - 1).help("Move down").accessibilityLabel("Move down")
             Button { hide(item.id) } label: { Image(systemName: "xmark") }
-                .help("Take off this menu")
+                .help("Take off this menu").accessibilityLabel("Take \(title) off this menu")
         }
         .buttonStyle(.borderless)
         .foregroundStyle(isSel ? Color.white : .primary)
