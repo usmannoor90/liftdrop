@@ -42,59 +42,58 @@ final class TapwiseFinderSync: FIFinderSync {
     // MARK: Menu (built from memory only: Finder waits for it)
 
     override func menu(for kind: FIMenuKind) -> NSMenu? {
-        guard settings.enabled, kind == .contextualMenuForItems || kind == .contextualMenuForContainer else { return nil }
+        guard kind == .contextualMenuForItems || kind == .contextualMenuForContainer else { return nil }
+        let selected = kind == .contextualMenuForItems ? (FIFinderSyncController.default().selectedItemURLs() ?? []) : []
+        // From the URLs alone (hasDirectoryPath): Finder waits for this menu, so no disk reads.
+        let files = selected.filter { !$0.hasDirectoryPath }
+        let place: RCPlace = selected.isEmpty ? .empty : files.isEmpty ? .folder : .file
+        var actions = settings.items(at: place, extensions: files.map(\.pathExtension))
+        // New items go into one folder: not offered on several folders at once.
+        if place == .folder, selected.count > 1 { actions.removeAll { $0 == .newFile || $0 == .newFolder } }
+
         let m = NSMenu(title: "")
-        let canCreate = kind == .contextualMenuForContainer || isSingleFolderSelected()
-        if canCreate, settings.isOn(.newFile) {
-            let item = NSMenuItem(title: "New File", action: nil, keyEquivalent: "")
-            item.image = NSImage(systemSymbolName: "doc.badge.plus", accessibilityDescription: nil)
-            let sub = NSMenu(title: "New File")
-            for g in RCFileGroup.allCases {
-                // A greyed heading, like QuickRight's (NSMenuItem.sectionHeader needs macOS 14).
-                let h = NSMenuItem(title: g.title, action: nil, keyEquivalent: "")
-                h.isEnabled = false
-                sub.addItem(h)
-                for t in g.types {
-                    let (title, symbol) = Self.fileType[t]!
-                    let i = NSMenuItem(title: title, action: #selector(newFile(_:)), keyEquivalent: "")
-                    i.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-                    // Finder copies menu items across processes: only the tag survives.
-                    i.tag = RCFileType.allCases.firstIndex(of: t)!
-                    sub.addItem(i)
-                }
+        for a in actions {
+            let item = NSMenuItem(title: a.title, action: Self.selector[a], keyEquivalent: "")
+            item.image = NSImage(systemSymbolName: a.symbol, accessibilityDescription: nil)
+            if a == .newFile {
+                guard let sub = newFileMenu() else { continue }
+                item.action = nil
+                item.submenu = sub
             }
-            item.submenu = sub
             m.addItem(item)
         }
-        if canCreate, settings.isOn(.newFolder) {
-            add(m, "New Folder", "folder.badge.plus", #selector(newFolder(_:)))
-        }
-        if settings.isOn(.copyPath) { add(m, "Copy Path", "doc.on.clipboard", #selector(copyPath(_:))) }
-        if settings.isOn(.copyName), kind == .contextualMenuForItems { add(m, "Copy Name", "textformat", #selector(copyName(_:))) }
         return m.items.isEmpty ? nil : m
     }
 
-    static let fileType: [RCFileType: (title: String, symbol: String)] = [
-        .txt: ("Text (.txt)", "doc.text"),
-        .rtf: ("Rich Text (.rtf)", "doc.richtext"),
-        .md: ("Markdown (.md)", "list.bullet.rectangle"),
-        .html: ("HTML (.html)", "globe"),
-        .css: ("CSS (.css)", "paintbrush"),
-        .js: ("JavaScript (.js)", "curlybraces"),
-        .py: ("Python (.py)", "chevron.left.forwardslash.chevron.right"),
-        .swift: ("Swift (.swift)", "swift"),
-        .sh: ("Shell (.sh)", "terminal"),
+    private static let selector: [RCAction: Selector] = [
+        .newFile: #selector(newFile(_:)), .newFolder: #selector(newFolder(_:)),
+        .copyPath: #selector(copyPath(_:)), .copyName: #selector(copyName(_:)),
     ]
 
-    private func add(_ m: NSMenu, _ title: String, _ symbol: String, _ action: Selector) {
-        let i = NSMenuItem(title: title, action: action, keyEquivalent: "")
-        i.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-        m.addItem(i)
+    /// Grouped like QuickRight's: a greyed heading per group, an icon per type.
+    private func newFileMenu() -> NSMenu? {
+        let sub = NSMenu(title: RCAction.newFile.title)
+        for g in RCFileGroup.allCases {
+            let types = settings.newFileTypes(in: g)
+            guard !types.isEmpty else { continue }
+            // Disabled item as heading: NSMenuItem.sectionHeader needs macOS 14.
+            let h = NSMenuItem(title: g.title, action: nil, keyEquivalent: "")
+            h.isEnabled = false
+            sub.addItem(h)
+            for t in types {
+                let i = NSMenuItem(title: t.title, action: #selector(newFile(_:)), keyEquivalent: "")
+                i.image = NSImage(systemSymbolName: t.symbol, accessibilityDescription: nil)
+                // Finder copies menu items across processes: only the tag survives.
+                i.tag = RCFileType.allCases.firstIndex(of: t)!
+                sub.addItem(i)
+            }
+        }
+        return sub.items.isEmpty ? nil : sub
     }
 
     private func isSingleFolderSelected() -> Bool {
         guard let items = FIFinderSyncController.default().selectedItemURLs(), items.count == 1 else { return false }
-        return (try? items[0].resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+        return items[0].hasDirectoryPath
     }
 
     /// Where new items go: the right-clicked folder, else the window's folder.

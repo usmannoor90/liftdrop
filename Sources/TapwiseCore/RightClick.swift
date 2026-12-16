@@ -5,31 +5,129 @@ import Foundation
 
 public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
     case newFile, newFolder, copyPath, copyName
-}
 
-/// The switches. Stored as JSON at `RCNames.settingsPath`, which the sandboxed
-/// extension may read.
-public struct RCSettings: Codable, Equatable {
-    public var enabled: Bool
-    public var actions: [RCAction: Bool]
-
-    public static let `default` = RCSettings(enabled: false, actions: [:])
-
-    public init(enabled: Bool, actions: [RCAction: Bool]) {
-        self.enabled = enabled
-        self.actions = actions
+    /// Where the action makes sense at all.
+    public var allowedPlaces: Set<RCPlace> {
+        switch self {
+        case .newFile, .newFolder: return [.empty, .folder]
+        case .copyPath: return [.empty, .folder, .file]
+        case .copyName: return [.folder, .file]
+        }
+    }
+    public var title: String {
+        switch self {
+        case .newFile: return "New File"
+        case .newFolder: return "New Folder"
+        case .copyPath: return "Copy Path"
+        case .copyName: return "Copy Name"
+        }
     }
 
-    public func isOn(_ a: RCAction) -> Bool { enabled && actions[a, default: true] }
+    /// SF Symbol shown in Finder's menu and on the settings page.
+    public var symbol: String {
+        switch self {
+        case .newFile: return "doc.badge.plus"
+        case .newFolder: return "folder.badge.plus"
+        case .copyPath: return "doc.on.clipboard"
+        case .copyName: return "textformat"
+        }
+    }
+}
 
-    // A file written by an older or newer Tapwise may lack keys or carry
-    // unknown actions: fall back to defaults instead of failing.
+/// What was right-clicked: empty space in a window, a folder, or files.
+public enum RCPlace: String, Codable, CaseIterable {
+    case empty, folder, file
+}
+
+/// The user's choices for one action.
+public struct RCActionRule: Codable, Equatable {
+    public var on: Bool
+    public var places: Set<RCPlace>
+    /// Lower-case extensions without the dot; empty means every file type.
+    public var fileTypes: [String]
+
+    public static func `default`(for a: RCAction) -> RCActionRule {
+        RCActionRule(on: true, places: a.allowedPlaces, fileTypes: [])
+    }
+
+    public init(on: Bool, places: Set<RCPlace>, fileTypes: [String]) {
+        self.on = on
+        self.places = places
+        self.fileTypes = fileTypes
+    }
+}
+
+/// The switches and menu layout. Stored as JSON at `RCNames.settingsPath`,
+/// which the sandboxed extension may read.
+public struct RCSettings: Codable, Equatable {
+    public var enabled: Bool
+    public var rules: [RCAction: RCActionRule]
+    /// Menu order; always holds every action exactly once.
+    public var order: [RCAction]
+    public var hiddenFileTypes: Set<RCFileType>
+
+    public static let `default` = RCSettings(
+        enabled: false,
+        rules: Dictionary(uniqueKeysWithValues: RCAction.allCases.map { ($0, .default(for: $0)) }),
+        order: RCAction.allCases, hiddenFileTypes: [])
+
+    public init(enabled: Bool, rules: [RCAction: RCActionRule], order: [RCAction], hiddenFileTypes: Set<RCFileType>) {
+        self.enabled = enabled
+        self.rules = rules
+        self.order = order
+        self.hiddenFileTypes = hiddenFileTypes
+    }
+
+    /// The menu for a right-click, in order. `extensions`: one per selected
+    /// file (only used at `.file`); every one must be in the action's list.
+    public func items(at place: RCPlace, extensions: [String] = []) -> [RCAction] {
+        guard enabled else { return [] }
+        return order.filter { a in
+            let r = rules[a] ?? .default(for: a)
+            guard r.on, a.allowedPlaces.contains(place), r.places.contains(place) else { return false }
+            guard place == .file, !r.fileTypes.isEmpty else { return true }
+            let wanted = Set(r.fileTypes.map { $0.lowercased() })
+            return extensions.allSatisfy { wanted.contains($0.lowercased()) }
+        }
+    }
+
+    public func newFileTypes(in group: RCFileGroup) -> [RCFileType] {
+        group.types.filter { !hiddenFileTypes.contains($0) }
+    }
+
+    // Files from older or newer Tapwise versions may lack keys or name unknown
+    // actions: keep what is understood, default the rest.
+    private enum CodingKeys: String, CodingKey { case enabled, rules, order, hiddenFileTypes }
+    private struct LooseRule: Decodable { var on: Bool?; var places: [String]?; var fileTypes: [String]? }
+
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
-        let raw = try c.decodeIfPresent([String: Bool].self, forKey: .actions) ?? [:]
-        actions = Dictionary(uniqueKeysWithValues: raw.compactMap { k, v in RCAction(rawValue: k).map { ($0, v) } })
+        let raw = (try? c.decodeIfPresent([String: LooseRule].self, forKey: .rules)) ?? [:]
+        rules = Dictionary(uniqueKeysWithValues: RCAction.allCases.map { a in
+            let d = RCActionRule.default(for: a)
+            guard let r = raw[a.rawValue] else { return (a, d) }
+            return (a, RCActionRule(on: r.on ?? d.on,
+                                    places: r.places.map { Set($0.compactMap(RCPlace.init(rawValue:))) } ?? d.places,
+                                    fileTypes: r.fileTypes ?? d.fileTypes))
+        })
+        var o: [RCAction] = []
+        for s in (try? c.decodeIfPresent([String].self, forKey: .order)) ?? [] {
+            if let a = RCAction(rawValue: s), !o.contains(a) { o.append(a) }
+        }
+        order = o + RCAction.allCases.filter { !o.contains($0) }
+        hiddenFileTypes = Set(((try? c.decodeIfPresent([String].self, forKey: .hiddenFileTypes)) ?? []).compactMap(RCFileType.init(rawValue:)))
     }
+}
+
+/// "png, .JPG heic" -> ["png", "jpg", "heic"]: what the user types in a file-types box.
+public func rcParseExtensions(_ text: String) -> [String] {
+    var out: [String] = []
+    for part in text.split(whereSeparator: { ", ;\n\t".contains($0) }) {
+        let e = part.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased()
+        if !e.isEmpty, !out.contains(e) { out.append(e) }
+    }
+    return out
 }
 
 public enum RCFileType: String, Codable, CaseIterable {
@@ -37,6 +135,34 @@ public enum RCFileType: String, Codable, CaseIterable {
 
     /// What a new file starts with: empty, except Rich Text, which needs a
     /// header for TextEdit to open it as RTF.
+    public var title: String {
+        switch self {
+        case .txt: return "Text (.txt)"
+        case .rtf: return "Rich Text (.rtf)"
+        case .md: return "Markdown (.md)"
+        case .html: return "HTML (.html)"
+        case .css: return "CSS (.css)"
+        case .js: return "JavaScript (.js)"
+        case .py: return "Python (.py)"
+        case .swift: return "Swift (.swift)"
+        case .sh: return "Shell (.sh)"
+        }
+    }
+
+    public var symbol: String {
+        switch self {
+        case .txt: return "doc.text"
+        case .rtf: return "doc.richtext"
+        case .md: return "list.bullet.rectangle"
+        case .html: return "globe"
+        case .css: return "paintbrush"
+        case .js: return "curlybraces"
+        case .py: return "chevron.left.forwardslash.chevron.right"
+        case .swift: return "swift"
+        case .sh: return "terminal"
+        }
+    }
+
     public var initialContents: Data {
         self == .rtf ? Data(#"{\rtf1\ansi\deff0 }"#.utf8) : Data()
     }

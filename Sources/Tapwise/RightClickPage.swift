@@ -43,13 +43,19 @@ enum RCExtension {
 struct RightClickPage: View {
     @StateObject private var settings = Box(RCStore.load())
     @StateObject private var registered = Box(true)
+    /// What the user is typing in each file-types box (saved parsed, shown as typed).
+    @StateObject private var typesText = Box(Dictionary(uniqueKeysWithValues: RCAction.allCases.map {
+        ($0, RCStore.load().rules[$0]?.fileTypes.joined(separator: ", ") ?? "")
+    }))
 
-    private static let detail: [RCAction: (title: String, text: String, symbol: String)] = [
-        .newFile: ("New File", "Right-click empty space or a folder: make a text, Rich Text, Markdown, HTML, CSS, JavaScript, Python, Swift or shell file. Never replaces a file.", "doc.badge.plus"),
-        .newFolder: ("New Folder", "Make an \u{201C}untitled folder\u{201D} where you right-clicked.", "folder.badge.plus"),
-        .copyPath: ("Copy Path", "Copy the full path of the items, or of the folder when you right-click empty space. Hold \u{2325} for a Windows-style path.", "doc.on.clipboard"),
-        .copyName: ("Copy Name", "Copy the names of the selected items.", "textformat"),
+    private static let help: [RCAction: String] = [
+        .newFile: "Make a new file where you right-clicked. Never replaces a file.",
+        .newFolder: "Make an \u{201C}untitled folder\u{201D} where you right-clicked.",
+        .copyPath: "Copy the full path. Hold \u{2325} for a Windows-style path.",
+        .copyName: "Copy the names of the selected items.",
     ]
+
+    private static let placeName: [RCPlace: String] = [.empty: "Empty space", .folder: "Folders", .file: "Files"]
 
     var body: some View {
         Form {
@@ -57,7 +63,7 @@ struct RightClickPage: View {
                 Toggle(isOn: Binding(get: { settings.value.enabled }, set: setEnabled)) {
                     VStack(alignment: .leading, spacing: 4) {
                         Label("Tapwise items in Finder\u{2019}s right-click menu", systemImage: "contextualmenu.and.cursorarrow").font(.headline)
-                        Text("Adds the actions below to the menu you get when you right-click in a Finder window, on every drive.")
+                        Text("Adds the actions below to the menu you get when you right-click in a Finder window, on every drive. Changes show on your next right-click.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -69,50 +75,120 @@ struct RightClickPage: View {
             }
 
             Section {
-                ForEach(RCAction.allCases, id: \.self) { a in
-                    let d = Self.detail[a]!
-                    Toggle(isOn: Binding(get: { settings.value.actions[a, default: true] }, set: { set(a, $0) })) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Label(d.title, systemImage: d.symbol).font(.headline)
-                            Text(d.text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                ForEach(settings.value.order, id: \.self) { a in row(a) }
+                    .onMove { from, to in update { $0.order.move(fromOffsets: from, toOffset: to) } }
+            } header: {
+                HStack {
+                    Text("Menu layout")
+                    Spacer()
+                    Button("Enable all") { update { s in for a in RCAction.allCases { s.rules[a]?.on = true } } }
+                    Button("Disable all") { update { s in for a in RCAction.allCases { s.rules[a]?.on = false } } }
+                    Button("Reset") { reset() }
+                }
+                .controlSize(.small)
+            } footer: {
+                Text("Drag a row to change its place in Finder\u{2019}s menu. Tick where each item shows: right-clicking empty space in a window, a folder, or files. For files you can list types, like \u{201C}png, jpg\u{201D}; leave it empty for every type.")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .disabled(!settings.value.enabled)
+
+            Section {
+                ForEach(RCFileGroup.allCases, id: \.self) { g in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(g.title).font(.subheadline).foregroundStyle(.secondary)
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), alignment: .leading, spacing: 6) {
+                            ForEach(g.types, id: \.self) { t in
+                                Toggle(isOn: Binding(get: { !settings.value.hiddenFileTypes.contains(t) },
+                                                     set: { on in update { if on { $0.hiddenFileTypes.remove(t) } else { $0.hiddenFileTypes.insert(t) } } })) {
+                                    Label(t.title, systemImage: t.symbol)
+                                }
+                                .toggleStyle(.checkbox)
+                            }
                         }
                     }
-                    .toggleStyle(.switch)
-                    .disabled(!settings.value.enabled)
+                    .padding(.vertical, 2)
                 }
             } header: {
-                Text("Actions")
+                Text("New File types")
             } footer: {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Works in Finder windows on every drive, not on the Desktop. If the items don\u{2019}t show, check that Tapwise is on in System Settings \u{2192} General \u{2192} Login Items & Extensions \u{2192} Finder.")
+                        .fixedSize(horizontal: false, vertical: true)
                     Button("Open Login Items & Extensions") {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!)
                     }
                 }
             }
+            .disabled(!settings.value.enabled || !(settings.value.rules[.newFile]?.on ?? true))
         }
         .onAppear(perform: syncWithSystem)
     }
 
-    private func setEnabled(_ on: Bool) {
-        RCExtension.set(on)
-        settings.value.enabled = on
-        RCStore.save(settings.value)
-        registered.value = RCExtension.isOn != nil
+    @ViewBuilder private func row(_ a: RCAction) -> some View {
+        let rule = settings.value.rules[a] ?? .default(for: a)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary).help("Drag to reorder")
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(a.title, systemImage: a.symbol).font(.headline)
+                    Text(Self.help[a] ?? "").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                Toggle("", isOn: Binding(get: { rule.on }, set: { on in update { $0.rules[a]?.on = on } }))
+                    .toggleStyle(.switch).labelsHidden()
+            }
+            HStack(spacing: 14) {
+                ForEach(RCPlace.allCases, id: \.self) { p in
+                    if a.allowedPlaces.contains(p) {
+                        Toggle(Self.placeName[p]!, isOn: Binding(
+                            get: { rule.places.contains(p) },
+                            set: { on in update { if on { $0.rules[a]?.places.insert(p) } else { $0.rules[a]?.places.remove(p) } } }))
+                            .toggleStyle(.checkbox)
+                    } else {
+                        Text("\(Self.placeName[p]!) \u{2013}").foregroundStyle(.tertiary).help("Doesn\u{2019}t apply to \(a.title)")
+                    }
+                }
+                if a.allowedPlaces.contains(.file), rule.places.contains(.file) {
+                    TextField("All file types", text: Binding(
+                        get: { typesText.value[a] ?? "" },
+                        set: { text in
+                            typesText.value[a] = text
+                            update { $0.rules[a]?.fileTypes = rcParseExtensions(text) }
+                        }))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 200)
+                        .help("File extensions, e.g. png, jpg. Empty: every file.")
+                }
+            }
+            .padding(.leading, 26)
+            .disabled(!rule.on)
+        }
+        .padding(.vertical, 4)
     }
 
-    private func set(_ a: RCAction, _ on: Bool) {
-        settings.value.actions[a] = on
+    private func update(_ change: (inout RCSettings) -> Void) {
+        change(&settings.value)
         RCStore.save(settings.value)
+    }
+
+    private func reset() {
+        let enabled = settings.value.enabled
+        settings.value = .default
+        settings.value.enabled = enabled
+        typesText.value = Dictionary(uniqueKeysWithValues: RCAction.allCases.map { ($0, "") })
+        RCStore.save(settings.value)
+    }
+
+    private func setEnabled(_ on: Bool) {
+        RCExtension.set(on)
+        update { $0.enabled = on }
+        registered.value = RCExtension.isOn != nil
     }
 
     /// The user may have switched the extension in System Settings: show that.
     private func syncWithSystem() {
         guard let on = RCExtension.isOn else { registered.value = false; return }
         registered.value = true
-        if on != settings.value.enabled {
-            settings.value.enabled = on
-            RCStore.save(settings.value)
-        }
+        if on != settings.value.enabled { update { $0.enabled = on } }
     }
 }
