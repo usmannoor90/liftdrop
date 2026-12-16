@@ -147,6 +147,15 @@ LiftDrop must be in Applications. Check System Settings → General → Login It
 If macOS says LiftDrop's key handling is slowing your typing (a very busy Mac), LiftDrop turns Finder keys and cut and paste off so typing never lags. The menu-bar menu then says "Finder keys are paused". Quit and reopen LiftDrop to turn them back on.
 </details>
 
+<details><summary><b>LiftDrop doesn't start at login (you had Tapwise before)</b></summary>
+
+If you turned on Start at Login before the rename to LiftDrop (2.2.0), macOS still opens the old `/Applications/Tapwise.app` at login, and turning the switch off and on doesn't change that. Point the old name at LiftDrop once, in Terminal:
+
+```bash
+ln -s /Applications/LiftDrop.app /Applications/Tapwise.app
+```
+</details>
+
 ## FAQ
 
 <details><summary><b>How do I stop my MacBook trackpad from still dragging after I lift my finger?</b></summary>

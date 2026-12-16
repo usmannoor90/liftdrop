@@ -6,6 +6,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 
 ### Docs
+- README troubleshooting: Start at Login doesn't work if you turned it on before the rename from Tapwise, and the one-line fix.
 - RELEASING.md no longer says releases are ad-hoc signed and need Accessibility re-allowed: every release uses the same certificate, so the permission stays.
 
 ## [2.6.1] - 2026-12-17
