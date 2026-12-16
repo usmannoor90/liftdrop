@@ -119,7 +119,7 @@ Optional, and off until you turn it on. LiftDrop adds handy items to the menu yo
 |---|---|
 | **New File ▸** | Makes a new file where you right-clicked: text, Rich Text, Markdown, HTML, CSS, JavaScript, Python, Swift or shell. Add any other type you use (yaml, json, csv…) |
 | **New Folder** | Makes an "untitled folder" |
-| **Cut** / **Paste Here** | Cut files, then right-click another folder (or empty space) and choose Paste Here to move them. Or use **⌘X** and **⌘V**: Finder does the move, so ⌘Z undoes it. Cut files get a scissors badge, and a pill at the top of the screen shows what's waiting |
+| **Cut** / **Paste Here** | Cut files, then right-click another folder (or empty space) and choose Paste Here to move them. Or use **⌘X** and **⌘V**: Finder does the move, so ⌘Z undoes it. Cut files get a scissors badge, and a pill at the top of the screen shows each cut file (× takes one out; Esc cancels the cut) |
 | **Copy Path** | Copies the full path. Hold ⌥ for a Windows-style path. On empty space it copies the folder's path |
 | **Copy Name** | Copies the names of the selected items |
 | **Show Hidden Files** | Shows or hides hidden files like `.gitignore`, the same as ⌘⇧. but easy to find. Reads **Hide Hidden Files** while they're showing |

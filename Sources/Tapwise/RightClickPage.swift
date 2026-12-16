@@ -570,7 +570,7 @@ private struct CutSection: View {
         } header: {
             Text("Cut and Paste")
         } footer: {
-            Text("Cut with \u{2318}X or right-click \u{2192} Cut. Cut files get a scissors badge, and they stay where they are until you paste. Then press \u{2318}V in another folder, or right-click it \u{2192} Paste Here. Copying something else cancels the cut. Nothing is ever replaced without Finder asking you first.")
+            Text("Cut with \u{2318}X or right-click \u{2192} Cut. Cut files get a scissors badge, and they stay where they are until you paste. Then press \u{2318}V in another folder, or right-click it \u{2192} Paste Here. Press Esc in Finder, or copy something else, to cancel the cut. The \u{00D7} on a file in the pill leaves just that one where it is. Nothing is ever replaced without Finder asking you first.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
