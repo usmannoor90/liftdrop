@@ -153,6 +153,7 @@ final class CutPill {
         hideLater?.cancel()
         model.moved = nil
         model.urls = urls
+        if urls.count <= PillModel.shown { model.expanded = false }
         for url in urls.prefix(PillModel.shown) where model.previews[url] == nil {
             model.previews[url] = NSWorkspace.shared.icon(forFile: url.path)
             // Real previews for photos, PDFs and the like.
@@ -180,6 +181,7 @@ final class CutPill {
         model.urls = []
         model.previews = [:]
         model.moved = nil
+        model.expanded = false
         present(false)
     }
 
@@ -192,7 +194,7 @@ final class CutPill {
     private func present(_ visible: Bool) {
         guard let screen = NSScreen.main else { return }
         let notch = screen.safeAreaInsets.top
-        let size = NSSize(width: 460, height: notch + (model.moved == nil ? 118 : 60))
+        let size = NSSize(width: 460, height: notch + (model.moved != nil ? 60 : model.expanded ? 330 : 118))
         let top = notch > 0 ? screen.frame.maxY : screen.visibleFrame.maxY - 6
         let shown = NSRect(x: screen.frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
         let tucked = shown.offsetBy(dx: 0, dy: size.height * 0.6)
@@ -224,7 +226,10 @@ final class CutPill {
         p.hasShadow = true
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
         p.hidesOnDeactivate = false
-        p.contentView = NSHostingView(rootView: CutPillView(model: model))
+        p.contentView = NSHostingView(rootView: CutPillView(model: model) { [weak self] open in
+            self?.model.expanded = open
+            self?.present(true)
+        })
         return p
     }
 }
@@ -234,11 +239,13 @@ final class PillModel: ObservableObject {
     @Published var urls: [URL] = []
     @Published var previews: [URL: NSImage] = [:]
     @Published var moved: Int?
+    @Published var expanded = false  // "+N" clicked: every cut file in a list
     @Published var notch: CGFloat = 0  // the top edge meets the notch when > 0
 }
 
 struct CutPillView: View {
     @ObservedObject var model: PillModel
+    var onExpand: (Bool) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -266,13 +273,33 @@ struct CutPillView: View {
                 HStack(spacing: 8) {
                     ForEach(model.urls.prefix(PillModel.shown), id: \.self) { FileCard(url: $0, preview: model.previews[$0]) }
                     if model.urls.count > PillModel.shown {
-                        Text("+\(model.urls.count - PillModel.shown)").font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.7))
+                        Button { onExpand(!model.expanded) } label: {
+                            VStack(spacing: 2) {
+                                Text(model.expanded ? "Less" : "+\(model.urls.count - PillModel.shown)")
+                                    .font(.system(size: 13, weight: .semibold))
+                                Image(systemName: model.expanded ? "chevron.up" : "chevron.down").font(.system(size: 9, weight: .bold))
+                            }
+                            .foregroundStyle(.white.opacity(0.8))
                             .frame(width: 44, height: 58)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.08)))
+                            .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.12)))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(model.expanded ? "Show less" : "Show all \(model.urls.count) cut items")
+                        .accessibilityLabel(model.expanded ? "Show less" : "Show all \(model.urls.count) cut items")
                     }
                 }
                 .transition(.opacity)
+                if model.expanded {
+                    // Lazy: only the rows on screen are drawn, so thousands of files stay quick.
+                    ScrollView {
+                        LazyVStack(spacing: 2) {
+                            ForEach(model.urls.dropFirst(PillModel.shown), id: \.self) { FileRow(url: $0) }
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
+                    .transition(.opacity)
+                }
             }
         }
         .foregroundStyle(.white)
@@ -315,5 +342,28 @@ private struct FileCard: View {
         }
         .onHover { hover.value = $0 }
         .transition(.scale(scale: 0.6).combined(with: .opacity))
+    }
+}
+
+/// One cut file in the full list, with its own ×.
+private struct FileRow: View {
+    let url: URL
+    @StateObject private var hover = Box(false)
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 18, height: 18)
+            Text(url.lastPathComponent).font(.system(size: 12)).lineLimit(1).truncationMode(.middle)
+            Spacer()
+            Button { CutBoard.shared.remove(url) } label: {
+                Image(systemName: "xmark.circle.fill").font(.system(size: 13)).foregroundStyle(.white.opacity(hover.value ? 0.8 : 0.4))
+            }
+            .buttonStyle(.plain)
+            .help("Don\u{2019}t move \u{201C}\(url.lastPathComponent)\u{201D}")
+            .accessibilityLabel("Remove \(url.lastPathComponent) from the cut")
+        }
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 6).fill(.white.opacity(hover.value ? 0.1 : 0)))
+        .onHover { hover.value = $0 }
     }
 }

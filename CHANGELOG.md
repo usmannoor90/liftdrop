@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.5.1] - 2026-12-16
+
+### Changed
+- Cut a lot of files? Click "+N" in the cut pill to see every cut file in a scrolling list, each with an × to leave it where it is.
+
 ## [2.5.0] - 2026-12-16
 
 ### Changed
