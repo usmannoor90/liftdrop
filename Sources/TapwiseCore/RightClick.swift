@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import UniformTypeIdentifiers
 
 /// Finder right-click menu: the pieces shared by the Finder extension and the
@@ -447,15 +448,17 @@ public struct RCRequest: Codable, Equatable {
     public var target: String
     public var items: [String]
     public var option: String?
-    /// The secret the app wrote for its extension (see `rcTokenMatches`).
+    /// Signature over everything else, made with the secret (see `rcSign`).
     public var token: String?
+    /// When it was signed (seconds since 1970), and a value used only once.
+    public var time: Int?
+    public var nonce: String?
 
-    public init(action: RCAction, target: String, items: [String], option: String?, token: String? = nil) {
+    public init(action: RCAction, target: String, items: [String], option: String?) {
         self.action = action
         self.target = target
         self.items = items
         self.option = option
-        self.token = token
     }
 
     /// nil when there are too many items to send.
@@ -470,12 +473,50 @@ public struct RCRequest: Codable, Equatable {
     }
 }
 
-/// Requests come over a channel any local program can post to, sandboxed apps
-/// included. Only the extension can read the secret file (its sandbox allows the
-/// app's settings folder), so only its requests carry the right secret.
-public func rcTokenMatches(_ req: RCRequest, _ secret: String?) -> Bool {
-    guard let secret, !secret.isEmpty, let t = req.token else { return false }
-    return t == secret
+/// Requests travel over a channel any local program can post to and listen to,
+/// sandboxed apps included. Only the extension can read the secret file (its
+/// sandbox allows the app's settings folder), so the secret never travels: the
+/// extension signs each request with it (HMAC-SHA256), with the time and a
+/// one-time value, and the app checks all three.
+public let RC_REQUEST_MAX_AGE = 10.0  // seconds; Finder starting LiftDrop takes about 1-2
+
+private func rcSigned(_ req: RCRequest) -> Data {
+    var r = req
+    r.token = nil
+    let e = JSONEncoder()
+    e.outputFormatting = .sortedKeys  // same bytes on both sides
+    return (try? e.encode(r)) ?? Data()
+}
+
+public func rcSign(_ req: RCRequest, secret: String, now: Date = Date(), nonce: String = UUID().uuidString) -> RCRequest {
+    var r = req
+    r.time = Int(now.timeIntervalSince1970)
+    r.nonce = nonce
+    let mac = HMAC<SHA256>.authenticationCode(for: rcSigned(r), using: SymmetricKey(data: Data(secret.utf8)))
+    r.token = Data(mac).base64EncodedString()
+    return r
+}
+
+/// The app's side: right signature, recent, and not seen before.
+public final class RCVerifier {
+    private let key: SymmetricKey?
+    private var seen: [String: Date] = [:]
+
+    public init(secret: String?) {
+        key = secret.flatMap { $0.isEmpty ? nil : SymmetricKey(data: Data($0.utf8)) }
+    }
+
+    public func accept(_ req: RCRequest, now: Date = Date()) -> Bool {
+        guard let key, let token = req.token, let mac = Data(base64Encoded: token),
+              let time = req.time, let nonce = req.nonce,
+              abs(now.timeIntervalSince1970 - Double(time)) <= RC_REQUEST_MAX_AGE,
+              HMAC<SHA256>.isValidAuthenticationCode(mac, authenticating: rcSigned(req), using: key)
+        else { return false }
+        seen = seen.filter { now.timeIntervalSince($0.value) <= 2 * RC_REQUEST_MAX_AGE }  // older ones fail the time check anyway
+        guard seen[nonce] == nil else { return false }
+        seen[nonce] = now
+        return true
+    }
 }
 
 public enum RCNames {
@@ -490,8 +531,11 @@ public enum RCNames {
     public static let hiddenChanged = "io.github.usmannoor90.Tapwise.rc.hiddenChanged"
     /// Relative to the user's real home folder (not the extension's container).
     public static let settingsPath = "Library/Application Support/Tapwise/right-click.json"
-    /// The secret requests must carry; made once by the app.
+    /// The secret requests are signed with; made once by the app.
     public static let tokenPath = "Library/Application Support/Tapwise/request-token"
+    /// Which files are cut, for the extension's badges: a file only it can read,
+    /// because the cutChanged broadcast reaches every app.
+    public static let cutPath = "Library/Application Support/Tapwise/cut.json"
     public static let extensionID = "io.github.usmannoor90.Tapwise.FinderExtension"
     public static let appID = "io.github.usmannoor90.Tapwise"
 }
@@ -655,6 +699,9 @@ public struct RCCut: Codable, Equatable {
     public var paths: [String]
     public init(count: Int, paths: [String]) { self.count = count; self.paths = paths }
 }
+
+/// What cutChanged broadcasts: the count only. The paths go in `RCNames.cutPath`.
+public func rcCutBroadcast(_ items: [URL]) -> String { String(items.count) }
 
 public func rcCutMessage(_ items: [URL]) -> String {
     let cut = RCCut(count: items.count, paths: items.prefix(500).map(\.path))

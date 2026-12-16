@@ -33,9 +33,9 @@ final class TapwiseFinderSync: FIFinderSync {
         }
         dnc.addObserver(forName: .init(RCNames.ready), object: nil, queue: .main) { [weak self] _ in self?.flush() }
         dnc.addObserver(forName: .init(RCNames.cutChanged), object: nil, queue: .main) { [weak self] n in
-            let cut = rcCutDecode(n.object as? String)
-            self?.cutCount = cut.count
-            self?.badge(cut.paths)
+            // The broadcast reaches every app, so it has the count only; the paths are in a file only we can read.
+            self?.cutCount = rcCutDecode(n.object as? String).count
+            self?.badge(rcCutDecode(Self.privateFile(RCNames.cutPath)).paths)
         }
         FIFinderSyncController.default().setBadgeImage(Self.scissors, label: "Cut", forBadgeIdentifier: "cut")
         dnc.addObserver(forName: .init(RCNames.hiddenChanged), object: nil, queue: .main) { [weak self] n in
@@ -306,20 +306,19 @@ final class TapwiseFinderSync: FIFinderSync {
         return true
     }
 
-    /// Read at each send: the app may have made it after this extension started.
-    private func secret() -> String? {
+    /// A file in the app's settings folder, from the real home (ours is the sandbox's).
+    private static func privateFile(_ path: String) -> String? {
         let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
-        let url = URL(fileURLWithPath: home).appendingPathComponent(RCNames.tokenPath)
-        return (try? String(contentsOf: url, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try? String(contentsOf: URL(fileURLWithPath: home).appendingPathComponent(path), encoding: .utf8)
     }
 
     private func flush() {
         giveUp?.cancel()
         let dnc = DistributedNotificationCenter.default()
-        let token = secret()
-        for var r in pending {
-            r.token = token
-            guard let s = r.encoded() else { continue }
+        // Read at each send: the app may have made it after this extension started.
+        let secret = Self.privateFile(RCNames.tokenPath)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        for r in pending {
+            guard let s = rcSign(r, secret: secret).encoded() else { continue }
             dnc.postNotificationName(.init(RCNames.request), object: s, userInfo: nil, deliverImmediately: true)
         }
         pending.removeAll()

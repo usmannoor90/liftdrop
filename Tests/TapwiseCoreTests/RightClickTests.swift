@@ -550,30 +550,61 @@ import Testing
     }
 }
 
-/// Any local program can post a request: only ones carrying the secret the app
-/// wrote for its extension count.
-struct RCTokenTests {
+/// Any local program can post a request, and any app can listen to the ones the
+/// extension sends. So the secret never travels: each request carries a signature
+/// made with it, a time and a one-time value, and a copied request can't be reused.
+struct RCSignTests {
     let secret = String(repeating: "a1", count: 32)
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let req = RCRequest(action: .cut, target: "/Users/me", items: ["/Users/me/naïve 📁/a.txt"], option: nil)
 
-    @Test func onlyRequestsWithTheSecretCount() {
-        var r = RCRequest(action: .paste, target: "/Users/me", items: [], option: nil)
-        #expect(!rcTokenMatches(r, secret), "no secret: refused")
-        r.token = "wrong"
-        #expect(!rcTokenMatches(r, secret))
-        r.token = secret
-        #expect(rcTokenMatches(r, secret))
+    /// Signs, then sends it through JSON like the real broadcast.
+    func sent(_ r: RCRequest, secret: String? = nil, at t: Date? = nil, nonce: String = "n1") throws -> RCRequest {
+        let signed = rcSign(r, secret: secret ?? self.secret, now: t ?? now, nonce: nonce)
+        #expect(signed.token != secret ?? self.secret, "the secret itself is never sent")
+        let json = try #require(signed.encoded())
+        return try #require(RCRequest.decode(json))
     }
 
-    @Test func noSecretOnFileRefusesEverything() {
-        var r = RCRequest(action: .paste, target: "/Users/me", items: [], option: nil)
-        r.token = ""
-        #expect(!rcTokenMatches(r, nil))
-        #expect(!rcTokenMatches(r, ""), "an empty secret never matches an empty token")
+    @Test func aSignedRequestIsAccepted() throws {
+        #expect(RCVerifier(secret: secret).accept(try sent(req), now: now))
     }
 
-    @Test func theSecretTravelsWithTheRequest() throws {
-        var r = RCRequest(action: .cut, target: "/Users/me", items: ["/Users/me/a"], option: nil)
-        r.token = secret
-        #expect(RCRequest.decode(try #require(r.encoded()))?.token == secret)
+    @Test func changedOrForeignRequestsAreRefused() throws {
+        let v = RCVerifier(secret: secret)
+        var changed = try sent(req)
+        changed.target = "/Volumes/USB"
+        #expect(!v.accept(changed, now: now), "a copied signature on another request")
+        #expect(!v.accept(try sent(req, secret: String(repeating: "b2", count: 32), nonce: "n2"), now: now), "wrong secret")
+        #expect(!v.accept(req, now: now), "not signed at all")
+    }
+
+    @Test func aCopiedRequestCanNotBeReplayed() throws {
+        let v = RCVerifier(secret: secret)
+        let r = try sent(req)
+        #expect(v.accept(r, now: now))
+        #expect(!v.accept(r, now: now.addingTimeInterval(1)), "same one-time value again")
+    }
+
+    @Test func oldRequestsAreRefused() throws {
+        let v = RCVerifier(secret: secret)
+        #expect(!v.accept(try sent(req, at: now.addingTimeInterval(-30)), now: now), "sent 30 s ago")
+        #expect(!v.accept(try sent(req, at: now.addingTimeInterval(30), nonce: "n2"), now: now), "from the future")
+        #expect(v.accept(try sent(req, at: now.addingTimeInterval(-3), nonce: "n3"), now: now), "a slow start is fine")
+    }
+
+    @Test func noSecretOnFileRefusesEverything() throws {
+        #expect(!RCVerifier(secret: nil).accept(try sent(req), now: now))
+        #expect(!RCVerifier(secret: "").accept(rcSign(req, secret: "", now: now, nonce: "x"), now: now))
+    }
+}
+
+/// The cut broadcast reaches every app: it says how many, never which files.
+struct RCCutBroadcastTests {
+    @Test func onlyTheCountIsBroadcast() {
+        let items = [URL(fileURLWithPath: "/Users/me/Taxes 2026/return.pdf"), URL(fileURLWithPath: "/Users/me/b.txt")]
+        let b = rcCutBroadcast(items)
+        #expect(!b.contains("Taxes") && !b.contains("/"))
+        #expect(rcCutDecode(b) == RCCut(count: 2, paths: []))
     }
 }

@@ -3,6 +3,15 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.6.1] - 2026-12-17
+
+### Security
+- The Finder menu's requests no longer carry the secret itself, which any app could listen for and copy. Each request is now signed with it and works once, within 10 seconds, so a copied request is useless.
+- When you cut files, other apps no longer hear their names: the broadcast says only how many, and the Finder extension reads which ones from a file only it can open.
+
+### Fixed
+- After an update, the old Finder extension is restarted, so the right-click menu keeps working without restarting Finder.
+
 ## [2.6.0] - 2026-12-17
 
 ### Fixed
