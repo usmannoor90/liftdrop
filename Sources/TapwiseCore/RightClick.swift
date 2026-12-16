@@ -146,6 +146,8 @@ public struct RCSettings: Codable, Equatable {
     public var hiddenFileTypes: Set<RCFileType>
     /// Extensions the user added to New File ("yaml"), in order.
     public var customFileTypes: [String] = []
+    /// "Choose App…" at the end of Open in.
+    public var showChooseApp = true
 
     public static let `default` = RCSettings(
         enabled: false,
@@ -196,6 +198,15 @@ public struct RCSettings: Codable, Equatable {
         apps.append(RCApp(id: id, name: name, path: path, rule: .default(for: .openIn), pinned: pinnedCount < 2))
         order.append("app:" + id)
         return id
+    }
+
+    /// An app picked with "Choose App…": added once, and shown everywhere again
+    /// if it was taken off some menus. Returns its id.
+    @discardableResult
+    public mutating func rememberApp(name: String, path: String) -> String {
+        guard let app = apps.first(where: { $0.path == path }) else { return addApp(name: name, path: path) }
+        for p in RCAction.openIn.allowedPlaces { show("app:" + app.id, at: p) }
+        return app.id
     }
 
     public mutating func removeApp(_ id: String) {
@@ -267,7 +278,7 @@ public struct RCSettings: Codable, Equatable {
 
     // Files from older or newer Tapwise versions may lack keys or name unknown
     // items: keep what is understood, default the rest.
-    private enum CodingKeys: String, CodingKey { case enabled, rules, apps, order, hiddenFileTypes, customFileTypes }
+    private enum CodingKeys: String, CodingKey { case enabled, rules, apps, order, hiddenFileTypes, customFileTypes, showChooseApp }
     private struct LooseRule: Decodable { var on: Bool?; var places: [String]?; var fileTypes: [String]? }
 
     public init(from decoder: Decoder) throws {
@@ -284,6 +295,7 @@ public struct RCSettings: Codable, Equatable {
         apps = (try? c.decodeIfPresent([RCApp].self, forKey: .apps)) ?? []
         hiddenFileTypes = Set(((try? c.decodeIfPresent([String].self, forKey: .hiddenFileTypes)) ?? []).compactMap(RCFileType.init(rawValue:)))
         customFileTypes = []
+        showChooseApp = (try? c.decodeIfPresent(Bool.self, forKey: .showChooseApp)) ?? true
         for e in ((try? c.decodeIfPresent([String].self, forKey: .customFileTypes)) ?? []).compactMap(rcValidExtension)
         where !customFileTypes.contains(e) { customFileTypes.append(e) }
         order = []
@@ -299,8 +311,12 @@ public struct RCSettings: Codable, Equatable {
 /// the user added (requests can come from any local program).
 public func rcOpenPlan(_ req: RCRequest, _ settings: RCSettings) -> (app: URL, urls: [URL])? {
     guard req.action == .openIn, let id = req.option, let app = settings.apps.first(where: { $0.id == id }) else { return nil }
-    let paths = req.items.isEmpty ? [req.target] : req.items
-    return (URL(fileURLWithPath: app.path), paths.map { URL(fileURLWithPath: $0) })
+    return (URL(fileURLWithPath: app.path), rcOpenURLs(req))
+}
+
+/// What Open in opens: the selection, or the window's folder when nothing is selected.
+public func rcOpenURLs(_ req: RCRequest) -> [URL] {
+    (req.items.isEmpty ? [req.target] : req.items).map { URL(fileURLWithPath: $0) }
 }
 
 /// "png, .JPG heic" -> ["png", "jpg", "heic"]: what the user types in a file-types box.
@@ -404,6 +420,8 @@ public enum RCNames {
     public static let ready = "io.github.usmannoor90.Tapwise.rc.ready"
     public static let settingsChanged = "io.github.usmannoor90.Tapwise.rc.settingsChanged"
     /// Tapwise to extension: how many items are cut (object: the count as text).
+    /// Open in's option for "Choose App…": Tapwise asks which app.
+    public static let chooseApp = "choose"
     public static let cutChanged = "io.github.usmannoor90.Tapwise.rc.cutChanged"
     /// Relative to the user's real home folder (not the extension's container).
     public static let settingsPath = "Library/Application Support/Tapwise/right-click.json"

@@ -118,6 +118,10 @@ struct RightClickPage: View {
             }
         }
         .onAppear(perform: syncWithSystem)
+        // "Choose App…" in Finder can add an app while this page is open: keep it current.
+        .onReceive(DistributedNotificationCenter.default().publisher(for: .init(RCNames.settingsChanged))) { _ in
+            settings.value = RCStore.load()
+        }
     }
 
     // MARK: Mini Finder
@@ -198,6 +202,17 @@ struct RightClickPage: View {
                 menuRow(.app(app), title: app.name, group: m.more.map { "app:" + $0.id }, indent: true)
             }
             let shown = Set(m.main.map(\.id) + m.more.map { "app:" + $0.id })
+            if settings.value.showChooseApp {
+                HStack(spacing: 8) {
+                    Text("Choose App\u{2026}")
+                    Spacer()
+                    Button { update { $0.showChooseApp = false } } label: { Image(systemName: "xmark") }
+                        .buttonStyle(.borderless)
+                        .help("Take Choose App off this menu").accessibilityLabel("Take Choose App off this menu")
+                }
+                .padding(.leading, 30).padding(.trailing, 8).padding(.vertical, 4)
+                .help("Opens the item in any app you pick, and can add that app here")
+            }
             addAppMenu(shown: shown)
             restoreMenu(shown: shown)
             if let n = note.value {
@@ -306,11 +321,15 @@ struct RightClickPage: View {
     @ViewBuilder private func restoreMenu(shown: Set<String>) -> some View {
         let p = place.value
         let gone = RCAction.builtIns.filter { $0.allowedPlaces.contains(p) && !shown.contains($0.rawValue) }
-        if !gone.isEmpty {
+        let chooseGone = !settings.value.showChooseApp
+        if !gone.isEmpty || chooseGone {
             Divider().padding(.vertical, 3)
             Menu {
                 ForEach(gone, id: \.self) { a in
                     Button { show(a.rawValue) } label: { Label(a.title, systemImage: a.symbol) }
+                }
+                if chooseGone {
+                    Button { update { $0.showChooseApp = true } } label: { Label("Choose App\u{2026}", systemImage: "app.badge") }
                 }
             } label: {
                 Label("Restore a removed item", systemImage: "arrow.uturn.backward")

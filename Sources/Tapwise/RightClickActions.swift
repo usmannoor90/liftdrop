@@ -32,6 +32,10 @@ final class RightClickActions {
                     }
                 }
             }
+        case .openIn where req.option == RCNames.chooseApp:
+            // Shows a panel, so only for a click in Finder's menu.
+            guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" else { return }
+            chooseApp(for: rcOpenURLs(req))
         case .openIn:
             // Only apps the user added on the Right-Click page, looked up by id.
             guard let plan = rcOpenPlan(req, RCStore.load()) else { return }
@@ -54,6 +58,32 @@ final class RightClickActions {
             }
         case .copyPath, .copyName:
             break  // done by the extension itself
+        }
+    }
+
+    /// "Choose App…": pick any app, open the items in it, and (ticked by default)
+    /// keep it in Open in for next time.
+    private func chooseApp(for urls: [URL]) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.prompt = "Open"
+        let what = urls.count == 1 ? "\u{201C}\(urls[0].lastPathComponent)\u{201D}" : "\(urls.count) items"
+        panel.message = "Choose an app to open \(what)."
+        let keep = NSButton(checkboxWithTitle: "Add to the \u{201C}Open in\u{201D} menu", target: nil, action: nil)
+        keep.state = .on
+        panel.accessoryView = keep
+        panel.isAccessoryViewDisclosed = true
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let app = panel.url else { return }
+        if keep.state == .on {
+            var s = RCStore.load()
+            s.rememberApp(name: (FileManager.default.displayName(atPath: app.path) as NSString).deletingPathExtension, path: app.path)
+            RCStore.save(s)
+        }
+        NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            guard let error else { return }
+            DispatchQueue.main.async { Self.alert("Couldn\u{2019}t open in \(app.deletingPathExtension().lastPathComponent)", error.localizedDescription) }
         }
     }
 

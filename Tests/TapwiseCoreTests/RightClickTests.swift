@@ -195,6 +195,38 @@ import Testing
         #expect(check.canOpen(textEdit, kinds: ["zzqqxx9"]), "no app claims it: can't tell, so show")
     }
 
+    @Test func chooseAppOpensSelectionOrWindowFolder() {
+        let none = RCRequest(action: .openIn, target: "/Users/me/proj", items: [], option: RCNames.chooseApp)
+        #expect(rcOpenURLs(none).map(\.path) == ["/Users/me/proj"])
+        let two = RCRequest(action: .openIn, target: "/Users/me", items: ["/Users/me/a.py", "/Users/me/b"], option: RCNames.chooseApp)
+        #expect(rcOpenURLs(two).map(\.lastPathComponent) == ["a.py", "b"])
+        #expect(rcOpenPlan(none, on()) == nil, "choose is not an added app")
+    }
+
+    @Test func rememberingAnAppAddsItOnce() {
+        var s = on()
+        let a = s.rememberApp(name: "Zed", path: "/Applications/Zed.app")
+        let b = s.rememberApp(name: "Zed", path: "/Applications/Zed.app")
+        #expect(a == b && s.apps.count == 1)
+        #expect(s.order.last == "app:" + a)
+    }
+
+    @Test func rememberingARemovedFromPlaceAppShowsItEverywhere() {
+        var s = on()
+        let a = s.addApp(name: "Zed", path: "/Applications/Zed.app")
+        s.hide("app:" + a, at: .folder)
+        _ = s.rememberApp(name: "Zed", path: "/Applications/Zed.app")
+        #expect(s.items(at: .folder).map(\.id).contains("app:" + a))
+    }
+
+    @Test func chooseAppIsOnByDefaultAndSaved() throws {
+        var s = on()
+        #expect(s.showChooseApp)
+        s.showChooseApp = false
+        #expect(try JSONDecoder().decode(RCSettings.self, from: JSONEncoder().encode(s)).showChooseApp == false)
+        #expect(try JSONDecoder().decode(RCSettings.self, from: Data("{}".utf8)).showChooseApp)
+    }
+
     @Test func settingsRoundTrip() throws {
         var s = on()
         s.rules[.newFolder]!.on = false

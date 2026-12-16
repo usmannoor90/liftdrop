@@ -115,7 +115,7 @@ Tapwise can add its own items to Finder's right-click menu, on your Mac's disk a
 - **Copy Path** (hold ⌥ for a Windows-style path; right-click empty space to copy the folder's path)
 - **Copy Name**
 - **Cut** and **Paste Here**: cut files, then right-click another folder to move them there
-- **Open in ⟨any app⟩**: open a folder or files in VS Code, Terminal, iTerm or any app you add. Pin up to 3 apps to the main menu; the rest go under **Open in ▸**
+- **Open in ⟨any app⟩**: open a folder or files in VS Code, Terminal, iTerm or any app you add. Pin up to 3 apps to the main menu; the rest go under **Open in ▸**. Each app shows only on items macOS says it can open (terminals on folders). **Open in ▸ Choose App…** opens with any app on the spot and can add it to the menu
 
 New items never replace an existing file: they get "untitled 2", "untitled 3"… like Finder. Paste Here does the same when a name is taken.
 

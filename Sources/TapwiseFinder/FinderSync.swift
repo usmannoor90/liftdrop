@@ -84,11 +84,16 @@ final class TapwiseFinderSync: FIFinderSync {
                 m.addItem(appItem(app, title: item.title))
             }
         }
-        if !more.isEmpty {
+        if settings.enabled, !more.isEmpty || settings.showChooseApp {
             let i = NSMenuItem(title: "Open in", action: nil, keyEquivalent: "")
             i.image = NSImage(systemSymbolName: RCAction.openIn.symbol, accessibilityDescription: nil)
-            i.submenu = NSMenu(title: "")
-            for app in more { i.submenu!.addItem(appItem(app, title: app.name)) }
+            let sub = NSMenu(title: "")
+            for app in more { sub.addItem(appItem(app, title: app.name)) }
+            if settings.showChooseApp {
+                if !more.isEmpty { sub.addItem(.separator()) }
+                sub.addItem(NSMenuItem(title: "Choose App\u{2026}", action: #selector(chooseApp(_:)), keyEquivalent: ""))
+            }
+            i.submenu = sub
             m.addItem(i)
         }
         return m.items.isEmpty ? nil : m
@@ -207,6 +212,14 @@ final class TapwiseFinderSync: FIFinderSync {
         guard !items.isEmpty, let dir = c.targetedURL(),
               let s = RCRequest(action: .cut, target: dir.path, items: items, option: nil).encoded() else { NSSound.beep(); return }
         cutCount = items.count  // Tapwise confirms with cutChanged
+        queue(s)
+    }
+
+    @objc func chooseApp(_ sender: AnyObject?) {
+        let c = FIFinderSyncController.default()
+        let items = (c.selectedItemURLs() ?? []).map(\.path)
+        guard let dir = c.targetedURL(),
+              let s = RCRequest(action: .openIn, target: dir.path, items: items, option: RCNames.chooseApp).encoded() else { NSSound.beep(); return }
         queue(s)
     }
 
