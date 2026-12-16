@@ -2,7 +2,7 @@
 
 <h1 align="center">Tapwise</h1>
 
-<p align="center"><b>Fix the MacBook trackpad drag delay.</b> Instant tap to click, and tap-and-drag that lets go the moment you lift your finger, like a Windows Precision Touchpad.<br>Free, open source, a tiny native menu-bar app for macOS.</p>
+<p align="center"><b>Tapwise is a free macOS app that fixes the MacBook trackpad drag delay.</b> Instant tap to click, and tap-and-drag that lets go the moment you lift your finger, like a Windows Precision Touchpad.<br>Free, open source, a tiny native menu-bar app for macOS.</p>
 
 <p align="center"><a href="https://github.com/usmannoor90/tapwise/releases/latest/download/Tapwise.zip"><b>Download Tapwise for Mac</b></a> &nbsp;·&nbsp; macOS 13 or later &nbsp;·&nbsp; Apple silicon and Intel</p>
 
