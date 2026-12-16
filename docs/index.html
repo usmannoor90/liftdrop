@@ -54,44 +54,43 @@
 }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--navy:#0f1f4d;--blue:#2563eb;--sky:#9cc2ff;--red:#ff5a4e;--bg:light-dark(#ffffff,#0b1330);--soft:light-dark(#eef3fb,#121c40);--ink:light-dark(#0b1330,#eef2fb);--mute:light-dark(#4a5578,#a9b4d4);--line:light-dark(#d9e1ef,#26325c);--win:light-dark(#ffffff,#1b2447)}
+:root{color-scheme:light dark;--navy:#16181d;--blue:#2f5bff;--sky:#8fa8ff;--red:#e5484d;--bg:light-dark(#f2f3f5,#16181d);--soft:light-dark(#e6e8ec,#1f2228);--ink:light-dark(#16181d,#eceef2);--mute:light-dark(#5b6170,#a3a9b6);--line:light-dark(#d3d6dd,#2e323b);--win:light-dark(#ffffff,#24272e);--alu:light-dark(linear-gradient(160deg,#e9ebef,#cfd3da 55%,#dde0e5),linear-gradient(160deg,#30333b,#24272e 55%,#2b2e35))}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.05;margin:0 0 .4em;letter-spacing:-.02em}
-h1{font-size:clamp(40px,6vw,68px)}h2{font-size:clamp(32px,4.2vw,48px)}h3{font-size:20px;line-height:1.2}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Instrument Sans",system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;font-weight:700;line-height:1;margin:0 0 .4em;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(56px,10vw,148px);font-weight:800;letter-spacing:-.05em;line-height:.9}h2{font-size:clamp(34px,4.6vw,60px)}h3{font-size:21px;line-height:1.15;letter-spacing:-.02em}
 p{margin:0 0 1em;max-width:62ch}a{color:inherit}img,video{max-width:100%}
 .band{padding-block:clamp(48px,7vw,104px);padding-inline:max(5vw,16px)}
 .in{max-width:1240px;margin:0 auto}
 .lead{font-size:clamp(18px,1.6vw,21px);color:var(--mute)}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;text-decoration:none;border:0;font-size:16px;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:99px;background:var(--blue);color:#fff;font-weight:600;text-decoration:none;border:0;font-size:16px;cursor:pointer}
 .btn:hover{filter:brightness(1.1)}.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
 :focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace}
 /* nav */
-nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--navy) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff}
-nav .brand{display:flex;align-items:center;gap:10px;font:700 19px "Inter Tight",sans-serif;text-decoration:none;margin-right:auto}
+nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+nav .brand{display:flex;align-items:center;gap:10px;font:700 20px "Bricolage Grotesque",sans-serif;text-decoration:none;margin-right:auto}
 nav .brand img{width:32px;height:32px}
 nav .links{display:flex;gap:22px}nav .links a{text-decoration:none;opacity:.85;font-size:15px}nav .links a:hover{opacity:1}
 nav .btn{min-height:40px;padding:0 16px;font-size:15px}
-.progress{position:fixed;top:0;left:0;height:3px;width:100%;background:var(--red);transform-origin:0 50%;transform:scaleX(0);z-index:30;animation:grow linear both;animation-timeline:scroll(root)}
-@keyframes grow{to{transform:scaleX(1)}}
 @media(max-width:760px){nav .links{display:none}}@media(max-width:600px){.pane .finger{display:none}.pane .stat{font-size:13px}}
 /* hero */
-.hero{background:radial-gradient(120% 90% at 85% 0%,#2a56c9 0%,var(--navy) 60%);color:#fff;padding-top:clamp(40px,6vw,80px)}
-.hero .in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,4vw,64px);align-items:center}
-.hero .lead{color:#c9d6f5}.hero .meta{font-size:14px;color:#a9badf;margin-top:16px}
-.brew{display:flex;align-items:center;gap:8px;margin-top:14px;background:#0a1738;border-radius:10px;padding:6px 6px 6px 14px;max-width:440px;color:#dbe6ff}
-.brew code{flex:1;overflow-x:auto;white-space:nowrap}.brew button{min-height:36px;border-radius:8px;border:0;background:#24345f;color:#fff;padding:0 12px;cursor:pointer;font:600 14px Inter,sans-serif}
+.hero{padding-top:clamp(40px,7vw,96px)}
+.hero .top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,64px);align-items:end;margin-top:clamp(20px,3vw,36px)}
+.hero .lead{color:var(--mute);margin:0}.hero .meta{font-size:14px;color:var(--mute);margin:14px 0 0}
+.stage{margin-top:clamp(36px,5vw,64px);padding:clamp(14px,2.2vw,28px);border-radius:clamp(22px,3vw,40px);background:var(--alu);box-shadow:inset 0 1px 0 #ffffff55,inset 0 0 0 1px #0000000f,0 40px 80px -40px #16181d66}
+.brew{display:flex;align-items:center;gap:8px;margin-top:14px;background:var(--win);border-radius:99px;padding:6px 6px 6px 18px;max-width:460px;box-shadow:inset 0 0 0 1px var(--line)}
+.brew code{flex:1;overflow-x:auto;white-space:nowrap}.brew button{min-height:36px;border-radius:8px;border:0;background:var(--soft);color:var(--ink);padding:0 14px;border-radius:99px;cursor:pointer;font:600 14px "Instrument Sans",sans-serif}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
-@media(max-width:900px){.hero .in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.hero .top{grid-template-columns:minmax(0,1fr)}}
 /* drag demo */
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.pane{position:relative;height:clamp(220px,26vw,300px);border-radius:16px;overflow:hidden;background:#13275f;box-shadow:inset 0 0 0 1px #ffffff1f;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
-.pane.mac{background:linear-gradient(#3a1d2c,#2a1630)}.pane.tw{background:linear-gradient(#173a86,#13275f)}
-.pane .tag{position:absolute;left:12px;top:10px;font:600 13px Inter,sans-serif;padding:4px 10px;border-radius:99px;background:#0006}
+.pane{position:relative;height:clamp(240px,28vw,380px);border-radius:clamp(14px,1.6vw,22px);overflow:hidden;background:#24272e;box-shadow:inset 0 0 0 1px #ffffff1a;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.pane.mac{background:#2a2d34}.pane.tw{background:linear-gradient(150deg,#3a64ff,#2140c9)}
+.pane .tag{position:absolute;left:12px;top:10px;font:600 13px "Instrument Sans",sans-serif;padding:4px 10px;border-radius:99px;background:#0006}
 .pane .stat{position:absolute;left:12px;bottom:10px;right:12px;font-size:14px;color:#dfe7ff;min-height:22px}
 .pane.mac .stat b{color:var(--red)}.pane.tw .stat b{color:#8fffc1}
 .file,.folder{position:absolute;width:62px;text-align:center;font-size:12px;color:#fff;pointer-events:none}
@@ -104,22 +103,18 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .cursor{position:absolute;width:18px;height:18px;margin:-3px 0 0 -3px;pointer-events:none;z-index:2}
 .cursor svg{display:block;filter:drop-shadow(0 2px 2px #0007)}
 .finger{position:absolute;right:12px;top:10px;font-size:13px;color:#cfd9f6}
-.hint{font-size:14px;color:#a9badf;margin:10px 2px 0;text-align:center}
+.hint{font-size:15px;color:var(--mute);margin:14px 4px 0;max-width:none}
 /* problem/tap */
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
 @media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
 .taps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .tap{border:0;border-radius:18px;min-height:170px;padding:16px;text-align:left;cursor:pointer;font:inherit;color:#fff;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
-.tap.mac{background:#2a1630}.tap.tw{background:var(--blue)}
-.tap .n{font:700 44px "Inter Tight",sans-serif}.tap small{font-size:14px;opacity:.85}
+.tap.mac{background:#2a2d34}.tap.tw{background:var(--blue)}
+.tap .n{font:800 56px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.04em}.tap small{font-size:14px;opacity:.85}
 .tap .ring{position:absolute;width:30px;height:30px;border-radius:50%;border:3px solid #fff;transform:translate(-50%,-50%) scale(.3);opacity:0;pointer-events:none}
 .tap .ring.go{animation:ring .45s ease-out}
 @keyframes ring{from{opacity:1;transform:translate(-50%,-50%) scale(.3)}to{opacity:0;transform:translate(-50%,-50%) scale(3)}}
-.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-radius:18px;overflow:hidden;margin-top:clamp(36px,5vw,64px)}
-.facts div{background:var(--bg);padding:22px}
-.facts b{display:block;font:700 clamp(28px,3vw,40px) "Inter Tight",sans-serif;color:var(--blue)}
-.facts span{color:var(--mute);font-size:15px}
-@media(max-width:760px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.facts{margin-top:clamp(32px,4vw,56px);max-width:none;font-size:clamp(18px,1.6vw,22px);color:var(--mute)}.facts b{color:var(--ink);font-weight:600}
 /* finder */
 .finderband{background:var(--soft)}
 .win{background:var(--win);border-radius:14px;box-shadow:0 30px 60px -20px #0f1f4d55,0 0 0 1px var(--line);overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -132,7 +127,7 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .item{width:96px;padding:8px 4px;border-radius:8px;text-align:center;font-size:13px;cursor:default}
 .item.sel{background:color-mix(in srgb,var(--blue) 18%,transparent)}.item.cut{opacity:.4}
 .item .ic{margin:0 auto 6px}.item .doc{width:40px;height:50px;background:#fff;border-radius:3px 12px 3px 3px;box-shadow:0 0 0 1px #c9d4e6,0 4px 10px #0002;position:relative}
-.item .doc::after{content:attr(data-ext);position:absolute;bottom:6px;left:0;right:0;font:700 9px Inter,sans-serif;color:#5a6a8f;text-transform:uppercase}
+.item .doc::after{content:attr(data-ext);position:absolute;bottom:6px;left:0;right:0;font:700 9px "Instrument Sans",sans-serif;color:#5a6a8f;text-transform:uppercase}
 .item .fold{width:56px;height:42px;background:linear-gradient(#7cc0ff,#3d93f5);border-radius:5px;position:relative;margin-top:8px}
 .item .fold::before{content:"";position:absolute;left:0;top:-7px;width:22px;height:10px;background:#7cc0ff;border-radius:4px 4px 0 0}
 .item.new{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.6);opacity:0}}
@@ -172,16 +167,15 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;margin-bottom:12px}
 .steps{padding:0}
 @media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
-details{border-bottom:1px solid var(--line);padding:16px 0}
+details{border-bottom:1px solid var(--line);padding:16px 0;max-width:860px}
 summary{cursor:pointer;font-weight:600;font-size:18px}details p{margin:10px 0 0;color:var(--mute)}
-.final{background:var(--navy);color:#fff;text-align:center}
-.final p{margin-inline:auto;color:#c9d6f5}.final .cta{justify-content:center}
+.final{background:var(--navy);color:#fff}
+.final p{color:#a3a9b6}
 footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;max-width:1240px;margin:0 auto}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="progress" aria-hidden="true"></div>
 <nav aria-label="Main">
   <a class="brand" href="#top"><img src="logo.png" alt="">LiftDrop</a>
   <div class="links"><a href="#try">Try it</a><a href="#finder">Finder menu</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="https://github.com/usmannoor90/liftdrop/blob/main/DEVELOPERS.md">Developers</a></div>
@@ -190,23 +184,25 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 
 <header class="band hero" id="top">
   <div class="in">
-    <div>
-      <h1>LiftDrop for Mac</h1>
-      <p class="lead">Your MacBook trackpad, without the wait. Taps click the instant you lift, drags drop the moment you let go, and Finder gets the right-click menu it always needed.</p>
+    <h1>Your trackpad, without the wait.</h1>
+    <div class="top">
+      <p class="lead">LiftDrop is a free Mac app. Taps click the instant you lift, drags drop the moment you let go, and Finder gets the right-click menu it always needed.</p>
+      <div>
       <div class="cta">
         <a class="btn" href="https://github.com/usmannoor90/liftdrop/releases/latest/download/LiftDrop.zip">Download for Mac, free</a>
         <a class="btn ghost" href="#try">Feel the difference</a>
       </div>
       <div class="brew"><code id="brew">brew install --cask usmannoor90/tap/liftdrop</code><button type="button" id="copybrew">Copy</button></div>
-      <p class="meta">Formerly Tapwise · macOS 13 or later · Apple silicon and Intel · open source (MIT)</p>
+      <p class="meta">For macOS 13 or later, on Apple silicon and Intel. Open source (MIT), formerly Tapwise.</p>
+      </div>
     </div>
-    <div id="try">
+    <div id="try" class="stage">
       <div class="duo">
         <div class="pane mac" id="pmac" aria-label="macOS drag demo: drag the file onto the folder"><span class="tag">macOS today</span><span class="finger" aria-hidden="true"></span><span class="stat" aria-live="polite"></span></div>
         <div class="pane tw" id="ptw" aria-label="LiftDrop drag demo: drag the file onto the folder"><span class="tag">With LiftDrop</span><span class="finger" aria-hidden="true"></span><span class="stat" aria-live="polite"></span></div>
       </div>
-      <p class="hint">Drag the file into the folder, then move on. On macOS the file keeps following you for half a second after you let go.</p>
     </div>
+    <p class="hint">Drag the file into the folder on either pad, then move on. On macOS the file keeps following you for half a second after you let go.</p>
   </div>
 </header>
 
@@ -218,24 +214,19 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
       <p>LiftDrop takes over tapping and does it the Windows Precision Touchpad way: a tap clicks when your finger lifts, tap-tap-drag drops the instant you lift, and two-finger tap right-clicks. Tap both pads and compare.</p>
     </div>
     <div class="taps">
-      <button class="tap mac" type="button" id="tmac"><small>macOS tap to click</small><span class="n" id="nmac">0</span><small id="lmac">clicks · waits about 0.3 s each</small></button>
-      <button class="tap tw" type="button" id="ttw"><small>LiftDrop</small><span class="n" id="ntw">0</span><small id="ltw">clicks · instant</small></button>
+      <button class="tap mac" type="button" id="tmac"><small>macOS tap to click</small><span class="n" id="nmac">0</span><small id="lmac">clicks, each waits about 0.3 s</small></button>
+      <button class="tap tw" type="button" id="ttw"><small>LiftDrop</small><span class="n" id="ntw">0</span><small id="ltw">clicks, instant</small></button>
     </div>
   </div>
-  <div class="in facts">
-    <div><b>Instant</b><span>click when your finger lifts</span></div>
-    <div><b>0.5 s</b><span>drag hold that LiftDrop removes</span></div>
-    <div><b>13 MB</b><span>memory, a native menu-bar app</span></div>
-    <div><b>0</b><span>bytes sent over the network</span></div>
-  </div>
+  <div class="in"><p class="facts">A click the instant your finger lifts, <b>no half-second drag hold</b>, about <b>13 MB of memory</b> as a native menu-bar app, and <b>nothing sent over the network</b>.</p></div>
 </section>
 
 <section class="band finderband" id="finder">
   <div class="in split">
     <div>
-      <h2>A better right-click in Finder</h2>
+      <h2>A better right&#8209;click in Finder</h2>
       <p class="lead">New File, Cut and Paste, Copy Path and Open in VS Code or Terminal, right where you right-click. On your Mac and on external drives.</p>
-      <div class="chips"><span>New File ▸ any type</span><span>New Folder</span><span>Cut · Paste Here</span><span>Copy Path</span><span>Copy Name</span><span>Open in any app</span><span>Choose App…</span><span>Show Hidden Files</span></div>
+      <div class="chips"><span>New File ▸ any type</span><span>New Folder</span><span>Cut and Paste Here</span><span>Copy Path</span><span>Copy Name</span><span>Open in any app</span><span>Choose App…</span><span>Show Hidden Files</span></div>
       <p>Each app shows only on what it can open. You pick what appears on folders, on files and on empty space, in a sample Finder window inside LiftDrop. Nothing ever replaces an existing file.</p>
       <p class="legend"><b>Try it:</b> right-click the folder, the file or empty space in the window. On a phone, press and hold.</p>
       <p class="legend"><b>Cut with the keyboard:</b> click a file and press <kbd>⌘X</kbd> (or <kbd>Ctrl X</kbd>), click the Projects folder and press <kbd>⌘V</kbd>. <kbd>Esc</kbd> or the × cancels.</p>
@@ -308,7 +299,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 </section>
 
 <section class="band" id="faq">
-  <div class="in" style="max-width:860px">
+  <div class="in">
     <h2>Questions</h2>
     <details><summary>Is LiftDrop a Mac app?</summary><p>Yes. A free, open-source native macOS menu-bar app for MacBook trackpads and the Magic Trackpad, for macOS 13 or later on Apple silicon and Intel.</p></details>
     <details><summary>How do I stop my MacBook trackpad from still dragging after I lift my finger?</summary><p>That is the macOS drag release delay. Install LiftDrop, turn off “Use trackpad for dragging”, and tap-tap-drag with LiftDrop: the item drops the instant you lift.</p></details>
@@ -379,7 +370,7 @@ new ResizeObserver(()=>panes.forEach(p=>{if(!p.held)home(p)})).observe(panes[0].
 const counts={mac:0,tw:0};
 for(const k of['mac','tw']){const b=$('#t'+k);b.addEventListener('click',e=>{const r=b.getBoundingClientRect(),x=(e.clientX||r.left+r.width/2)-r.left,y=(e.clientY||r.top+r.height/2)-r.top;
   setTimeout(()=>{counts[k]++;$('#n'+k).textContent=counts[k];const g=document.createElement('span');g.className='ring go';g.style.left=x+'px';g.style.top=y+'px';b.append(g);setTimeout(()=>g.remove(),500);
-    if(k==='mac')$('#lmac').textContent='clicks · '+(counts.mac*0.3).toFixed(1)+' s spent waiting'},k==='mac'?300:0)})}
+    if(k==='mac')$('#lmac').textContent='clicks, '+(counts.mac*0.3).toFixed(1)+' s spent waiting'},k==='mac'?300:0)})}
 
 /* finder right-click demo */
 let items=[{n:'Projects',k:'folder'},{n:'notes.txt',k:'txt'},{n:'photo.jpg',k:'jpg'},{n:'app.py',k:'py'}],cut=[],sel=null,target=null;
