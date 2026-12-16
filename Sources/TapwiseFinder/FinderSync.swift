@@ -49,11 +49,19 @@ final class TapwiseFinderSync: FIFinderSync {
             let item = NSMenuItem(title: "New File", action: nil, keyEquivalent: "")
             item.image = NSImage(systemSymbolName: "doc.badge.plus", accessibilityDescription: nil)
             let sub = NSMenu(title: "New File")
-            for t in RCFileType.allCases {
-                let i = NSMenuItem(title: Self.fileTypeTitle[t] ?? t.rawValue, action: #selector(newFile(_:)), keyEquivalent: "")
-                // Finder copies menu items across processes: only the tag survives.
-                i.tag = RCFileType.allCases.firstIndex(of: t)!
-                sub.addItem(i)
+            for g in RCFileGroup.allCases {
+                // A greyed heading, like QuickRight's (NSMenuItem.sectionHeader needs macOS 14).
+                let h = NSMenuItem(title: g.title, action: nil, keyEquivalent: "")
+                h.isEnabled = false
+                sub.addItem(h)
+                for t in g.types {
+                    let (title, symbol) = Self.fileType[t]!
+                    let i = NSMenuItem(title: title, action: #selector(newFile(_:)), keyEquivalent: "")
+                    i.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+                    // Finder copies menu items across processes: only the tag survives.
+                    i.tag = RCFileType.allCases.firstIndex(of: t)!
+                    sub.addItem(i)
+                }
             }
             item.submenu = sub
             m.addItem(item)
@@ -66,9 +74,16 @@ final class TapwiseFinderSync: FIFinderSync {
         return m.items.isEmpty ? nil : m
     }
 
-    static let fileTypeTitle: [RCFileType: String] = [
-        .txt: "Text (.txt)", .md: "Markdown (.md)", .html: "HTML (.html)",
-        .py: "Python (.py)", .swift: "Swift (.swift)", .sh: "Shell (.sh)",
+    static let fileType: [RCFileType: (title: String, symbol: String)] = [
+        .txt: ("Text (.txt)", "doc.text"),
+        .rtf: ("Rich Text (.rtf)", "doc.richtext"),
+        .md: ("Markdown (.md)", "list.bullet.rectangle"),
+        .html: ("HTML (.html)", "globe"),
+        .css: ("CSS (.css)", "paintbrush"),
+        .js: ("JavaScript (.js)", "curlybraces"),
+        .py: ("Python (.py)", "chevron.left.forwardslash.chevron.right"),
+        .swift: ("Swift (.swift)", "swift"),
+        .sh: ("Shell (.sh)", "terminal"),
     ]
 
     private func add(_ m: NSMenu, _ title: String, _ symbol: String, _ action: Selector) {

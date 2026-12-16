@@ -103,6 +103,30 @@ import Testing
         #expect(try FileManager.default.contentsOfDirectory(atPath: d.path).isEmpty)
     }
 
+    @Test func fileTypeGroupsCoverEveryTypeOnce() {
+        let grouped = RCFileGroup.allCases.flatMap(\.types)
+        #expect(grouped.count == RCFileType.allCases.count)
+        #expect(Set(grouped) == Set(RCFileType.allCases))
+        #expect(RCFileGroup.text.types == [.txt, .rtf, .md])
+        #expect(RCFileGroup.code.types == [.html, .css, .js, .py, .swift, .sh])
+    }
+
+    @Test func createRichTextIsValidRTF() throws {
+        let d = try tempDir()
+        let url = try rcCreate(RCRequest(action: .newFile, target: d.path, items: [], option: "rtf"))
+        #expect(url.lastPathComponent == "untitled.rtf")
+        #expect(try String(contentsOf: url, encoding: .ascii).hasPrefix(#"{\rtf1"#), "TextEdit opens it")
+    }
+
+    @Test func createCodeFilesAreEmpty() throws {
+        let d = try tempDir()
+        for t in [RCFileType.css, .js] {
+            let url = try rcCreate(RCRequest(action: .newFile, target: d.path, items: [], option: t.rawValue))
+            #expect(url.pathExtension == t.rawValue)
+            #expect(try Data(contentsOf: url).isEmpty)
+        }
+    }
+
     @Test func pluginkitState() {
         #expect(rcPluginkitIsOn("+    io.github.usmannoor90.Tapwise.FinderExtension(2.0.2)\n") == true)
         #expect(rcPluginkitIsOn("-    io.github.usmannoor90.Tapwise.FinderExtension(2.0.2)\n") == false)

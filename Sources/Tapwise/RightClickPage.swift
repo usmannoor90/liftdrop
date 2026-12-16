@@ -45,7 +45,7 @@ struct RightClickPage: View {
     @StateObject private var registered = Box(true)
 
     private static let detail: [RCAction: (title: String, text: String, symbol: String)] = [
-        .newFile: ("New File", "Right-click empty space or a folder: make an empty text, Markdown, HTML, Python, Swift or shell file. Never replaces a file.", "doc.badge.plus"),
+        .newFile: ("New File", "Right-click empty space or a folder: make a text, Rich Text, Markdown, HTML, CSS, JavaScript, Python, Swift or shell file. Never replaces a file.", "doc.badge.plus"),
         .newFolder: ("New Folder", "Make an \u{201C}untitled folder\u{201D} where you right-clicked.", "folder.badge.plus"),
         .copyPath: ("Copy Path", "Copy the full path of the items, or of the folder when you right-click empty space. Hold \u{2325} for a Windows-style path.", "doc.on.clipboard"),
         .copyName: ("Copy Name", "Copy the names of the selected items.", "textformat"),

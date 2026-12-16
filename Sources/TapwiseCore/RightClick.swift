@@ -33,7 +33,32 @@ public struct RCSettings: Codable, Equatable {
 }
 
 public enum RCFileType: String, Codable, CaseIterable {
-    case txt, md, html, py, swift, sh
+    case txt, rtf, md, html, css, js, py, swift, sh
+
+    /// What a new file starts with: empty, except Rich Text, which needs a
+    /// header for TextEdit to open it as RTF.
+    public var initialContents: Data {
+        self == .rtf ? Data(#"{\rtf1\ansi\deff0 }"#.utf8) : Data()
+    }
+}
+
+/// The headed sections of the New File submenu, in menu order.
+public enum RCFileGroup: CaseIterable {
+    case text, code
+
+    public var title: String {
+        switch self {
+        case .text: return "Text Documents"
+        case .code: return "Programming & Development"
+        }
+    }
+
+    public var types: [RCFileType] {
+        switch self {
+        case .text: return [.txt, .rtf, .md]
+        case .code: return [.html, .css, .js, .py, .swift, .sh]
+        }
+    }
 }
 
 /// One click in the Finder menu, sent from the extension to the app as a
@@ -108,7 +133,7 @@ public func rcCreate(_ req: RCRequest, fm: FileManager = .default) throws -> URL
         guard let t = req.option.flatMap(RCFileType.init(rawValue:)) else { throw RCError.unsupported }
         let url = rcUniqueURL(in: dir, base: "untitled", ext: t.rawValue, exists: exists)
         // withoutOverwriting: if something appeared since the name was picked, fail instead of replacing it.
-        try Data().write(to: url, options: .withoutOverwriting)
+        try t.initialContents.write(to: url, options: .withoutOverwriting)
         return url
     case .newFolder:
         let url = rcUniqueURL(in: dir, base: "untitled folder", ext: nil, exists: exists)
