@@ -111,6 +111,54 @@ import Testing
         #expect(rcOpenPlan(RCRequest(action: .newFile, target: "/", items: [], option: id), s) == nil)
     }
 
+    @Test func firstTwoAppsArePinnedRestGoUnderOpenIn() {
+        var s = on()
+        let a = s.addApp(name: "Code", path: "/A/Code.app")
+        let b = s.addApp(name: "Terminal", path: "/A/Terminal.app")
+        let c = s.addApp(name: "iTerm", path: "/A/iTerm.app")
+        #expect(s.apps.map(\.pinned) == [true, true, false])
+        let m = s.menu(at: .folder)
+        #expect(m.main.map(\.id) == ["newFile", "newFolder", "copyPath", "copyName", "app:" + a, "app:" + b])
+        #expect(m.more.map(\.id) == [c])
+    }
+
+    @Test func atMostThreeAppsPinned() {
+        var s = on()
+        let ids = (0..<4).map { s.addApp(name: "App\($0)", path: "/A/\($0).app") }
+        let third = s.setPinned(ids[2], true)
+        let fourth = s.setPinned(ids[3], true)
+        #expect(third && !fourth, "fourth pin refused")
+        #expect(s.pinnedCount == 3)
+        let unpin = s.setPinned(ids[0], false), again = s.setPinned(ids[3], true)
+        #expect(unpin && again)
+    }
+
+    @Test func hideRemovesFromOnePlaceOnly() {
+        var s = on()
+        s.hide("copyName", at: .file)
+        #expect(!ids(s, .file, ["txt"]).contains("copyName"))
+        #expect(ids(s, .folder).contains("copyName"))
+        s.show("copyName", at: .file)
+        #expect(ids(s, .file, ["txt"]).contains("copyName"))
+    }
+
+    @Test func appHiddenEverywhereIsDeleted() {
+        var s = on()
+        let a = s.addApp(name: "Code", path: "/A/Code.app")
+        s.hide("app:" + a, at: .empty)
+        s.hide("app:" + a, at: .folder)
+        #expect(s.apps.count == 1)
+        s.hide("app:" + a, at: .file)
+        #expect(s.apps.isEmpty && !s.order.contains("app:" + a))
+    }
+
+    @Test func appWithoutPinnedKeyDecodesUnpinned() throws {
+        let json = #"{"enabled":true,"apps":[{"id":"x","name":"Code","path":"/A/Code.app","rule":{"on":true,"places":["folder"],"fileTypes":[]}}]}"#
+        let s = try JSONDecoder().decode(RCSettings.self, from: Data(json.utf8))
+        #expect(s.apps.first?.pinned == false)
+        #expect(s.order.last == "app:x")
+    }
+
     @Test func settingsRoundTrip() throws {
         var s = on()
         s.rules[.newFolder]!.on = false

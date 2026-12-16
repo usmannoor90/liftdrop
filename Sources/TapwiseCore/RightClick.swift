@@ -71,6 +71,20 @@ public struct RCApp: Codable, Equatable, Identifiable {
     /// The .app bundle; Tapwise launches only apps listed here.
     public var path: String
     public var rule: RCActionRule
+    /// In Finder's main menu; otherwise under "Open in ▸".
+    public var pinned: Bool
+}
+
+extension RCApp {
+    private enum Keys: String, CodingKey { case id, name, path, rule, pinned }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        path = try c.decode(String.self, forKey: .path)
+        rule = try c.decode(RCActionRule.self, forKey: .rule)
+        pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
+    }
 }
 
 /// One row of the menu: a built-in action or an added app.
@@ -156,7 +170,8 @@ public struct RCSettings: Codable, Equatable {
     @discardableResult
     public mutating func addApp(name: String, path: String) -> String {
         let id = UUID().uuidString
-        apps.append(RCApp(id: id, name: name, path: path, rule: .default(for: .openIn)))
+        // The first two go straight into the main menu; the rest under "Open in".
+        apps.append(RCApp(id: id, name: name, path: path, rule: .default(for: .openIn), pinned: pinnedCount < 2))
         order.append("app:" + id)
         return id
     }
@@ -164,6 +179,37 @@ public struct RCSettings: Codable, Equatable {
     public mutating func removeApp(_ id: String) {
         apps.removeAll { $0.id == id }
         order.removeAll { $0 == "app:" + id }
+    }
+
+    public static let maxPinned = 3
+    public var pinnedCount: Int { apps.filter(\.pinned).count }
+
+    /// false when it would pin more than `maxPinned`.
+    @discardableResult
+    public mutating func setPinned(_ id: String, _ on: Bool) -> Bool {
+        guard let i = apps.firstIndex(where: { $0.id == id }) else { return false }
+        if on, !apps[i].pinned, pinnedCount >= Self.maxPinned { return false }
+        apps[i].pinned = on
+        return true
+    }
+
+    /// Takes an item off the menu at one place. An app left on no place is removed.
+    public mutating func hide(_ id: String, at place: RCPlace) {
+        update(id) { $0.places.remove(place) }
+        if id.hasPrefix("app:"), rule(id)?.places.isEmpty == true { removeApp(String(id.dropFirst(4))) }
+    }
+
+    public mutating func show(_ id: String, at place: RCPlace) {
+        update(id) { $0.on = true; $0.places.insert(place) }
+    }
+
+    /// Finder's menu: main items in order, then unpinned apps for "Open in ▸".
+    public func menu(at place: RCPlace, extensions: [String] = []) -> (main: [RCItem], more: [RCApp]) {
+        var main: [RCItem] = [], more: [RCApp] = []
+        for item in items(at: place, extensions: extensions) {
+            if case .app(let a) = item, !a.pinned { more.append(a) } else { main.append(item) }
+        }
+        return (main, more)
     }
 
     /// The menu for a right-click, in order. `extensions`: one per selected

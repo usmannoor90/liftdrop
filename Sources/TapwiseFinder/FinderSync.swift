@@ -47,7 +47,7 @@ final class TapwiseFinderSync: FIFinderSync {
         // From the URLs alone (hasDirectoryPath): Finder waits for this menu, so no disk reads.
         let files = selected.filter { !$0.hasDirectoryPath }
         let place: RCPlace = selected.isEmpty ? .empty : files.isEmpty ? .folder : .file
-        var items = settings.items(at: place, extensions: files.map(\.pathExtension))
+        var (items, more) = settings.menu(at: place, extensions: files.map(\.pathExtension))
         // New items go into one folder: not offered on several folders at once.
         if place == .folder, selected.count > 1 { items.removeAll { $0 == .action(.newFile) || $0 == .action(.newFolder) } }
 
@@ -64,14 +64,25 @@ final class TapwiseFinderSync: FIFinderSync {
                 }
                 m.addItem(i)
             case .app(let app):
-                let i = NSMenuItem(title: item.title, action: #selector(openIn(_:)), keyEquivalent: "")
-                i.image = Self.icon(app.path)
-                // Finder copies menu items across processes: only the tag survives.
-                i.tag = settings.apps.firstIndex(of: app)!
-                m.addItem(i)
+                m.addItem(appItem(app, title: item.title))
             }
         }
+        if !more.isEmpty {
+            let i = NSMenuItem(title: "Open in", action: nil, keyEquivalent: "")
+            i.image = NSImage(systemSymbolName: RCAction.openIn.symbol, accessibilityDescription: nil)
+            i.submenu = NSMenu(title: "")
+            for app in more { i.submenu!.addItem(appItem(app, title: app.name)) }
+            m.addItem(i)
+        }
         return m.items.isEmpty ? nil : m
+    }
+
+    private func appItem(_ app: RCApp, title: String) -> NSMenuItem {
+        let i = NSMenuItem(title: title, action: #selector(openIn(_:)), keyEquivalent: "")
+        i.image = Self.icon(app.path)
+        // Finder copies menu items across processes: only the tag survives.
+        i.tag = settings.apps.firstIndex(of: app)!
+        return i
     }
 
     private static var icons: [String: NSImage] = [:]
