@@ -60,6 +60,49 @@ import Testing
         #expect(RCRequest.decode(#"{"action":"format-disk","target":"/","items":[]}"#) == nil)
     }
 
+    private func tempDir() throws -> URL {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("rc-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+
+    @Test func createMakesUniqueFile() throws {
+        let d = try tempDir()
+        let old = d.appendingPathComponent("untitled.txt")
+        try Data("keep me".utf8).write(to: old)
+        let url = try rcCreate(RCRequest(action: .newFile, target: d.path, items: [], option: "txt"))
+        #expect(url.lastPathComponent == "untitled 2.txt")
+        #expect(try Data(contentsOf: url).isEmpty)
+        #expect(try String(contentsOf: old, encoding: .utf8) == "keep me", "existing file untouched")
+    }
+
+    @Test func createMakesFolder() throws {
+        let d = try tempDir()
+        let url = try rcCreate(RCRequest(action: .newFolder, target: d.path, items: [], option: nil))
+        var isDir: ObjCBool = false
+        #expect(url.lastPathComponent == "untitled folder")
+        #expect(FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) && isDir.boolValue)
+    }
+
+    @Test func createFailsOnMissingTarget() throws {
+        let d = try tempDir().appendingPathComponent("gone")
+        #expect(throws: (any Error).self) { try rcCreate(RCRequest(action: .newFile, target: d.path, items: [], option: "md")) }
+        #expect(!FileManager.default.fileExists(atPath: d.path))
+    }
+
+    @Test func createFailsOnReadOnlyFolder() throws {
+        let d = try tempDir()
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: d.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: d.path) }
+        #expect(throws: (any Error).self) { try rcCreate(RCRequest(action: .newFolder, target: d.path, items: [], option: nil)) }
+    }
+
+    @Test func createRejectsUnknownFileType() throws {
+        let d = try tempDir()
+        #expect(throws: (any Error).self) { try rcCreate(RCRequest(action: .newFile, target: d.path, items: [], option: "../../evil")) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: d.path).isEmpty)
+    }
+
     @Test func windowsPath() {
         #expect(rcWindowsPath("/Users/me/a b/c.txt") == #"\Users\me\a b\c.txt"#)
         #expect(rcWindowsPath("/Volumes/New Volume/x") == #"New Volume:\x"#)

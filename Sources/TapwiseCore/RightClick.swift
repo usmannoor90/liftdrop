@@ -86,6 +86,39 @@ public func rcUniqueURL(in dir: URL, base: String, ext: String?, exists: (URL) -
     return url(n)
 }
 
+public enum RCError: LocalizedError {
+    case notAFolder(String), unsupported
+    public var errorDescription: String? {
+        switch self {
+        case .notAFolder(let p): return "\u{201C}\(p)\u{201D} is not a folder that exists."
+        case .unsupported: return "Tapwise can't do that here."
+        }
+    }
+}
+
+/// New File / New Folder: an empty item with a free Finder-style name in the
+/// request's folder. Never replaces anything.
+public func rcCreate(_ req: RCRequest, fm: FileManager = .default) throws -> URL {
+    var isDir: ObjCBool = false
+    guard fm.fileExists(atPath: req.target, isDirectory: &isDir), isDir.boolValue else { throw RCError.notAFolder(req.target) }
+    let dir = URL(fileURLWithPath: req.target, isDirectory: true)
+    let exists = { (u: URL) in fm.fileExists(atPath: u.path) }
+    switch req.action {
+    case .newFile:
+        guard let t = req.option.flatMap(RCFileType.init(rawValue:)) else { throw RCError.unsupported }
+        let url = rcUniqueURL(in: dir, base: "untitled", ext: t.rawValue, exists: exists)
+        // withoutOverwriting: if something appeared since the name was picked, fail instead of replacing it.
+        try Data().write(to: url, options: .withoutOverwriting)
+        return url
+    case .newFolder:
+        let url = rcUniqueURL(in: dir, base: "untitled folder", ext: nil, exists: exists)
+        try fm.createDirectory(at: url, withIntermediateDirectories: false)
+        return url
+    default:
+        throw RCError.unsupported
+    }
+}
+
 /// Windows-style form of a path: backslashes, and a drive's name as its letter
 /// ("/Volumes/USB/a" -> "USB:\a").
 public func rcWindowsPath(_ posix: String) -> String {
