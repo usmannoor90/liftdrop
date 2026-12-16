@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.1.0] - 2026-12-16
 
 ### Added
 - Right-click menu in Finder (Right-Click page): New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, on every drive. Edit the menu in a sample Finder window. Off until you turn it on.
