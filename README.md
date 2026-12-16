@@ -142,6 +142,11 @@ Touch again quickly after the tap (within 0.14 s), a tap-*tap* rhythm. Or press 
 LiftDrop must be in Applications. Check System Settings → General → Login Items & Extensions → Finder. It works in Finder windows, not on the Desktop.
 </details>
 
+<details><summary><b>Return, Delete or ⌘X stopped working in Finder</b></summary>
+
+If macOS says LiftDrop's key handling is slowing your typing (a very busy Mac), LiftDrop turns Finder keys and cut and paste off so typing never lags. The menu-bar menu then says "Finder keys are paused". Quit and reopen LiftDrop to turn them back on.
+</details>
+
 ## FAQ
 
 <details><summary><b>How do I stop my MacBook trackpad from still dragging after I lift my finger?</b></summary>

@@ -19,8 +19,10 @@ final class CutBoard: ObservableObject {
         finderCutHandler = { [weak self] action in
             switch action {
             case .cut:
-                // ⌘C just reached Finder: give it a moment to put the files on the clipboard.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self?.takeFromClipboard() }
+                // ⌘C is reaching Finder: wait for it to put the files on the clipboard.
+                // shortcut: read here, just after the key; if Finder already copied by now the
+                // cut is missed (the copy still happened), never the reverse. Poll from the tap if that shows up.
+                self?.waitForFinderCopy(since: NSPasteboard.general.changeCount)
             case .paste:
                 // Finder is moving them now (with its own progress and Undo).
                 self?.pasted()
@@ -79,6 +81,22 @@ final class CutBoard: ObservableObject {
     func clear() {
         guard !items.isEmpty || cutPending else { return }
         set([])
+    }
+
+    private var copyWait: Timer?
+
+    /// Takes the files once Finder put them on the clipboard; nothing if it never does.
+    private func waitForFinderCopy(since count: Int) {
+        copyWait?.invalidate()
+        let start = Date()
+        copyWait = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] t in
+            switch cutClipboardStep(countAtCut: count, count: NSPasteboard.general.changeCount,
+                                    waited: Date().timeIntervalSince(start)) {
+            case .take: t.invalidate(); self?.takeFromClipboard()
+            case .giveUp: t.invalidate()
+            case .wait: break
+            }
+        }
     }
 
     private func takeFromClipboard() {

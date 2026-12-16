@@ -37,6 +37,21 @@ struct CutKeysTests {
     }
 }
 
+/// ⌘X became ⌘C: the files count as cut only once Finder has put something new
+/// on the clipboard. With nothing selected Finder copies nothing, and an older
+/// copy must never turn into a cut (⌘V would move it).
+struct CutClipboardTests {
+    @Test func takesTheFilesOnlyAfterTheClipboardChanged() {
+        #expect(cutClipboardStep(countAtCut: 5, count: 6, waited: 0.05) == .take)
+        #expect(cutClipboardStep(countAtCut: 5, count: 5, waited: 0.05) == .wait, "Finder may still be copying")
+    }
+
+    @Test func givesUpWhenFinderCopiedNothing() {
+        #expect(cutClipboardStep(countAtCut: 5, count: 5, waited: 1.0) == .giveUp, "nothing selected: no cut")
+        #expect(cutClipboardStep(countAtCut: 5, count: 6, waited: 1.0) == .take, "a late copy still counts")
+    }
+}
+
 struct CutEscTests {
     @Test func escCancelsACutInTheFileView() {
         #expect(FinderKeys.cancelsCut(keycode: 53, flags: [], fileView: true, cutPending: true))

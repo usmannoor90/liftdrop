@@ -5,6 +5,16 @@ All notable changes. Each version's section becomes its GitHub release notes
 
 ## [Unreleased]
 
+### Fixed
+- ⌘X in Finder with nothing selected no longer marks files you copied earlier as cut, so ⌘V can't move them by surprise. LiftDrop now waits for Finder's own copy, up to a second.
+- Quitting LiftDrop while it was reconnecting to the trackpad could crash it.
+- When Finder keys turn themselves off because macOS found them slowing typing, the menu now says so, and Diagnostics too.
+- Updates no longer leave their download behind in the temporary folder.
+- On a Mac with only a Magic Mouse, LiftDrop looks for a trackpad every 5 seconds instead of every second.
+
+### Security
+- The Finder menu's requests now carry a secret only the Finder extension can read, so other apps (sandboxed App Store apps included) can no longer ask LiftDrop to move, create or open files. The first start of this version restarts the Finder extension once to pick it up.
+
 ### Docs
 - Website: a trackpad playground (every gesture, felt as LiftDrop or as macOS, with a log and a waiting-time meter), a menu builder for the Finder demo, ⌘-click to cut several files, a What's new strip read from the latest release, clips that load only when on screen, and full keyboard use of every demo.
 - Website colors: dark emerald, olive green and cream beige, in light and dark mode.

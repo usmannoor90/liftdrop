@@ -43,7 +43,10 @@ final class Updater: ObservableObject {
             do {
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
                 try FileManager.default.moveItem(at: file, to: zip)
-            } catch { DispatchQueue.main.async { self.fail(error.localizedDescription, offer) }; return }
+            } catch {
+                try? FileManager.default.removeItem(at: dir)
+                DispatchQueue.main.async { self.fail(error.localizedDescription, offer) }; return
+            }
             DispatchQueue.main.async { self.state = .installing }
             DispatchQueue.global(qos: .userInitiated).async {
                 let result = Self.replaceSelf(with: zip, in: dir, version: offer.version)
@@ -66,6 +69,8 @@ final class Updater: ObservableObject {
 
     /// Unzips, checks the new app, swaps it in. Returns a problem, or nil on success.
     private static func replaceSelf(with zip: URL, in dir: URL, version: String) -> String? {
+        // The zip, and the new app if it wasn't moved in: never needed again.
+        defer { try? FileManager.default.removeItem(at: dir) }
         let unzip = Process()
         unzip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
         unzip.arguments = ["-x", "-k", zip.path, dir.path]

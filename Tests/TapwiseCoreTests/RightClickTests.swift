@@ -549,3 +549,31 @@ import Testing
         #expect(rcWindowsPath("/Volumes/USB") == #"USB:\"#)
     }
 }
+
+/// Any local program can post a request: only ones carrying the secret the app
+/// wrote for its extension count.
+struct RCTokenTests {
+    let secret = String(repeating: "a1", count: 32)
+
+    @Test func onlyRequestsWithTheSecretCount() {
+        var r = RCRequest(action: .paste, target: "/Users/me", items: [], option: nil)
+        #expect(!rcTokenMatches(r, secret), "no secret: refused")
+        r.token = "wrong"
+        #expect(!rcTokenMatches(r, secret))
+        r.token = secret
+        #expect(rcTokenMatches(r, secret))
+    }
+
+    @Test func noSecretOnFileRefusesEverything() {
+        var r = RCRequest(action: .paste, target: "/Users/me", items: [], option: nil)
+        r.token = ""
+        #expect(!rcTokenMatches(r, nil))
+        #expect(!rcTokenMatches(r, ""), "an empty secret never matches an empty token")
+    }
+
+    @Test func theSecretTravelsWithTheRequest() throws {
+        var r = RCRequest(action: .cut, target: "/Users/me", items: ["/Users/me/a"], option: nil)
+        r.token = secret
+        #expect(RCRequest.decode(try #require(r.encoded()))?.token == secret)
+    }
+}

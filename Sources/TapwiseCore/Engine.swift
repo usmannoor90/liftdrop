@@ -24,6 +24,9 @@ let TAP_RECREATE_FAILURES_BEFORE_RESTART = 3
 // frames, so repeat reattaches back off up to REATTACH_MAX_BACKOFF.
 let NO_FRAMES_REATTACH_SECONDS = 3.0
 let REATTACH_MAX_BACKOFF = 600.0
+// No trackpad attached (only mice, which answer at once): look again this often,
+// not every second. A Magic Trackpad switched on is found within this time.
+let NO_TRACKPAD_RETRY_SECONDS = 5.0
 // Two copies would double every click, so only the holder of this lock runs.
 let LOCK_PATH = NSString(string: "~/Library/Caches/io.github.usmannoor90.Tapwise.lock").expandingTildeInPath
 
@@ -70,6 +73,9 @@ private let touchCallback: MTContactCallback = { device, fingers, n, timestamp, 
 }
 
 private var deviceList: CFArray?  // keeps the device refs alive
+// Attaching runs on the supervisor thread, detaching also on the main thread at
+// quit: one at a time, or the device list can be changed twice at once and crash.
+private let deviceLock = NSRecursiveLock()
 var builtInTrackpads = 0, externalTrackpads = 0
 private var activeDevices: [UnsafeMutableRawPointer] = []
 
@@ -88,6 +94,8 @@ func describe(_ dev: UnsafeMutableRawPointer) -> (family: Int32, builtIn: Bool, 
 }
 
 func stopDevices() {
+    deviceLock.lock()
+    defer { deviceLock.unlock() }
     for dev in activeDevices {
         MTUnregisterContactFrameCallback(dev, touchCallback)
         _ = MTDeviceStop(dev)
@@ -107,6 +115,7 @@ func stopDevices() {
 func startDevices(keepWaiting: () -> Bool = { true }) -> Bool {
     stopDevices()
     for _ in 0..<DEVICE_WAIT_SECONDS {
+        deviceLock.lock()
         deviceList = createDeviceList()
         let devices = devices(in: deviceList)
         if !devices.isEmpty {
@@ -125,8 +134,10 @@ func startDevices(keepWaiting: () -> Bool = { true }) -> Bool {
                 if d.builtIn { builtInTrackpads += 1 } else { externalTrackpads += 1 }
                 log.info("attached to \(d.builtIn ? "built-in" : "external", privacy: .public) trackpad (family \(d.family))")
             }
+            defer { deviceLock.unlock() }
             return !activeDevices.isEmpty
         }
+        deviceLock.unlock()  // not while sleeping: quit must not wait on it
         if !keepWaiting() { return false }
         Thread.sleep(forTimeInterval: 1)
     }
@@ -253,6 +264,9 @@ public final class Engine {
             ("Press guard", pressGuard.port != nil ? "active" : "off"),
             ("Click path", postCheck.verified ? "verified (macOS accepts LiftDrop clicks)" : "not verified yet (tap once)"),
         ]
+        if pressGuard.keysPaused {
+            rows.append(("Finder keys", "paused: macOS said they were slowing typing; back after LiftDrop restarts"))
+        }
         let list = createDeviceList()
         let devices = withExtendedLifetime(list) { TapwiseCore.devices(in: list).map(describe) }
         for d in devices {
@@ -271,6 +285,9 @@ public final class Engine {
         let kind = lastGestureKind
         return kind == .none ? nil : (kind, env.monotonic() - lastGestureMono)
     }
+
+    /// macOS found the key tap too slow, so Finder keys and cut and paste are off until a restart.
+    public var finderKeysPaused: Bool { pressGuard.keysPaused }
 
     /// Finder keys were switched: the tap's event mask must change.
     public func restartPressGuard() { pressGuardRestart = true }
@@ -332,6 +349,7 @@ public final class Engine {
         var reattachBackoff = 30.0
         var nextReattach = 0.0
         var nextTrustCheck = env.monotonic() + 10
+        var nextDeviceSearch = 0.0
         while true {
             Thread.sleep(forTimeInterval: running ? 1 : 0.25)
             if paused || !acquireLock() {
@@ -360,7 +378,10 @@ public final class Engine {
                 Thread.sleep(forTimeInterval: 1.5)
                 startDevices { !self.paused }
             } else if activeDevices.isEmpty {
-                startDevices { !self.paused }
+                if mono >= nextDeviceSearch {
+                    startDevices { !self.paused }
+                    nextDeviceSearch = env.monotonic() + NO_TRACKPAD_RETRY_SECONDS
+                }
             } else if let why = needsReattach(mono, nextReattach) {
                 log.warning("\(why, privacy: .public); reattaching")
                 reattachRequested = false
