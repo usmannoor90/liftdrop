@@ -6,8 +6,6 @@ import TapwiseCore
 final class RightClickActions {
     static let shared = RightClickActions()
     private let queue = DispatchQueue(label: "Tapwise.rightClick")
-    /// Items marked with Cut, waiting for Paste Here.
-    private var cutItems: [URL] = []
     /// Whether Finder shows hidden files. Read from Finder's setting when it has one.
     private var showingHidden = RightClickActions.finderShowsHidden() ?? false
 
@@ -56,7 +54,7 @@ final class RightClickActions {
             }
         case .cut, .paste:
             if req.action == .cut {
-                setCut(req.items.map { URL(fileURLWithPath: $0) })
+                CutBoard.shared.cut(req.items.map { URL(fileURLWithPath: $0) })
             } else {
                 paste(into: URL(fileURLWithPath: req.target, isDirectory: true))
             }
@@ -126,16 +124,9 @@ final class RightClickActions {
         }
     }
 
-    private func setCut(_ items: [URL]) {
-        cutItems = items
-        DistributedNotificationCenter.default().postNotificationName(
-            .init(RCNames.cutChanged), object: String(items.count), userInfo: nil, deliverImmediately: true)
-    }
-
     private func paste(into dir: URL) {
-        let items = cutItems
+        let items = CutBoard.shared.takeForPaste()
         guard !items.isEmpty else { return }
-        setCut([])
         queue.async {
             // Across drives this copies then deletes, so it can take a while: off the main thread.
             let r = rcMove(items, into: dir)

@@ -60,6 +60,10 @@ public struct Features {
     public var tapDrag = true
     public var rightClick = true
     public var finderKeys = true
+    /// ⌘X / ⌘V move files in Finder (see FinderKeys.cutPaste).
+    public var finderCut = true
+    /// The "items cut" pill at the top of the screen.
+    public var cutPill = true
     public var raiseDoubleClick = true
     public init() {}
 }

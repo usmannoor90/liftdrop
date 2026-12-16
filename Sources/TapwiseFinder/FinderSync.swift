@@ -14,6 +14,8 @@ final class TapwiseFinderSync: FIFinderSync {
     private var cutCount = 0
     /// Whether Finder shows hidden files, as Tapwise last reported.
     private var showingHidden = false
+    /// Paths showing the scissors badge.
+    private var badged: Set<String> = []
     private let openCheck = RCOpenCheck()
 
     override init() {
@@ -31,11 +33,38 @@ final class TapwiseFinderSync: FIFinderSync {
         }
         dnc.addObserver(forName: .init(RCNames.ready), object: nil, queue: .main) { [weak self] _ in self?.flush() }
         dnc.addObserver(forName: .init(RCNames.cutChanged), object: nil, queue: .main) { [weak self] n in
-            self?.cutCount = (n.object as? String).flatMap(Int.init) ?? 0
+            let cut = rcCutDecode(n.object as? String)
+            self?.cutCount = cut.count
+            self?.badge(cut.paths)
         }
+        FIFinderSyncController.default().setBadgeImage(Self.scissors, label: "Cut", forBadgeIdentifier: "cut")
         dnc.addObserver(forName: .init(RCNames.hiddenChanged), object: nil, queue: .main) { [weak self] n in
             self?.showingHidden = (n.object as? String) == "1"
         }
+    }
+
+    // MARK: Cut badges
+
+    /// Cut files get a scissors badge until they are pasted or the cut ends.
+    private func badge(_ paths: [String]) {
+        let now = Set(paths)
+        let c = FIFinderSyncController.default()
+        for p in badged.subtracting(now) { c.setBadgeIdentifier("", for: URL(fileURLWithPath: p)) }
+        for p in now.subtracting(badged) { c.setBadgeIdentifier("cut", for: URL(fileURLWithPath: p)) }
+        badged = now
+    }
+
+    /// White scissors on an orange disc, drawn at badge size.
+    private static let scissors = NSImage(size: NSSize(width: 64, height: 64), flipped: false) { r in
+        NSColor.systemOrange.setFill()
+        NSBezierPath(ovalIn: r.insetBy(dx: 2, dy: 2)).fill()
+        let config = NSImage.SymbolConfiguration(pointSize: 34, weight: .bold)
+            .applying(.init(paletteColors: [.white]))
+        if let s = NSImage(systemSymbolName: "scissors", accessibilityDescription: "Cut")?.withSymbolConfiguration(config) {
+            let size = s.size
+            s.draw(in: NSRect(x: r.midX - size.width / 2, y: r.midY - size.height / 2, width: size.width, height: size.height))
+        }
+        return true
     }
 
     // MARK: Settings and drives

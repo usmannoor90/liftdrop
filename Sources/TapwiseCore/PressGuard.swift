@@ -10,6 +10,7 @@ let KEY_DELETE: Int64 = 51  // the Mac "delete" key = Backspace
 let KEY_DOWN_ARROW: Int64 = 125
 let KEY_LEFT_BRACKET: Int64 = 33
 let FINDER_KEY_MAP: [Int64: Int64] = [KEY_RETURN: KEY_DOWN_ARROW, KEY_DELETE: KEY_LEFT_BRACKET]  // + Command
+let KEY_X: Int64 = 7, KEY_C: Int64 = 8, KEY_V: Int64 = 9  // ANSI positions
 let FINDER_FILE_VIEW_ROLES: Set<String> = ["AXList", "AXOutline", "AXBrowser", "AXTable"]
 // Every key press and click passes through our event tap before any app sees
 // it, so the tap callback must never wait on anything. Whether Finder is
@@ -30,11 +31,27 @@ let TAP_TIMEOUT_LIMIT = 2
 let TAP_TIMEOUT_WINDOW = 120.0
 let PRESS_GUARD_RETRY_SECONDS = 600.0
 
+/// What ⌘X / ⌘V become in Finder.
+public struct CutRemap: Equatable {
+    public enum Action { case cut, paste }
+    public let key: Int64
+    public let flags: CGEventFlags
+    public let action: Action
+}
+
+/// Set by the app: something is cut, so ⌘V in Finder moves instead of copying.
+public var cutPending = false
+/// Keycode of C in the current keyboard layout (the app keeps it current).
+public var copyKeycode: Int64 = KEY_C
+/// Called on the main thread after ⌘X became Copy, and after ⌘V became a move.
+public var finderCutHandler: ((CutRemap.Action) -> Void)?
+
 /// Windows-style keys in Finder: Return opens the selection (Cmd+Down),
 /// Delete/Backspace goes back (Cmd+[). Decided on key-down and remembered
 /// until the matching key-up, so an app never sees a mismatched up.
 final class FinderKeys {
     var active: [Int64: Int64] = [:]  // original keycode -> remapped keycode, while held
+    var cutActive: [Int64: (Int64, CGEventFlags)] = [:]  // ⌘X / ⌘V remaps, while held
     var remapNow = false  // written by the poll thread, read by the tap
     private var stopped = false
     private var app: AXUIElement?
@@ -117,9 +134,45 @@ final class FinderKeys {
         return false
     }
 
+    /// ⌘X in a Finder file view becomes ⌘C and starts a cut; ⌘V while something
+    /// is cut becomes ⌥⌘V, Finder's own Move Item Here (its progress, Undo and
+    /// name-clash questions). Typing a name or searching keeps the normal keys.
+    /// The letter is read from the event, so it follows the keyboard layout.
+    static func cutPaste(letter: String, keycode: Int64, flags: CGEventFlags, fileView: Bool,
+                         cutPending: Bool, copyKey: Int64) -> CutRemap? {
+        guard fileView, flags.intersection(MODIFIER_MASK) == .maskCommand else { return nil }
+        let l = letter.isEmpty ? (keycode == KEY_X ? "x" : keycode == KEY_V ? "v" : "") : letter.lowercased()
+        if l == "x" { return CutRemap(key: copyKey, flags: .maskCommand, action: .cut) }
+        if l == "v", cutPending { return CutRemap(key: keycode, flags: [.maskCommand, .maskAlternate], action: .paste) }
+        return nil
+    }
+
+    private func handleCut(_ type: CGEventType, _ event: CGEvent) -> Bool {
+        let keycode = event.getIntegerValueField(.keyboardEventKeycode)
+        if let (key, flags) = cutActive[keycode] {  // repeat or key-up of a remapped key
+            if type == .keyUp { cutActive[keycode] = nil }
+            event.setIntegerValueField(.keyboardEventKeycode, value: key)
+            event.flags = flags
+            return true
+        }
+        guard type == .keyDown, features.finderCut else { return false }
+        var length = 0
+        var chars = [UniChar](repeating: 0, count: 4)
+        event.keyboardGetUnicodeString(maxStringLength: 4, actualStringLength: &length, unicodeString: &chars)
+        guard let r = FinderKeys.cutPaste(letter: String(utf16CodeUnits: chars, count: length), keycode: keycode,
+                                          flags: event.flags, fileView: remapNow, cutPending: cutPending,
+                                          copyKey: copyKeycode) else { return false }
+        cutActive[keycode] = (r.key, r.flags)
+        event.setIntegerValueField(.keyboardEventKeycode, value: r.key)
+        event.flags = r.flags
+        DispatchQueue.main.async { finderCutHandler?(r.action) }
+        return true
+    }
+
     /// Remaps the event in place when appropriate. Runs inside the event tap:
     /// no I/O, no IPC, nothing that can wait.
     func handle(_ type: CGEventType, _ event: CGEvent) -> CGEvent {
+        if handleCut(type, event) { return event }
         let keycode = event.getIntegerValueField(.keyboardEventKeycode)
         let target: Int64
         if type == .keyUp {
@@ -128,7 +181,7 @@ final class FinderKeys {
         } else if let t = active[keycode] {
             target = t  // key repeat keeps the decision
         } else {
-            guard let t = FINDER_KEY_MAP[keycode],
+            guard features.finderKeys, let t = FINDER_KEY_MAP[keycode],
                   event.flags.intersection(MODIFIER_MASK).isEmpty,  // Cmd+Delete etc. untouched
                   remapNow else { return event }
             target = t
@@ -165,7 +218,7 @@ final class PressGuard {
     @discardableResult
     func start() -> Bool {
         var mask = CGEventMask(1 << CGEventType.leftMouseDown.rawValue | 1 << CGEventType.leftMouseUp.rawValue)
-        if features.finderKeys {
+        if features.finderKeys || features.finderCut {
             mask |= CGEventMask(1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue)
         }
         guard let port = env.tapCreate(mask, Unmanaged.passUnretained(self).toOpaque()) else {
@@ -186,7 +239,7 @@ final class PressGuard {
         }
         t.qualityOfService = .userInteractive
         t.start()
-        if features.finderKeys {
+        if features.finderKeys || features.finderCut {
             finderKeys = FinderKeys()
             finderKeys?.start()
         }
@@ -209,6 +262,7 @@ final class PressGuard {
         if finderKeys != nil {
             stop()
             features.finderKeys = false
+            features.finderCut = false
             log.warning("macOS reported the event tap as too slow; Finder keys are off until LiftDrop restarts so typing can't lag")
         } else {
             stop()

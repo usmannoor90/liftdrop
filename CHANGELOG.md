@@ -3,6 +3,13 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.4.0] - 2026-12-16
+
+### Added
+- **⌘X and ⌘V move files in Finder.** ⌘X cuts the selection, ⌘V moves it into the folder you're in; Finder does the move, so ⌘Z undoes it. Renaming and searching keep normal text cut and paste. Works with any keyboard layout.
+- Cut files show a **scissors badge** in Finder, and a **pill at the top of the screen** (under the notch) names what's waiting, with × to cancel.
+- **Cut and Paste** section on the Right-Click page: switch the keys and the pill on or off, and see or cancel what's cut.
+
 ## [2.3.0] - 2026-12-16
 
 ### Added
