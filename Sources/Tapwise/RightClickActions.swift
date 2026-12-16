@@ -9,16 +9,23 @@ final class RightClickActions {
     /// Whether Finder shows hidden files. Read from Finder's setting when it has one.
     private var showingHidden = RightClickActions.finderShowsHidden() ?? false
 
-    /// Requests must carry this; only the extension can read it (see rcTokenMatches).
-    private var secret: String?
+    /// Requests must be signed with the secret only the extension can read (see RCVerifier).
+    private var verifier = RCVerifier(secret: nil)
 
     func start() {
-        secret = Self.loadOrCreateSecret()
+        verifier = RCVerifier(secret: Self.loadOrCreateSecret())
+        // After an update the old extension keeps running and speaking the old way:
+        // stop it, and Finder starts the new one on its next menu.
+        let version = Bundle.main.infoDictionary?["CFBundleVersion"] as? String
+        if UserDefaults.standard.string(forKey: "extensionVersion") != version {
+            Self.stopExtension()
+            UserDefaults.standard.set(version, forKey: "extensionVersion")
+        }
         let dnc = DistributedNotificationCenter.default()
         dnc.addObserver(forName: .init(RCNames.request), object: nil, queue: .main) { [weak self] n in
             // Any local program can post this: decode strictly, act only on known actions.
             guard let self, let s = n.object as? String, let req = RCRequest.decode(s),
-                  rcTokenMatches(req, self.secret) else { return }
+                  self.verifier.accept(req) else { return }
             self.handle(req)
         }
         // The extension holds clicks made while Tapwise was starting until it hears this.
@@ -27,8 +34,7 @@ final class RightClickActions {
     }
 
     /// The secret on file, or a new random one, readable only by this user (and so
-    /// by the extension). A new one means an extension from before 2.6 may still
-    /// run without it: stop it, and Finder starts the new one on its next menu.
+    /// by the extension). A new one means the running extension has the old one.
     private static func loadOrCreateSecret() -> String? {
         let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(RCNames.tokenPath)
         if let s = try? String(contentsOf: url, encoding: .utf8), s.count >= 64 { return s }
@@ -42,11 +48,15 @@ final class RightClickActions {
         } catch {
             return nil  // no secret on file: every request is refused rather than trusted
         }
+        stopExtension()
+        return secret
+    }
+
+    private static func stopExtension() {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
         p.arguments = ["-x", "TapwiseFinder"]
         try? p.run()
-        return secret
     }
 
     private func handle(_ req: RCRequest) {

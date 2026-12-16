@@ -126,10 +126,15 @@ final class CutBoard: ObservableObject {
         }
     }
 
-    /// Tells the Finder extension, for its badges and "Paste N Items Here".
+    /// Tells the Finder extension, for its badges and "Paste N Items Here". Every app
+    /// hears the broadcast, so it carries the count; the paths go in a file only we
+    /// and the extension can read.
     private func post() {
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(RCNames.cutPath)
+        try? Data(rcCutMessage(items).utf8).write(to: url, options: .atomic)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         DistributedNotificationCenter.default().postNotificationName(
-            .init(RCNames.cutChanged), object: rcCutMessage(items), userInfo: nil, deliverImmediately: true)
+            .init(RCNames.cutChanged), object: rcCutBroadcast(items), userInfo: nil, deliverImmediately: true)
     }
 
     /// ⌘X sends ⌘C to Finder: find where C is on the current keyboard layout.
