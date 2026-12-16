@@ -14,6 +14,8 @@
 - **Two-finger tap right-clicks.** It doesn't misfire at the end of a scroll.
 - **A better Finder right-click menu** (optional): New File of any type, Cut and Paste, Copy Path, and Open in VS Code, Terminal or any app. [See what you get](#right-click-menu-in-finder).
 
+<p align="center"><a href="#install">Install</a> · <a href="#gestures">Gestures</a> · <a href="#cut-and-paste-in-finder">Cut and paste</a> · <a href="#right-click-menu-in-finder">Right-click menu</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="#faq">FAQ</a> · <a href="DEVELOPERS.md">For developers</a></p>
+
 Native Swift app: about 4 MB, about 13 MB of memory, no Dock icon, nothing sent over the network.
 
 <p align="center"><img src="docs/tapwise-demo.gif" width="640" alt="LiftDrop's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts, each logged as a tap"></p>
@@ -111,6 +113,21 @@ The menu-bar icon shows a warning triangle when something needs your attention. 
 
 In Finder, **Return opens** the selected folder or file (⌘↓) and **Delete / Backspace goes back** (⌘[), like Windows Explorer. Only when Finder is frontmost, no modifier key is held, and keyboard focus is on a Finder file view (not Spotlight, Raycast or another panel over Finder), so renaming (Return confirms), the search box, dialogs and ⌘Delete (Move to Trash) behave as normal. Untick it in the menu to turn it off.
 
+## Cut and paste in Finder
+
+Finder can't cut files on its own. With LiftDrop:
+
+1. Select files and press **⌘X** (or right-click → **Cut**). They get a scissors badge, and a black pill drops from the notch showing each cut file.
+2. Open the folder you want them in and press **⌘V** (or right-click → **Paste Here**). Finder moves them, shows its own progress, and **⌘Z** undoes it. The pill turns into a green check.
+
+<p align="center"><img src="docs/media/pill-cut.png" width="460" alt="The cut pill under the notch: 3 items cut, each photo on its own card with an ×, and the hint ⌘V to move here · esc to cancel"><br>
+<img src="docs/media/pill-many.png" width="460" alt="With 13 items cut the pill shows four cards and a +9 button that opens the full list"> <img src="docs/media/pill-moved.png" width="460" alt="After pasting, the pill shows a green check: Moved 3 items, ⌘Z in Finder to undo"></p>
+
+- **×** on a file in the pill leaves just that file where it is. With more than four files, click **+N** to see them all.
+- **Esc** in Finder, or copying something else, cancels the cut. Nothing moves until you paste.
+- While you rename a file or search, ⌘X and ⌘V cut and paste text as usual.
+- Switch the keys or the pill off in the LiftDrop window → **Right-Click** → **Cut and Paste**.
+
 ## Right-click menu in Finder
 
 Optional, and off until you turn it on. LiftDrop adds handy items to the menu you get when you right-click in a Finder window, on your Mac's disk and on external drives:
@@ -181,48 +198,13 @@ Free and open source (MIT). It needs Accessibility permission to send clicks, se
 **Will a macOS update break it?**
 It reads touches through Apple's private MultitouchSupport framework, which a future macOS could change. LiftDrop runs on macOS 13 or later and is tested on macOS 27.
 
-## Build from source
+## For developers
 
-Needs the Xcode Command Line Tools (`xcode-select --install`).
+How LiftDrop is built, the gesture timings, the Finder extension, tests and releases are in **[DEVELOPERS.md](DEVELOPERS.md)**.
 
-```sh
-git clone https://github.com/usmannoor90/liftdrop.git
-cd liftdrop
-swift test                 # gesture and event-tap tests; nothing is posted to the system
-scripts/build-app.sh       # -> dist/LiftDrop.app and dist/LiftDrop.zip (ad-hoc signed)
-```
+## Feedback
 
-Releases are built by GitHub Actions when a `v*` tag is pushed; see [RELEASING.md](RELEASING.md) and [CHANGELOG.md](CHANGELOG.md).
-
-## Tuning
-
-The timing and distance values are constants at the top of [Sources/TapwiseCore/Gestures.swift](Sources/TapwiseCore/Gestures.swift), each measured on real touches:
-
-| Constant | Default | Meaning |
-|---|---|---|
-| `TAP_MAX_DURATION` | 0.30 s | Longest touch that still counts as a tap |
-| `TAP_MAX_FINGER_TRAVEL` | 0.08 | How far a finger may slide during a tap (fraction of the pad). The cursor must not move either, which is the stricter test |
-| `DOUBLE_TAP_MAX_GAP` | 0.38 s | Longest gap between the two taps of a double-click |
-| `DRAG_ARM_WINDOW` | 0.14 s | How soon after a tap the finger must come back down to start a drag. Measured: quick tap-tap-drags land within 0.06–0.11 s, cursor moves after a click land after 0.17 s |
-| `MULTITOUCH_COOLDOWN` | 0.35 s | Taps are ignored this long after a scroll or other two-finger gesture |
-| `TYPING_COOLDOWN` | 0.30 s | Taps are ignored this long after a key press (palm guard) |
-| `DOUBLE_TAP_MAX_FINGER_TRAVEL` | 0.10 | How far the finger may slide during the second tap of a double-tap |
-| `MULTI_MIN_FRAMES` | 3 | Frames (8 ms each) with two contacts before a touch counts as two-finger |
-| `RIGHT_TAP_MAX_DURATION` | 0.25 s | Longest two-finger touch that still right-clicks |
-| `RIGHT_TAP_MAX_CENTROID_TRAVEL` | 0.03 | How far the midpoint between the two fingers may move during a two-finger tap |
-
-## How it works
-
-- **Raw touch data:** `MultitouchSupport.framework` (private) calls back on every trackpad frame with each finger's position on the glass.
-- **Gesture state machine:** each touch is tracked from first contact until all fingers lift and classified by finger count, duration and how far the fingers and cursor moved: tap, double-tap, drag, right-click, or "not ours".
-- **Synthetic clicks:** `CGEventPost` sends mouse down, up and drag events, with the click count set for double-clicks and held modifier keys copied on.
-- **Event tap:** one tap sees real clicks (press guard), Finder keys, and LiftDrop's own clicks (to prove macOS still accepts them).
-
-## Limitations
-
-- `MultitouchSupport` is a private Apple framework. A future macOS update could break it.
-- LiftDrop handles only taps, drags and right-click. Scrolling, pinch and swipes stay with macOS.
-- Tested on a MacBook Pro built-in trackpad with macOS 27.
+Tried it? [Tell us what worked and what didn't](https://github.com/usmannoor90/liftdrop/issues/new). Include your macOS version and, for bugs, the Diagnostics from About → Copy.
 
 ## License
 

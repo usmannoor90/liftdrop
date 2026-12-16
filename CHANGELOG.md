@@ -3,6 +3,12 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Docs
+- README: quick links, a Cut and paste section with pictures of the pill, and a Feedback link. Developer material moved to the new DEVELOPERS.md (layout, how the pieces talk, build, tuning, debugging, releasing).
+- Website: the Finder demo now does ⌘X / ⌘V / Esc with the cut pill, and links to DEVELOPERS.md.
+
 ## [2.5.2] - 2026-12-16
 
 ### Fixed
