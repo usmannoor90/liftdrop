@@ -6,6 +6,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 
 ### Docs
+- Website colors: dark emerald, olive green and cream beige, in light and dark mode.
 - README rewritten to be quick to read: short sections, each feature with its clip, install in three steps, and help, troubleshooting and FAQ in click-to-open sections. The full gesture table and the safeguards moved to DEVELOPERS.md.
 - Website redesign: a big headline, the drag demo on a trackpad-like stage, Bricolage Grotesque and Instrument Sans type, Mac aluminium and graphite colors in light and dark.
 - README and website: screen recordings of cut and paste and of the right-click menu, and screenshots of every page of the LiftDrop window.
