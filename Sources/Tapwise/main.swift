@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateIcon()
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.updateIcon() }
         engine.start()
+        RightClickActions.shared.start()
         // First launch, or something still needs doing: show the setup page.
         if !UserDefaults.standard.bool(forKey: "welcomed") || !SetupCheck.allGood {
             UserDefaults.standard.set(true, forKey: "welcomed")
