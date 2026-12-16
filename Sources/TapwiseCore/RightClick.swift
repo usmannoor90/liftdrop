@@ -493,7 +493,7 @@ public enum RCError: LocalizedError {
         switch self {
         case .notAFolder(let p): return "\u{201C}\(p)\u{201D} is not a folder that exists."
         case .intoItself(let p): return "\u{201C}\((p as NSString).lastPathComponent)\u{201D} can\u{2019}t go inside itself."
-        case .unsupported: return "Tapwise can't do that here."
+        case .unsupported: return "LiftDrop can't do that here."
         }
     }
 }

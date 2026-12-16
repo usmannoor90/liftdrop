@@ -111,7 +111,7 @@ struct GeneralPage: View {
                 HStack(spacing: 14) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Tapwise").font(.title2.bold())
+                        Text("LiftDrop").font(.title2.bold())
                         Text("Instant, Windows-style tapping for your Mac trackpad.").foregroundStyle(.secondary)
                     }
                 }
@@ -131,7 +131,7 @@ struct GeneralPage: View {
 
             Section {
                 step(1, m.granted, "Allow Accessibility access",
-                     "Tapwise needs it to send clicks. Already switched on? That entry is from an older copy: remove it with \u{2212}, then add Tapwise again.", "Open Settings") {
+                     "LiftDrop needs it to send clicks. Already switched on? That entry is from an older copy: remove it with \u{2212}, then add LiftDrop again.", "Open Settings") {
                     SetupCheck.open(SetupCheck.accessibilityPane)
                 }
                 step(2, m.tapToClickOff, "Turn off macOS \u{201C}Tap to click\u{201D}",
@@ -144,7 +144,7 @@ struct GeneralPage: View {
                 }
                 Toggle(isOn: Binding(get: { m.login }, set: { Prefs.setStartAtLogin($0); m.login = Prefs.startAtLogin })) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Start Tapwise at login")
+                        Text("Start LiftDrop at login")
                         Text("Recommended, so tapping works right after you sign in.").font(.callout).foregroundStyle(.secondary)
                     }
                 }
@@ -363,9 +363,9 @@ struct TryItPage: View {
                 .frame(height: 220)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             } header: {
-                Text("Use your trackpad on the board. Tapwise shows what it understood.")
+                Text("Use your trackpad on the board. LiftDrop shows what it understood.")
             }
-            Section("What Tapwise saw") {
+            Section("What LiftDrop saw") {
                 if log.value.isEmpty {
                     Text("Nothing yet. Give the board a tap.").foregroundStyle(.secondary)
                 }
@@ -469,11 +469,11 @@ struct AboutPage: View {
                 HStack(spacing: 16) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Tapwise").font(.title.bold())
+                        Text("LiftDrop").font(.title.bold())
                         Text("Version \(version) \u{00B7} free and open source (MIT)").foregroundStyle(.secondary)
                     }
                 }
-                Text("Tapwise makes your Mac trackpad tap like a Windows Precision Touchpad: instant clicks, double-taps that open folders, tap-tap-drag that drops the moment you lift, and two-finger right-click. Every timing was tuned on real touches, so tapping a chess piece and moving the cursor never drags it.")
+                Text("LiftDrop makes your Mac trackpad tap like a Windows Precision Touchpad: instant clicks, double-taps that open folders, tap-tap-drag that drops the moment you lift, and two-finger right-click. Every timing was tuned on real touches, so tapping a chess piece and moving the cursor never drags it.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button("GitHub Page") { NSWorkspace.shared.open(URL(string: repoURL)!) }

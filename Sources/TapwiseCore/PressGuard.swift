@@ -209,7 +209,7 @@ final class PressGuard {
         if finderKeys != nil {
             stop()
             features.finderKeys = false
-            log.warning("macOS reported the event tap as too slow; Finder keys are off until Tapwise restarts so typing can't lag")
+            log.warning("macOS reported the event tap as too slow; Finder keys are off until LiftDrop restarts so typing can't lag")
         } else {
             stop()
             retryAt = env.monotonic() + PRESS_GUARD_RETRY_SECONDS

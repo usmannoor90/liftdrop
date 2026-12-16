@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var window: NSWindow?
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        Self.retireOldCopy()
         Prefs.load()
         let menu = NSMenu()
         menu.delegate = self
@@ -28,6 +29,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// 2.2.0 renamed Tapwise to LiftDrop. An old Tapwise.app (same app id) would still
+    /// launch at login and keep its Finder extension registered, so quit it and move
+    /// it to the Trash (recoverable). Settings and permissions belong to the app id and stay.
+    private static func retireOldCopy() {
+        let me = Bundle.main.bundleURL.standardizedFileURL
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+        where app.bundleURL?.standardizedFileURL != me && app.bundleURL?.lastPathComponent == "Tapwise.app" {
+            app.terminate()
+        }
+        for dir in ["/Applications", NSHomeDirectory() + "/Applications"] {
+            let old = URL(fileURLWithPath: dir).appendingPathComponent("Tapwise.app")
+            guard old.standardizedFileURL != me,
+                  Bundle(url: old)?.bundleIdentifier == Bundle.main.bundleIdentifier else { continue }
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/pluginkit")
+            p.arguments = ["-r", old.appendingPathComponent("Contents/PlugIns/TapwiseFinder.appex").path]
+            try? p.run(); p.waitUntilExit()
+            NSWorkspace.shared.recycle([old]) { _, _ in }
+        }
+    }
+
     // Opening the app again from Finder or Launchpad shows the window.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         open(.general)
@@ -38,10 +60,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateIcon() {
         let symbol = engine.paused ? "hand.raised.slash" : StatusInfo.needsAttention ? "exclamationmark.triangle" : "hand.tap"
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Tapwise")
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "LiftDrop")
         image?.isTemplate = true
         statusItem.button?.image = image
-        statusItem.button?.toolTip = "Tapwise: \(StatusInfo.current.title)"
+        statusItem.button?.toolTip = "LiftDrop: \(StatusInfo.current.title)"
     }
 
     // MARK: Window
@@ -49,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func open(_ page: Page) {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: RootView(page: page)))
-            w.title = "Tapwise"
+            w.title = "LiftDrop"
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             w.setContentSize(NSSize(width: 820, height: 640))
             w.isReleasedWhenClosed = false
@@ -100,7 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
-        let openItem = item("Open Tapwise\u{2026}", nil, "macwindow") { [weak self] in self?.open(.general) }
+        let openItem = item("Open LiftDrop\u{2026}", nil, "macwindow") { [weak self] in self?.open(.general) }
         openItem.keyEquivalent = ","
         menu.addItem(openItem)
         menu.addItem(item("Try Your Gestures\u{2026}", nil, "sparkles") { [weak self] in self?.open(.tryIt) })
@@ -115,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
-        menu.addItem(item(engine.paused ? "Resume Tapwise" : "Pause Tapwise", nil,
+        menu.addItem(item(engine.paused ? "Resume LiftDrop" : "Pause LiftDrop", nil,
                           engine.paused ? "play.circle" : "pause.circle") { [weak self] in
             self?.engine.paused.toggle()
             self?.updateIcon()
@@ -123,9 +145,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let login = item("Start at Login", nil, "power") { Prefs.setStartAtLogin(!Prefs.startAtLogin) }
         login.state = Prefs.startAtLogin ? .on : .off
         menu.addItem(login)
-        menu.addItem(item("About Tapwise", nil, "info.circle") { [weak self] in self?.open(.about) })
+        menu.addItem(item("About LiftDrop", nil, "info.circle") { [weak self] in self?.open(.about) })
         menu.addItem(.separator())
-        let quit = item("Quit Tapwise", nil, nil) { NSApp.terminate(nil) }
+        let quit = item("Quit LiftDrop", nil, nil) { NSApp.terminate(nil) }
         quit.keyEquivalent = "q"
         menu.addItem(quit)
     }
