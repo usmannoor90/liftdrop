@@ -54,6 +54,8 @@ struct RightClickPage: View {
     @StateObject private var place = Box(RCPlace.folder)
     @StateObject private var selected = Box<String?>(nil)
     @StateObject private var note = Box<String?>(nil)
+    @StateObject private var newType = Box("")
+    @StateObject private var typeError = Box(false)
     /// What the user is typing in each file-types box, by item id (saved parsed, shown as typed).
     @StateObject private var typesText = Box([String: String]())
 
@@ -176,20 +178,21 @@ struct RightClickPage: View {
             ForEach(m.main, id: \.id) { item in
                 menuRow(item, title: item.title, group: m.main.map(\.id), indent: false)
             }
-            if !m.more.isEmpty {
-                HStack(spacing: 8) {
-                    Image(systemName: RCAction.openIn.symbol).frame(width: 18)
-                    Text("Open in")
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 8).padding(.vertical, 4)
-                ForEach(m.more) { app in
-                    menuRow(.app(app), title: app.name, group: m.more.map { "app:" + $0.id }, indent: true)
-                }
+            HStack(spacing: 8) {
+                Image(systemName: RCAction.openIn.symbol).frame(width: 18)
+                Text("Open in")
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
             }
-            Divider().padding(.vertical, 3)
-            addMenu(shown: Set(m.main.map(\.id) + m.more.map { "app:" + $0.id }))
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .foregroundStyle(m.more.isEmpty ? .secondary : .primary)
+            .help(m.more.isEmpty ? "Shows in Finder once it has an app" : "Apps that aren\u{2019}t pinned")
+            ForEach(m.more) { app in
+                menuRow(.app(app), title: app.name, group: m.more.map { "app:" + $0.id }, indent: true)
+            }
+            let shown = Set(m.main.map(\.id) + m.more.map { "app:" + $0.id })
+            addAppMenu(shown: shown)
+            restoreMenu(shown: shown)
             if let n = note.value {
                 Text(n).font(.caption).foregroundStyle(.orange).padding(.horizontal, 8).padding(.bottom, 4)
             }
@@ -237,37 +240,59 @@ struct RightClickPage: View {
         }
     }
 
-    private func addMenu(shown: Set<String>) -> some View {
-        let p = place.value
-        let builtIns = RCAction.builtIns.filter { $0.allowedPlaces.contains(p) && !shown.contains($0.rawValue) }
+    /// The last row of the Open in group: put an app in this menu.
+    private func addAppMenu(shown: Set<String>) -> some View {
         let apps = settings.value.apps.filter { !shown.contains("app:" + $0.id) }
         let added = Set(settings.value.apps.map(\.path))
         let found = suggestedApps.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
             .filter { !added.contains($0.path) }
         return Menu {
-            ForEach(builtIns, id: \.self) { a in
-                Button { show(a.rawValue) } label: { Label(a.title, systemImage: a.symbol) }
-            }
-            ForEach(apps) { app in
-                Button { show("app:" + app.id) } label: {
-                    Label { Text("Open in \(app.name)") } icon: { Image(nsImage: Self.smallIcon(app.path)) }
-                }
-            }
-            if !builtIns.isEmpty || !apps.isEmpty { Divider() }
-            Section("Open in an app") {
-                ForEach(found, id: \.self) { url in
-                    Button { addApp(url) } label: {
-                        Label { Text(appName(url)) } icon: { Image(nsImage: Self.smallIcon(url.path)) }
+            if !apps.isEmpty {
+                Section("Your apps") {
+                    ForEach(apps) { app in
+                        Button { show("app:" + app.id) } label: {
+                            Label { Text(app.name) } icon: { Image(nsImage: Self.smallIcon(app.path)) }
+                        }
                     }
                 }
-                Button("Other App\u{2026}") { chooseApp() }
             }
+            if !found.isEmpty {
+                Section("Installed") {
+                    ForEach(found, id: \.self) { url in
+                        Button { addApp(url) } label: {
+                            Label { Text(appName(url)) } icon: { Image(nsImage: Self.smallIcon(url.path)) }
+                        }
+                    }
+                }
+            }
+            Divider()
+            Button("Other App\u{2026}") { chooseApp() }
         } label: {
-            Label("Add to this menu", systemImage: "plus")
+            Label("Add an app\u{2026}", systemImage: "plus")
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .padding(.horizontal, 8).padding(.vertical, 3)
+        .padding(.leading, 30).padding(.vertical, 3)
+        .help("Add an app to \u{201C}Open in\u{201D}")
+    }
+
+    /// Built-in items taken off this menu; shown only when there are some.
+    @ViewBuilder private func restoreMenu(shown: Set<String>) -> some View {
+        let p = place.value
+        let gone = RCAction.builtIns.filter { $0.allowedPlaces.contains(p) && !shown.contains($0.rawValue) }
+        if !gone.isEmpty {
+            Divider().padding(.vertical, 3)
+            Menu {
+                ForEach(gone, id: \.self) { a in
+                    Button { show(a.rawValue) } label: { Label(a.title, systemImage: a.symbol) }
+                }
+            } label: {
+                Label("Restore a removed item", systemImage: "arrow.uturn.backward")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .padding(.horizontal, 8).padding(.vertical, 3)
+        }
     }
 
     private static func smallIcon(_ path: String) -> NSImage {
@@ -319,6 +344,7 @@ struct RightClickPage: View {
 
     private var newFileKinds: some View {
         VStack(alignment: .leading, spacing: 8) {
+            customTypes
             ForEach(RCFileGroup.allCases, id: \.self) { g in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(g.title).font(.subheadline).foregroundStyle(.secondary)
@@ -334,6 +360,46 @@ struct RightClickPage: View {
                 }
             }
         }
+    }
+
+    /// The user's own New File types: chips to remove, a box to add.
+    private var customTypes: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Your types").font(.subheadline).foregroundStyle(.secondary)
+            if !settings.value.customFileTypes.isEmpty {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 4), alignment: .leading, spacing: 6) {
+                    ForEach(settings.value.customFileTypes, id: \.self) { e in
+                        HStack(spacing: 4) {
+                            Text("." + e).font(.callout.monospaced())
+                            Button { update { $0.removeCustomType(e) } } label: { Image(systemName: "xmark.circle.fill") }
+                                .buttonStyle(.borderless).foregroundStyle(.secondary)
+                                .help("Remove .\(e)").accessibilityLabel("Remove .\(e)")
+                        }
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Color.primary.opacity(0.07), in: Capsule())
+                    }
+                }
+            }
+            HStack {
+                TextField("New type", text: Binding(get: { newType.value }, set: { newType.value = $0; typeError.value = false }),
+                          prompt: Text("yaml"))
+                    .labelsHidden().textFieldStyle(.roundedBorder).frame(maxWidth: 140)
+                    .onSubmit(addType)
+                Button("Add", action: addType).disabled(newType.value.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            if typeError.value {
+                Text("Type one extension, like yaml or json. Letters and numbers only, not one New File already has.")
+                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+            }
+            Divider().padding(.vertical, 2)
+        }
+    }
+
+    private func addType() {
+        var ok = false
+        update { ok = $0.addCustomType(newType.value) }
+        typeError.value = !ok
+        if ok { newType.value = "" }
     }
 
     // MARK: Changes

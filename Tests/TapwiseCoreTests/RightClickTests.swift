@@ -260,6 +260,41 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: a.appendingPathComponent("ok.txt").path))
     }
 
+    @Test func extensionsAreCheckedBeforeUse() {
+        #expect(rcValidExtension(" .YAML ") == "yaml")
+        #expect(rcValidExtension("tar.gz") == nil, "one extension only")
+        #expect(rcValidExtension("../x") == nil)
+        #expect(rcValidExtension("") == nil)
+        #expect(rcValidExtension("a b") == nil)
+        #expect(rcValidExtension(String(repeating: "x", count: 17)) == nil)
+    }
+
+    @Test func customNewFileTypesAddAndRemove() {
+        var s = on()
+        let yaml = s.addCustomType("yaml"), json = s.addCustomType(".JSON"), again = s.addCustomType("yaml")
+        let bad = s.addCustomType("../x"), builtIn = s.addCustomType("md")
+        #expect(yaml && json && !again && !bad && !builtIn)
+        #expect(s.customFileTypes == ["yaml", "json"])
+        s.removeCustomType("yaml")
+        #expect(s.customFileTypes == ["json"])
+    }
+
+    @Test func customTypesRoundTripAndBadOnesDropped() throws {
+        var s = on()
+        _ = s.addCustomType("csv")
+        #expect(try JSONDecoder().decode(RCSettings.self, from: JSONEncoder().encode(s)) == s)
+        let json = #"{"enabled":true,"customFileTypes":["toml","../evil",""]}"#
+        #expect(try JSONDecoder().decode(RCSettings.self, from: Data(json.utf8)).customFileTypes == ["toml"])
+    }
+
+    @Test func createMakesCustomTypeFile() throws {
+        let d = try tempDir()
+        let url = try rcCreate(RCRequest(action: .newFile, target: d.path, items: [], option: "ext:yaml"))
+        #expect(url.lastPathComponent == "untitled.yaml")
+        #expect(try Data(contentsOf: url).isEmpty)
+        #expect(throws: RCError.self) { try rcCreate(RCRequest(action: .newFile, target: d.path, items: [], option: "ext:../x")) }
+    }
+
     @Test func createMakesUniqueFile() throws {
         let d = try tempDir()
         let old = d.appendingPathComponent("untitled.txt")

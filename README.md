@@ -110,7 +110,7 @@ In Finder, **Return opens** the selected folder or file (⌘↓) and **Delete / 
 
 Tapwise can add its own items to Finder's right-click menu, on your Mac's disk and on external drives:
 
-- **New File ▸** a new text, Rich Text or Markdown file, or an HTML, CSS, JavaScript, Python, Swift or shell file, where you right-clicked
+- **New File ▸** a new text, Rich Text or Markdown file, or an HTML, CSS, JavaScript, Python, Swift or shell file, where you right-clicked. Add any other type you want (yaml, json, csv…) on the Right-Click page
 - **New Folder**
 - **Copy Path** (hold ⌥ for a Windows-style path; right-click empty space to copy the folder's path)
 - **Copy Name**

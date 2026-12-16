@@ -131,6 +131,8 @@ public struct RCSettings: Codable, Equatable {
     /// Menu order by item id; always holds every built-in and app exactly once.
     public var order: [String]
     public var hiddenFileTypes: Set<RCFileType>
+    /// Extensions the user added to New File ("yaml"), in order.
+    public var customFileTypes: [String] = []
 
     public static let `default` = RCSettings(
         enabled: false,
@@ -231,13 +233,25 @@ public struct RCSettings: Codable, Equatable {
         }
     }
 
+    /// false if the text isn't one plain extension, or New File already offers it.
+    @discardableResult
+    public mutating func addCustomType(_ text: String) -> Bool {
+        guard let e = rcValidExtension(text), RCFileType(rawValue: e) == nil, !customFileTypes.contains(e) else { return false }
+        customFileTypes.append(e)
+        return true
+    }
+
+    public mutating func removeCustomType(_ ext: String) {
+        customFileTypes.removeAll { $0 == ext }
+    }
+
     public func newFileTypes(in group: RCFileGroup) -> [RCFileType] {
         group.types.filter { !hiddenFileTypes.contains($0) }
     }
 
     // Files from older or newer Tapwise versions may lack keys or name unknown
     // items: keep what is understood, default the rest.
-    private enum CodingKeys: String, CodingKey { case enabled, rules, apps, order, hiddenFileTypes }
+    private enum CodingKeys: String, CodingKey { case enabled, rules, apps, order, hiddenFileTypes, customFileTypes }
     private struct LooseRule: Decodable { var on: Bool?; var places: [String]?; var fileTypes: [String]? }
 
     public init(from decoder: Decoder) throws {
@@ -253,6 +267,9 @@ public struct RCSettings: Codable, Equatable {
         })
         apps = (try? c.decodeIfPresent([RCApp].self, forKey: .apps)) ?? []
         hiddenFileTypes = Set(((try? c.decodeIfPresent([String].self, forKey: .hiddenFileTypes)) ?? []).compactMap(RCFileType.init(rawValue:)))
+        customFileTypes = []
+        for e in ((try? c.decodeIfPresent([String].self, forKey: .customFileTypes)) ?? []).compactMap(rcValidExtension)
+        where !customFileTypes.contains(e) { customFileTypes.append(e) }
         order = []
         let all = RCAction.builtIns.map(\.rawValue) + apps.map { "app:" + $0.id }
         for id in (try? c.decodeIfPresent([String].self, forKey: .order)) ?? [] where all.contains(id) && !order.contains(id) {
@@ -409,6 +426,13 @@ public func rcCreate(_ req: RCRequest, fm: FileManager = .default) throws -> URL
     let exists = { (u: URL) in fm.fileExists(atPath: u.path) }
     switch req.action {
     case .newFile:
+        // "ext:yaml": an empty file of a type the user added.
+        if let o = req.option, o.hasPrefix("ext:") {
+            guard let e = rcValidExtension(String(o.dropFirst(4))) else { throw RCError.unsupported }
+            let url = rcUniqueURL(in: dir, base: "untitled", ext: e, exists: exists)
+            try Data().write(to: url, options: .withoutOverwriting)
+            return url
+        }
         guard let t = req.option.flatMap(RCFileType.init(rawValue:)) else { throw RCError.unsupported }
         let url = rcUniqueURL(in: dir, base: "untitled", ext: t.rawValue, exists: exists)
         // withoutOverwriting: if something appeared since the name was picked, fail instead of replacing it.
@@ -465,4 +489,13 @@ public func rcMove(_ items: [URL], into dir: URL, fm: FileManager = .default) ->
         do { try fm.moveItem(at: item, to: dest); moved.append(dest) } catch { failed.append((item, error)) }
     }
     return (moved, failed)
+}
+
+/// " .YAML " -> "yaml". nil unless it is one plain extension: letters and
+/// digits only (no dots or slashes, so it can't name another folder), 1-16 long.
+public func rcValidExtension(_ text: String) -> String? {
+    var e = text.trimmingCharacters(in: .whitespaces).lowercased()
+    if e.hasPrefix(".") { e.removeFirst() }
+    guard (1...16).contains(e.count), e.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return nil }
+    return e
 }

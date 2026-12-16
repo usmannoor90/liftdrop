@@ -129,6 +129,17 @@ final class TapwiseFinderSync: FIFinderSync {
                 sub.addItem(i)
             }
         }
+        if !settings.customFileTypes.isEmpty {
+            let h = NSMenuItem(title: "Your Types", action: nil, keyEquivalent: "")
+            h.isEnabled = false
+            sub.addItem(h)
+            for (n, e) in settings.customFileTypes.enumerated() {
+                let i = NSMenuItem(title: "\(e.uppercased()) File (.\(e))", action: #selector(newFile(_:)), keyEquivalent: "")
+                i.image = NSImage(systemSymbolName: "doc", accessibilityDescription: nil)
+                i.tag = Self.customTag + n
+                sub.addItem(i)
+            }
+        }
         return sub.items.isEmpty ? nil : sub
     }
 
@@ -166,9 +177,16 @@ final class TapwiseFinderSync: FIFinderSync {
 
     // MARK: Actions done by Tapwise
 
+    /// Tags from here on are the user's own types, by position.
+    private static let customTag = 1000
+
     @objc func newFile(_ sender: AnyObject?) {
-        guard let item = sender as? NSMenuItem, RCFileType.allCases.indices.contains(item.tag) else { return }
-        send(.newFile, option: RCFileType.allCases[item.tag].rawValue)
+        guard let item = sender as? NSMenuItem else { return }
+        if RCFileType.allCases.indices.contains(item.tag) {
+            send(.newFile, option: RCFileType.allCases[item.tag].rawValue)
+        } else if settings.customFileTypes.indices.contains(item.tag - Self.customTag) {
+            send(.newFile, option: "ext:" + settings.customFileTypes[item.tag - Self.customTag])
+        }
     }
 
     @objc func newFolder(_ sender: AnyObject?) { send(.newFolder, option: nil) }
