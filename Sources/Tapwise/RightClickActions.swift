@@ -30,6 +30,17 @@ final class RightClickActions {
                     }
                 }
             }
+        case .openIn:
+            // Only apps the user added on the Right-Click page, looked up by id.
+            guard let plan = rcOpenPlan(req, RCStore.load()) else { return }
+            guard plan.app.pathExtension == "app", FileManager.default.fileExists(atPath: plan.app.path) else {
+                Self.alert("Couldn\u{2019}t open the app", "\u{201C}\(plan.app.path)\u{201D} is gone. Remove it on Tapwise\u{2019}s Right-Click page or add it again.")
+                return
+            }
+            NSWorkspace.shared.open(plan.urls, withApplicationAt: plan.app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+                guard let error else { return }
+                DispatchQueue.main.async { Self.alert("Couldn\u{2019}t open in \(plan.app.deletingPathExtension().lastPathComponent)", error.localizedDescription) }
+            }
         case .copyPath, .copyName:
             break  // done by the extension itself
         }

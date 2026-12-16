@@ -4,44 +4,48 @@ import Testing
 @testable import TapwiseCore
 
 @Suite struct RightClickTests {
+    private func ids(_ s: RCSettings, _ place: RCPlace, _ ext: [String] = []) -> [String] {
+        s.items(at: place, extensions: ext).map(\.id)
+    }
+
+    private func on() -> RCSettings { var s = RCSettings.default; s.enabled = true; return s }
+
     @Test func defaultsAreOffWithAllActions() {
         var s = RCSettings.default
         #expect(s.enabled == false)
         #expect(s.items(at: .empty).isEmpty, "main switch off hides everything")
         s.enabled = true
-        #expect(s.items(at: .empty) == [.newFile, .newFolder, .copyPath])
-        #expect(s.items(at: .folder) == [.newFile, .newFolder, .copyPath, .copyName])
-        #expect(s.items(at: .file, extensions: ["txt"]) == [.copyPath, .copyName])
+        #expect(ids(s, .empty) == ["newFile", "newFolder", "copyPath"])
+        #expect(ids(s, .folder) == ["newFile", "newFolder", "copyPath", "copyName"])
+        #expect(ids(s, .file, ["txt"]) == ["copyPath", "copyName"])
+        #expect(!RCAction.builtIns.contains(.openIn), "Open in is per app, not a built-in row")
     }
 
     @Test func placesOnlyWhereTheActionMakesSense() {
         #expect(RCAction.copyName.allowedPlaces == [.folder, .file])
         #expect(RCAction.newFile.allowedPlaces == [.empty, .folder])
-        var s = RCSettings.default
-        s.enabled = true
+        var s = on()
         s.rules[.copyName]!.places.insert(.empty)  // not allowed: ignored
-        #expect(!s.items(at: .empty).contains(.copyName))
+        #expect(!ids(s, .empty).contains("copyName"))
     }
 
     @Test func actionSwitchedOffOrUntickedPlaceIsHidden() {
-        var s = RCSettings.default
-        s.enabled = true
+        var s = on()
         s.rules[.copyName]!.on = false
         s.rules[.copyPath]!.places.remove(.empty)
-        #expect(!s.items(at: .file, extensions: ["md"]).contains(.copyName))
-        #expect(!s.items(at: .empty).contains(.copyPath))
-        #expect(s.items(at: .folder).contains(.copyPath))
+        #expect(!ids(s, .file, ["md"]).contains("copyName"))
+        #expect(!ids(s, .empty).contains("copyPath"))
+        #expect(ids(s, .folder).contains("copyPath"))
     }
 
     @Test func fileTypesFilterFiles() {
-        var s = RCSettings.default
-        s.enabled = true
+        var s = on()
         s.rules[.copyName]!.fileTypes = ["png", "JPG"]
-        #expect(s.items(at: .file, extensions: ["png"]).contains(.copyName))
-        #expect(s.items(at: .file, extensions: ["jpg", "PNG"]).contains(.copyName), "case-insensitive")
-        #expect(!s.items(at: .file, extensions: ["png", "txt"]).contains(.copyName), "every file must match")
-        #expect(!s.items(at: .file, extensions: [""]).contains(.copyName), "no extension does not match a list")
-        #expect(s.items(at: .folder).contains(.copyName), "folders ignore the file-type list")
+        #expect(ids(s, .file, ["png"]).contains("copyName"))
+        #expect(ids(s, .file, ["jpg", "PNG"]).contains("copyName"), "case-insensitive")
+        #expect(!ids(s, .file, ["png", "txt"]).contains("copyName"), "every file must match")
+        #expect(!ids(s, .file, [""]).contains("copyName"), "no extension does not match a list")
+        #expect(ids(s, .folder).contains("copyName"), "folders ignore the file-type list")
     }
 
     @Test func fileTypesParsedFromText() {
@@ -50,10 +54,9 @@ import Testing
     }
 
     @Test func orderIsFollowed() {
-        var s = RCSettings.default
-        s.enabled = true
-        s.order = [.copyPath, .newFolder, .newFile, .copyName]
-        #expect(s.items(at: .empty) == [.copyPath, .newFolder, .newFile])
+        var s = on()
+        s.order = ["copyPath", "newFolder", "newFile", "copyName"]
+        #expect(ids(s, .empty) == ["copyPath", "newFolder", "newFile"])
     }
 
     @Test func newFileTypesCanBeHidden() {
@@ -64,25 +67,71 @@ import Testing
         #expect(s.newFileTypes(in: .text) == [.txt, .rtf, .md])
     }
 
+    @Test func addedAppShowsEverywhereAfterBuiltIns() {
+        var s = on()
+        let id = s.addApp(name: "Visual Studio Code", path: "/Applications/Visual Studio Code.app")
+        #expect(ids(s, .empty) == ["newFile", "newFolder", "copyPath", "app:" + id])
+        #expect(ids(s, .folder).last == "app:" + id)
+        #expect(ids(s, .file, ["py"]).last == "app:" + id)
+        #expect(s.items(at: .empty).last?.title == "Open in Visual Studio Code")
+    }
+
+    @Test func appRuleFiltersLikeBuiltIns() {
+        var s = on()
+        let id = s.addApp(name: "Code", path: "/Applications/Code.app")
+        s.update("app:" + id) { $0.fileTypes = ["py", "swift"]; $0.places.remove(.empty) }
+        #expect(ids(s, .file, ["py"]).contains("app:" + id))
+        #expect(!ids(s, .file, ["txt"]).contains("app:" + id))
+        #expect(!ids(s, .empty).contains("app:" + id))
+        s.update("app:" + id) { $0.on = false }
+        #expect(!ids(s, .folder).contains("app:" + id))
+    }
+
+    @Test func removeAppDropsItEverywhere() {
+        var s = on()
+        let a = s.addApp(name: "Terminal", path: "/System/Applications/Utilities/Terminal.app")
+        let b = s.addApp(name: "Warp", path: "/Applications/Warp.app")
+        s.removeApp(a)
+        #expect(s.apps.map(\.id) == [b])
+        #expect(!s.order.contains("app:" + a))
+        #expect(ids(s, .folder).last == "app:" + b)
+    }
+
+    @Test func openPlanUsesOnlyKnownApps() {
+        var s = on()
+        let id = s.addApp(name: "Terminal", path: "/System/Applications/Utilities/Terminal.app")
+        let folder = RCRequest(action: .openIn, target: "/Users/me/proj", items: [], option: id)
+        let plan = try! #require(rcOpenPlan(folder, s))
+        #expect(plan.app.path == "/System/Applications/Utilities/Terminal.app")
+        #expect(plan.urls.map(\.path) == ["/Users/me/proj"], "no selection: the window's folder")
+        let files = RCRequest(action: .openIn, target: "/Users/me/proj", items: ["/Users/me/proj/a.py", "/Users/me/proj/b.py"], option: id)
+        #expect(rcOpenPlan(files, s)?.urls.map(\.lastPathComponent) == ["a.py", "b.py"])
+        #expect(rcOpenPlan(RCRequest(action: .openIn, target: "/", items: [], option: "not-added"), s) == nil, "unknown id: nothing opens")
+        #expect(rcOpenPlan(RCRequest(action: .openIn, target: "/", items: [], option: nil), s) == nil)
+        #expect(rcOpenPlan(RCRequest(action: .newFile, target: "/", items: [], option: id), s) == nil)
+    }
+
     @Test func settingsRoundTrip() throws {
-        var s = RCSettings.default
-        s.enabled = true
+        var s = on()
         s.rules[.newFolder]!.on = false
         s.rules[.copyPath]!.fileTypes = ["py"]
-        s.order = RCAction.allCases.reversed()
+        let id = s.addApp(name: "Warp", path: "/Applications/Warp.app")
+        s.update("app:" + id) { $0.fileTypes = ["sh"] }
+        s.order.reverse()
         s.hiddenFileTypes = [.rtf]
         let data = try JSONEncoder().encode(s)
         #expect(try JSONDecoder().decode(RCSettings.self, from: data) == s)
     }
 
     @Test func settingsMissingOrUnknownKeysFallBackToDefaults() throws {
-        let json = #"{"enabled":true,"order":["copyName","formatDisk"],"rules":{"copyName":{"on":false}}}"#
+        let json = #"{"enabled":true,"order":["copyName","formatDisk","app:gone"],"rules":{"copyName":{"on":false}}}"#
         let s = try JSONDecoder().decode(RCSettings.self, from: Data(json.utf8))
         #expect(s.enabled)
-        #expect(s.order == [.copyName, .newFile, .newFolder, .copyPath], "unknown dropped, missing appended")
+        #expect(s.order == ["copyName", "newFile", "newFolder", "copyPath"], "unknown dropped, missing appended")
         #expect(s.rules[.copyName]!.on == false)
         #expect(s.rules[.copyName]!.places == RCAction.copyName.allowedPlaces, "missing places = default")
         #expect(s.rules[.newFile] == RCActionRule.default(for: .newFile))
+        #expect(s.apps.isEmpty)
     }
 
     @Test func uniqueURLSkipsTakenNames() {

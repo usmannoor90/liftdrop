@@ -5,12 +5,17 @@ import Foundation
 
 public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
     case newFile, newFolder, copyPath, copyName
+    /// Open in an app the user added; one menu item per app (see RCApp).
+    case openIn
+
+    /// The fixed rows of the menu layout, in default order.
+    public static let builtIns: [RCAction] = [.newFile, .newFolder, .copyPath, .copyName]
 
     /// Where the action makes sense at all.
     public var allowedPlaces: Set<RCPlace> {
         switch self {
         case .newFile, .newFolder: return [.empty, .folder]
-        case .copyPath: return [.empty, .folder, .file]
+        case .copyPath, .openIn: return [.empty, .folder, .file]
         case .copyName: return [.folder, .file]
         }
     }
@@ -20,6 +25,7 @@ public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
         case .newFolder: return "New Folder"
         case .copyPath: return "Copy Path"
         case .copyName: return "Copy Name"
+        case .openIn: return "Open in"
         }
     }
 
@@ -30,6 +36,7 @@ public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
         case .newFolder: return "folder.badge.plus"
         case .copyPath: return "doc.on.clipboard"
         case .copyName: return "textformat"
+        case .openIn: return "arrow.up.forward.app"
         }
     }
 }
@@ -57,34 +64,114 @@ public struct RCActionRule: Codable, Equatable {
     }
 }
 
+/// An app the user added: "Open in <name>" in Finder's menu.
+public struct RCApp: Codable, Equatable, Identifiable {
+    public var id: String
+    public var name: String
+    /// The .app bundle; Tapwise launches only apps listed here.
+    public var path: String
+    public var rule: RCActionRule
+}
+
+/// One row of the menu: a built-in action or an added app.
+public enum RCItem: Equatable {
+    case action(RCAction)
+    case app(RCApp)
+
+    /// Its key in `RCSettings.order`: the action's name, or "app:<id>".
+    public var id: String {
+        switch self {
+        case .action(let a): return a.rawValue
+        case .app(let app): return "app:" + app.id
+        }
+    }
+
+    public var title: String {
+        switch self {
+        case .action(let a): return a.title
+        case .app(let app): return "Open in \(app.name)"
+        }
+    }
+
+    public var allowedPlaces: Set<RCPlace> {
+        switch self {
+        case .action(let a): return a.allowedPlaces
+        case .app: return RCAction.openIn.allowedPlaces
+        }
+    }
+}
+
 /// The switches and menu layout. Stored as JSON at `RCNames.settingsPath`,
 /// which the sandboxed extension may read.
 public struct RCSettings: Codable, Equatable {
     public var enabled: Bool
     public var rules: [RCAction: RCActionRule]
-    /// Menu order; always holds every action exactly once.
-    public var order: [RCAction]
+    public var apps: [RCApp]
+    /// Menu order by item id; always holds every built-in and app exactly once.
+    public var order: [String]
     public var hiddenFileTypes: Set<RCFileType>
 
     public static let `default` = RCSettings(
         enabled: false,
-        rules: Dictionary(uniqueKeysWithValues: RCAction.allCases.map { ($0, .default(for: $0)) }),
-        order: RCAction.allCases, hiddenFileTypes: [])
+        rules: Dictionary(uniqueKeysWithValues: RCAction.builtIns.map { ($0, .default(for: $0)) }),
+        apps: [], order: RCAction.builtIns.map(\.rawValue), hiddenFileTypes: [])
 
-    public init(enabled: Bool, rules: [RCAction: RCActionRule], order: [RCAction], hiddenFileTypes: Set<RCFileType>) {
+    public init(enabled: Bool, rules: [RCAction: RCActionRule], apps: [RCApp], order: [String], hiddenFileTypes: Set<RCFileType>) {
         self.enabled = enabled
         self.rules = rules
+        self.apps = apps
         self.order = order
         self.hiddenFileTypes = hiddenFileTypes
     }
 
+    /// Every row, in menu order.
+    public var allItems: [RCItem] { order.compactMap(item) }
+
+    public func item(_ id: String) -> RCItem? {
+        if id.hasPrefix("app:") { return apps.first { "app:" + $0.id == id }.map(RCItem.app) }
+        return RCAction(rawValue: id).flatMap { RCAction.builtIns.contains($0) ? .action($0) : nil }
+    }
+
+    public func rule(_ id: String) -> RCActionRule? {
+        switch item(id) {
+        case .action(let a)?: return rules[a] ?? .default(for: a)
+        case .app(let app)?: return app.rule
+        case nil: return nil
+        }
+    }
+
+    public mutating func update(_ id: String, _ change: (inout RCActionRule) -> Void) {
+        switch item(id) {
+        case .action(let a)?:
+            var r = rules[a] ?? .default(for: a)
+            change(&r)
+            rules[a] = r
+        case .app(let app)?:
+            if let i = apps.firstIndex(where: { $0.id == app.id }) { change(&apps[i].rule) }
+        case nil: break
+        }
+    }
+
+    /// Adds "Open in <name>" at the end of the menu; returns its id.
+    @discardableResult
+    public mutating func addApp(name: String, path: String) -> String {
+        let id = UUID().uuidString
+        apps.append(RCApp(id: id, name: name, path: path, rule: .default(for: .openIn)))
+        order.append("app:" + id)
+        return id
+    }
+
+    public mutating func removeApp(_ id: String) {
+        apps.removeAll { $0.id == id }
+        order.removeAll { $0 == "app:" + id }
+    }
+
     /// The menu for a right-click, in order. `extensions`: one per selected
-    /// file (only used at `.file`); every one must be in the action's list.
-    public func items(at place: RCPlace, extensions: [String] = []) -> [RCAction] {
+    /// file (only used at `.file`); every one must be in the item's list.
+    public func items(at place: RCPlace, extensions: [String] = []) -> [RCItem] {
         guard enabled else { return [] }
-        return order.filter { a in
-            let r = rules[a] ?? .default(for: a)
-            guard r.on, a.allowedPlaces.contains(place), r.places.contains(place) else { return false }
+        return allItems.filter { item in
+            guard let r = rule(item.id), r.on, item.allowedPlaces.contains(place), r.places.contains(place) else { return false }
             guard place == .file, !r.fileTypes.isEmpty else { return true }
             let wanted = Set(r.fileTypes.map { $0.lowercased() })
             return extensions.allSatisfy { wanted.contains($0.lowercased()) }
@@ -96,28 +183,38 @@ public struct RCSettings: Codable, Equatable {
     }
 
     // Files from older or newer Tapwise versions may lack keys or name unknown
-    // actions: keep what is understood, default the rest.
-    private enum CodingKeys: String, CodingKey { case enabled, rules, order, hiddenFileTypes }
+    // items: keep what is understood, default the rest.
+    private enum CodingKeys: String, CodingKey { case enabled, rules, apps, order, hiddenFileTypes }
     private struct LooseRule: Decodable { var on: Bool?; var places: [String]?; var fileTypes: [String]? }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
         let raw = (try? c.decodeIfPresent([String: LooseRule].self, forKey: .rules)) ?? [:]
-        rules = Dictionary(uniqueKeysWithValues: RCAction.allCases.map { a in
+        rules = Dictionary(uniqueKeysWithValues: RCAction.builtIns.map { a in
             let d = RCActionRule.default(for: a)
             guard let r = raw[a.rawValue] else { return (a, d) }
             return (a, RCActionRule(on: r.on ?? d.on,
                                     places: r.places.map { Set($0.compactMap(RCPlace.init(rawValue:))) } ?? d.places,
                                     fileTypes: r.fileTypes ?? d.fileTypes))
         })
-        var o: [RCAction] = []
-        for s in (try? c.decodeIfPresent([String].self, forKey: .order)) ?? [] {
-            if let a = RCAction(rawValue: s), !o.contains(a) { o.append(a) }
-        }
-        order = o + RCAction.allCases.filter { !o.contains($0) }
+        apps = (try? c.decodeIfPresent([RCApp].self, forKey: .apps)) ?? []
         hiddenFileTypes = Set(((try? c.decodeIfPresent([String].self, forKey: .hiddenFileTypes)) ?? []).compactMap(RCFileType.init(rawValue:)))
+        order = []
+        let all = RCAction.builtIns.map(\.rawValue) + apps.map { "app:" + $0.id }
+        for id in (try? c.decodeIfPresent([String].self, forKey: .order)) ?? [] where all.contains(id) && !order.contains(id) {
+            order.append(id)
+        }
+        order += all.filter { !order.contains($0) }
     }
+}
+
+/// Open in: which app, and what to open. nil unless the request names an app
+/// the user added (requests can come from any local program).
+public func rcOpenPlan(_ req: RCRequest, _ settings: RCSettings) -> (app: URL, urls: [URL])? {
+    guard req.action == .openIn, let id = req.option, let app = settings.apps.first(where: { $0.id == id }) else { return nil }
+    let paths = req.items.isEmpty ? [req.target] : req.items
+    return (URL(fileURLWithPath: app.path), paths.map { URL(fileURLWithPath: $0) })
 }
 
 /// "png, .JPG heic" -> ["png", "jpg", "heic"]: what the user types in a file-types box.
@@ -265,7 +362,7 @@ public func rcCreate(_ req: RCRequest, fm: FileManager = .default) throws -> URL
         let url = rcUniqueURL(in: dir, base: "untitled folder", ext: nil, exists: exists)
         try fm.createDirectory(at: url, withIntermediateDirectories: false)
         return url
-    default:
+    case .copyPath, .copyName, .openIn:
         throw RCError.unsupported
     }
 }

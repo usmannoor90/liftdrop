@@ -47,22 +47,42 @@ final class TapwiseFinderSync: FIFinderSync {
         // From the URLs alone (hasDirectoryPath): Finder waits for this menu, so no disk reads.
         let files = selected.filter { !$0.hasDirectoryPath }
         let place: RCPlace = selected.isEmpty ? .empty : files.isEmpty ? .folder : .file
-        var actions = settings.items(at: place, extensions: files.map(\.pathExtension))
+        var items = settings.items(at: place, extensions: files.map(\.pathExtension))
         // New items go into one folder: not offered on several folders at once.
-        if place == .folder, selected.count > 1 { actions.removeAll { $0 == .newFile || $0 == .newFolder } }
+        if place == .folder, selected.count > 1 { items.removeAll { $0 == .action(.newFile) || $0 == .action(.newFolder) } }
 
         let m = NSMenu(title: "")
-        for a in actions {
-            let item = NSMenuItem(title: a.title, action: Self.selector[a], keyEquivalent: "")
-            item.image = NSImage(systemSymbolName: a.symbol, accessibilityDescription: nil)
-            if a == .newFile {
-                guard let sub = newFileMenu() else { continue }
-                item.action = nil
-                item.submenu = sub
+        for item in items {
+            switch item {
+            case .action(let a):
+                let i = NSMenuItem(title: a.title, action: Self.selector[a], keyEquivalent: "")
+                i.image = NSImage(systemSymbolName: a.symbol, accessibilityDescription: nil)
+                if a == .newFile {
+                    guard let sub = newFileMenu() else { continue }
+                    i.action = nil
+                    i.submenu = sub
+                }
+                m.addItem(i)
+            case .app(let app):
+                let i = NSMenuItem(title: item.title, action: #selector(openIn(_:)), keyEquivalent: "")
+                i.image = Self.icon(app.path)
+                // Finder copies menu items across processes: only the tag survives.
+                i.tag = settings.apps.firstIndex(of: app)!
+                m.addItem(i)
             }
-            m.addItem(item)
         }
         return m.items.isEmpty ? nil : m
+    }
+
+    private static var icons: [String: NSImage] = [:]
+
+    /// The app's own icon at menu size, cached: Finder waits for the menu.
+    private static func icon(_ path: String) -> NSImage {
+        if let i = icons[path] { return i }
+        let i = NSWorkspace.shared.icon(forFile: path)
+        i.size = NSSize(width: 16, height: 16)
+        icons[path] = i
+        return i
     }
 
     private static let selector: [RCAction: Selector] = [
@@ -132,9 +152,22 @@ final class TapwiseFinderSync: FIFinderSync {
 
     @objc func newFolder(_ sender: AnyObject?) { send(.newFolder, option: nil) }
 
+    @objc func openIn(_ sender: AnyObject?) {
+        guard let item = sender as? NSMenuItem, settings.apps.indices.contains(item.tag) else { return }
+        let c = FIFinderSyncController.default()
+        let items = (c.selectedItemURLs() ?? []).map(\.path)
+        guard let dir = c.targetedURL(),
+              let s = RCRequest(action: .openIn, target: dir.path, items: items, option: settings.apps[item.tag].id).encoded() else { NSSound.beep(); return }
+        queue(s)
+    }
+
     private func send(_ action: RCAction, option: String?) {
         guard let dir = createTarget(),
               let s = RCRequest(action: action, target: dir.path, items: [], option: option).encoded() else { NSSound.beep(); return }
+        queue(s)
+    }
+
+    private func queue(_ s: String) {
         pending.append(s)
         if NSRunningApplication.runningApplications(withBundleIdentifier: RCNames.appID).isEmpty {
             launchTapwise()

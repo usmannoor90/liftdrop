@@ -40,13 +40,17 @@ enum RCExtension {
     static func set(_ on: Bool) { _ = pluginkit(["-e", on ? "use" : "ignore", "-i", RCNames.extensionID]) }
 }
 
+/// Editors and terminals offered under "Add app" when installed.
+private let suggestedApps = [
+    "com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92", "dev.zed.Zed", "com.sublimetext.4", "com.apple.dt.Xcode",
+    "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty", "com.apple.TextEdit",
+]
+
 struct RightClickPage: View {
     @StateObject private var settings = Box(RCStore.load())
     @StateObject private var registered = Box(true)
-    /// What the user is typing in each file-types box (saved parsed, shown as typed).
-    @StateObject private var typesText = Box(Dictionary(uniqueKeysWithValues: RCAction.allCases.map {
-        ($0, RCStore.load().rules[$0]?.fileTypes.joined(separator: ", ") ?? "")
-    }))
+    /// What the user is typing in each file-types box, by item id (saved parsed, shown as typed).
+    @StateObject private var typesText = Box([String: String]())
 
     private static let help: [RCAction: String] = [
         .newFile: "Make a new file where you right-clicked. Never replaces a file.",
@@ -63,7 +67,7 @@ struct RightClickPage: View {
                 Toggle(isOn: Binding(get: { settings.value.enabled }, set: setEnabled)) {
                     VStack(alignment: .leading, spacing: 4) {
                         Label("Tapwise items in Finder\u{2019}s right-click menu", systemImage: "contextualmenu.and.cursorarrow").font(.headline)
-                        Text("Adds the actions below to the menu you get when you right-click in a Finder window, on every drive. Changes show on your next right-click.")
+                        Text("Adds the items below to the menu you get when you right-click in a Finder window, on every drive. Changes show on your next right-click.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -75,20 +79,20 @@ struct RightClickPage: View {
             }
 
             Section {
-                ForEach(settings.value.order, id: \.self) { a in row(a) }
+                ForEach(settings.value.allItems, id: \.id) { item in row(item) }
                     .onMove { from, to in update { $0.order.move(fromOffsets: from, toOffset: to) } }
             } header: {
                 HStack {
                     Text("Menu layout")
                     Spacer()
-                    Button("Enable all") { update { s in for a in RCAction.allCases { s.rules[a]?.on = true } } }
-                    Button("Disable all") { update { s in for a in RCAction.allCases { s.rules[a]?.on = false } } }
+                    addAppMenu
+                    Button("Enable all") { setAll(true) }
+                    Button("Disable all") { setAll(false) }
                     Button("Reset") { reset() }
                 }
                 .controlSize(.small)
             } footer: {
-                Text("Drag a row to change its place in Finder\u{2019}s menu. Tick where each item shows: right-clicking empty space in a window, a folder, or files. For files you can list types, like \u{201C}png, jpg\u{201D}; leave it empty for every type.")
-                    .fixedSize(horizontal: false, vertical: true)
+                footerText("Drag a row, or use the arrows, to change its place in Finder\u{2019}s menu. Tick where each item shows: right-clicking empty space in a window, a folder, or files. For files you can list types, like \u{201C}png, jpg\u{201D}; leave it empty for every type. Add any app to get \u{201C}Open in\u{201D} for it: a folder opens in it (a terminal opens there), files open in it.")
             }
             .disabled(!settings.value.enabled)
 
@@ -112,58 +116,133 @@ struct RightClickPage: View {
                 Text("New File types")
             } footer: {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Works in Finder windows on every drive, not on the Desktop. If the items don\u{2019}t show, check that Tapwise is on in System Settings \u{2192} General \u{2192} Login Items & Extensions \u{2192} Finder.")
-                        .fixedSize(horizontal: false, vertical: true)
+                    footerText("Works in Finder windows on every drive, not on the Desktop. If the items don\u{2019}t show, check that Tapwise is on in System Settings \u{2192} General \u{2192} Login Items & Extensions \u{2192} Finder.")
                     Button("Open Login Items & Extensions") {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .disabled(!settings.value.enabled || !(settings.value.rules[.newFile]?.on ?? true))
+            .disabled(!settings.value.enabled || settings.value.rules[.newFile]?.on == false)
         }
         .onAppear(perform: syncWithSystem)
     }
 
-    @ViewBuilder private func row(_ a: RCAction) -> some View {
-        let rule = settings.value.rules[a] ?? .default(for: a)
+    // MARK: Rows
+
+    @ViewBuilder private func row(_ item: RCItem) -> some View {
+        let rule = settings.value.rule(item.id) ?? .default(for: .openIn)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary).help("Drag to reorder")
+                icon(item).frame(width: 18, height: 18)
                 VStack(alignment: .leading, spacing: 2) {
-                    Label(a.title, systemImage: a.symbol).font(.headline)
-                    Text(Self.help[a] ?? "").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(item.title).font(.headline)
+                    Text(subtitle(item)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 12)
-                Toggle("", isOn: Binding(get: { rule.on }, set: { on in update { $0.rules[a]?.on = on } }))
+                moveButtons(item)
+                if case .app(let app) = item {
+                    Button { update { $0.removeApp(app.id) } } label: { Image(systemName: "trash") }
+                        .buttonStyle(.borderless).help("Remove \(item.title)")
+                }
+                Toggle("", isOn: Binding(get: { rule.on }, set: { on in update { $0.update(item.id) { $0.on = on } } }))
                     .toggleStyle(.switch).labelsHidden()
             }
             HStack(spacing: 14) {
-                ForEach(RCPlace.allCases, id: \.self) { p in
-                    if a.allowedPlaces.contains(p) {
-                        Toggle(Self.placeName[p]!, isOn: Binding(
-                            get: { rule.places.contains(p) },
-                            set: { on in update { if on { $0.rules[a]?.places.insert(p) } else { $0.rules[a]?.places.remove(p) } } }))
-                            .toggleStyle(.checkbox)
-                    } else {
-                        Text("\(Self.placeName[p]!) \u{2013}").foregroundStyle(.tertiary).help("Doesn\u{2019}t apply to \(a.title)")
-                    }
+                ForEach(RCPlace.allCases.filter(item.allowedPlaces.contains), id: \.self) { p in
+                    Toggle(Self.placeName[p]!, isOn: Binding(
+                        get: { rule.places.contains(p) },
+                        set: { on in update { $0.update(item.id) { r in if on { r.places.insert(p) } else { r.places.remove(p) } } } }))
+                        .toggleStyle(.checkbox)
                 }
-                if a.allowedPlaces.contains(.file), rule.places.contains(.file) {
-                    TextField("All file types", text: Binding(
-                        get: { typesText.value[a] ?? "" },
+                if item.allowedPlaces.contains(.file), rule.places.contains(.file) {
+                    TextField("File types", text: Binding(
+                        get: { typesText.value[item.id] ?? rule.fileTypes.joined(separator: ", ") },
                         set: { text in
-                            typesText.value[a] = text
-                            update { $0.rules[a]?.fileTypes = rcParseExtensions(text) }
-                        }))
+                            typesText.value[item.id] = text
+                            update { $0.update(item.id) { $0.fileTypes = rcParseExtensions(text) } }
+                        }), prompt: Text("All file types"))
+                        .labelsHidden()
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: 200)
                         .help("File extensions, e.g. png, jpg. Empty: every file.")
                 }
             }
-            .padding(.leading, 26)
+            .padding(.leading, 54)
             .disabled(!rule.on)
         }
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder private func icon(_ item: RCItem) -> some View {
+        switch item {
+        case .action(let a): Image(systemName: a.symbol).foregroundStyle(Color.accentColor)
+        case .app(let app): Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable()
+        }
+    }
+
+    private func subtitle(_ item: RCItem) -> String {
+        switch item {
+        case .action(let a): return Self.help[a] ?? ""
+        case .app(let app):
+            return FileManager.default.fileExists(atPath: app.path) ? app.path : "Not found: \(app.path)"
+        }
+    }
+
+    private func moveButtons(_ item: RCItem) -> some View {
+        let i = settings.value.order.firstIndex(of: item.id) ?? 0
+        return HStack(spacing: 2) {
+            Button { move(item.id, by: -1) } label: { Image(systemName: "chevron.up") }
+                .disabled(i == 0).help("Move up")
+            Button { move(item.id, by: 1) } label: { Image(systemName: "chevron.down") }
+                .disabled(i == settings.value.order.count - 1).help("Move down")
+        }
+        .buttonStyle(.borderless)
+    }
+
+    // MARK: Add app
+
+    private var addAppMenu: some View {
+        Menu {
+            let added = Set(settings.value.apps.map(\.path))
+            let found = suggestedApps.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
+                .filter { !added.contains($0.path) }
+            ForEach(found, id: \.self) { url in
+                Button { addApp(url) } label: {
+                    Label { Text(appName(url)) } icon: { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)) }
+                }
+            }
+            if !found.isEmpty { Divider() }
+            Button("Other App\u{2026}") { chooseApp() }
+        } label: {
+            Label("Add app", systemImage: "plus")
+        }
+        .fixedSize()
+    }
+
+    private func appName(_ url: URL) -> String {
+        (FileManager.default.displayName(atPath: url.path) as NSString).deletingPathExtension
+    }
+
+    private func addApp(_ url: URL) {
+        update { $0.addApp(name: appName(url), path: url.path) }
+    }
+
+    private func chooseApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.prompt = "Add"
+        panel.message = "Choose an app for \u{201C}Open in\u{201D} in Finder\u{2019}s right-click menu."
+        if panel.runModal() == .OK, let url = panel.url { addApp(url) }
+    }
+
+    // MARK: Changes
+
+    private func footerText(_ s: String) -> some View {
+        Text(s).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func update(_ change: (inout RCSettings) -> Void) {
@@ -171,12 +250,28 @@ struct RightClickPage: View {
         RCStore.save(settings.value)
     }
 
+    private func move(_ id: String, by step: Int) {
+        update { s in
+            guard let i = s.order.firstIndex(of: id), s.order.indices.contains(i + step) else { return }
+            s.order.swapAt(i, i + step)
+        }
+    }
+
+    private func setAll(_ on: Bool) {
+        update { s in for id in s.order { s.update(id) { $0.on = on } } }
+    }
+
+    /// Back to the built-in defaults; added apps stay, switched on, at the end.
     private func reset() {
-        let enabled = settings.value.enabled
-        settings.value = .default
-        settings.value.enabled = enabled
-        typesText.value = Dictionary(uniqueKeysWithValues: RCAction.allCases.map { ($0, "") })
-        RCStore.save(settings.value)
+        update { s in
+            let apps = s.apps.map { app -> RCApp in var a = app; a.rule = .default(for: .openIn); return a }
+            let enabled = s.enabled
+            s = .default
+            s.enabled = enabled
+            s.apps = apps
+            s.order += apps.map { "app:" + $0.id }
+        }
+        typesText.value = [:]
     }
 
     private func setEnabled(_ on: Bool) {
