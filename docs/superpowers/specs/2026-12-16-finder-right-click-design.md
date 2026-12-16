@@ -41,12 +41,16 @@ they use.
 
 ## The actions (QuickRight parity)
 
+Checked against the menu text inside the QuickRight 2.3 installed on the
+user's Mac (its Finder extension's English strings), not only its store page.
+The settings page also gets **Enable all / Disable all** and **Reset order**.
+
 Grouped as they appear in the menu. Each is one switch on the settings page.
 "Default" is the switch's starting state.
 
 | Group | Action | Default | Done by |
 |---|---|---|---|
-| New | New File ▸ Text, Markdown, Word, Excel, PowerPoint, Pages, HTML, Python, Swift, Shell, + user templates | on | Tapwise |
+| New | New File ▸ Text, Rich Text, Markdown, Word, Excel, PowerPoint, Pages, Numbers, Keynote, WPS Writer / Spreadsheet / Presentation, HTML, Python, Swift, Shell, + user templates | on | Tapwise |
 | New | New Folder (inside the right-clicked folder) | on | Tapwise |
 | Edit | Cut / Paste (move) | on | Tapwise |
 | Edit | Copy To ▸ / Move To ▸ (user's folders + last 5 used) | on | Tapwise |
@@ -65,6 +69,10 @@ Grouped as they appear in the menu. Each is one switch on the settings page.
 | Image | Compress Image | on | Tapwise |
 | Image | Pick Colour from Screen (copies hex) | off | Tapwise |
 | Icon | Extract Icon (PNG / ICNS) / Set Custom Icon… / Remove Custom Icon | off | Tapwise |
+| Icon | Folder colour ▸ Red, Orange, Yellow, Green, Mint, Teal, Blue, Indigo, Purple, Pink, Brown, Gray | off | Tapwise |
+| Image | Extract Colours (main colours of an image, click one to copy hex) | off | Tapwise |
+| Open | Open Containing Folder in ▸ terminal / editor (on a file); Open Project in ▸ editor (on a folder) | on | Tapwise |
+| Dev | Clear Xcode DerivedData (moves `~/Library/Developer/Xcode/DerivedData` contents to Trash, asks first) | off | Tapwise |
 
 Actions that make a new item select it in Finder afterwards. Image and archive
 actions write new files next to the originals, never in place.
