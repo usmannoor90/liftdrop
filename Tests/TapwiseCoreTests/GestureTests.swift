@@ -13,6 +13,10 @@ final class Fake {
     var btn = false
     var key = 99.0
     var ev: [String] = []
+    var overlay = false
+    var timers: [() -> Void] = []
+    /// Runs the timers the engine set (the held release of a tap).
+    func fireTimers() { let t = timers; timers = []; t.forEach { $0() } }
 
     /// Installs fakes into the engine and returns a fresh Gestures.
     func install() -> Gestures {
@@ -21,6 +25,8 @@ final class Fake {
         env.cursor = { [unowned self] in cur }
         env.physicalButtonDown = { [unowned self] in btn }
         env.secondsSinceKeypress = { [unowned self] in key }
+        env.selectionOverlayAt = { [unowned self] _ in overlay }
+        env.after = { [unowned self] _, fn in timers.append(fn) }
         env.post = { [unowned self] type, _, _, clickState, _ in
             let names: [CGEventType: String] = [.leftMouseDown: "Ldown", .leftMouseUp: "Lup",
                                                 .rightMouseDown: "Rdown", .rightMouseUp: "Rup"]
@@ -262,6 +268,53 @@ extension Engine_ {
         }
         @Test func rightClickOffPostsNothing() {
             #expect(run { f, g in features.rightClick = false; f.frames(g, 2, 0.08) } == [])
+        }
+        // A screen-selection tool (screenshot, recording, Claude's selector)
+        // acts on a click at once, so there a tap holds the button until it's
+        // clear no drag follows: tap-tap-drag then reaches it as one press.
+        @Test func selectionToolTapReleasesAfterTheArmWindow() {
+            #expect(run { f, g in f.overlay = true; f.frames(g, 1, 0.08) } == ["Ldown1"])
+            #expect(run { f, g in f.overlay = true; f.frames(g, 1, 0.08); f.gap(0.2); f.fireTimers() } == TAP)
+        }
+        @Test func selectionToolTapDragIsOnePress() {
+            #expect(run { f, g in
+                f.overlay = true
+                f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16)
+                f.fireTimers()
+            } == DRAG)
+        }
+        @Test func selectionToolHeldPressIsNotMistakenForAPhysicalOne() {
+            // macOS reports our own held press as the button being down.
+            #expect(run { f, g in
+                f.overlay = true
+                f.frames(g, 1, 0.08); f.btn = true; f.gap(0.1)
+                f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16)
+                f.fireTimers()
+            } == DRAG)
+        }
+        @Test func selectionToolDoubleTapStillDoubleClicks() {
+            #expect(run { f, g in
+                f.overlay = true
+                f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.08); f.fireTimers()
+            } == DOUBLE)
+        }
+        @Test func selectionToolScrollAfterTapReleases() {
+            #expect(run { f, g in
+                f.overlay = true
+                f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 2, 0.4, travel: 0.2); f.fireTimers()
+            } == TAP)
+        }
+        @Test func selectionToolTimerDuringSecondTouchWaits() {
+            // The release timer fires while the finger is back down: keep holding.
+            #expect(run { f, g in
+                f.overlay = true
+                f.frames(g, 1, 0.08); f.gap(0.1)
+                let down = f.T
+                f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16) {
+                    if f.T > down + 0.05 { f.fireTimers() }  // finger already back down
+                    return f.T
+                }
+            } == DRAG)
         }
         @Test func fingerRecordLayoutMatchesMultitouchSupport() {
             #expect(MemoryLayout<MTFinger>.stride == 96)
