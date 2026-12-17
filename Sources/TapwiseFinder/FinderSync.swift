@@ -46,16 +46,31 @@ final class TapwiseFinderSync: FIFinderSync {
     // MARK: Cut badges
 
     /// Cut files get a scissors badge until they are pasted or the cut ends.
-    /// One copy at a time: an exclusive lock on a file in our container. The lock
-    /// goes away when its holder quits, so a later copy takes over by itself.
-    private static var lockFD: Int32 = -1
-    static func isOnlyCopy() -> Bool {
-        if lockFD >= 0 { return true }
-        let fd = open(NSTemporaryDirectory() + "menu.lock", O_CREAT | O_RDWR, 0o600)
+    /// After an update the old copy keeps running beside the new one: a copy whose
+    /// program file was replaced stays quiet. (A lock held for good can't do this:
+    /// each file picker runs its own copy, and that copy would take it from Finder's.)
+    private static let ownInode = programInode()
+    private static func programInode() -> UInt64 {
+        var st = stat()
+        return stat(Bundle.main.executablePath ?? "", &st) == 0 ? UInt64(st.st_ino) : 0
+    }
+    static func isCurrentCopy() -> Bool { programInode() == ownInode }
+
+    /// Whether this copy answers this right-click (see rcClaimMenu).
+    static func claimMenu() -> Bool {
+        let fd = open(NSTemporaryDirectory() + "menu.claim", O_CREAT | O_RDWR, 0o600)
         guard fd >= 0 else { return true }  // can't tell: better a doubled menu than none
-        if flock(fd, LOCK_EX | LOCK_NB) == 0 { lockFD = fd; return true }
-        close(fd)
-        return false
+        defer { close(fd) }  // also lets go of the lock
+        flock(fd, LOCK_EX)
+        var buf = [UInt8](repeating: 0, count: 64)
+        let n = pread(fd, &buf, buf.count, 0)
+        let last = n > 0 ? String(decoding: buf[0..<n], as: UTF8.self) : nil
+        let now = Date().timeIntervalSince1970, pid = getpid()
+        guard rcClaimMenu(last: last, now: now, pid: pid) else { return false }
+        let mine = Array("\(now) \(pid)".utf8)
+        ftruncate(fd, 0)
+        _ = pwrite(fd, mine, mine.count, 0)
+        return true
     }
 
     private func badge(_ paths: [String]) {
@@ -99,7 +114,10 @@ final class TapwiseFinderSync: FIFinderSync {
     override func menu(for kind: FIMenuKind) -> NSMenu? {
         // macOS sometimes runs two copies of this extension (after an update) and
         // Finder merges their menus: only the copy holding the lock answers.
-        guard Self.isOnlyCopy() else { return nil }
+        // File pickers in other apps (upload windows) run their own copy too, but
+        // our actions do nothing there: show the items in Finder only.
+        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" else { return nil }
+        guard Self.isCurrentCopy(), Self.claimMenu() else { return nil }
         guard kind == .contextualMenuForItems || kind == .contextualMenuForContainer else { return nil }
         let selected = kind == .contextualMenuForItems ? (FIFinderSyncController.default().selectedItemURLs() ?? []) : []
         // From the URLs alone (hasDirectoryPath): Finder waits for this menu, so no disk reads.

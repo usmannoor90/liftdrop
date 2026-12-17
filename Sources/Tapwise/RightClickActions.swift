@@ -1,5 +1,8 @@
 import AppKit
 import TapwiseCore
+import os
+
+private let rcLog = Logger(subsystem: "io.github.usmannoor90.Tapwise", category: "finder")
 
 /// Does the file work for Tapwise's Finder right-click menu. The sandboxed
 /// extension can't change files, so it posts each click here.
@@ -25,8 +28,9 @@ final class RightClickActions {
         let dnc = DistributedNotificationCenter.default()
         dnc.addObserver(forName: .init(RCNames.request), object: nil, queue: .main) { [weak self] n in
             // Any local program can post this: decode strictly, act only on known actions.
-            guard let self, let s = n.object as? String, let req = RCRequest.decode(s),
-                  self.verifier.accept(req) else { return }
+            guard let self, let s = n.object as? String, let req = RCRequest.decode(s) else { return }
+            guard self.verifier.accept(req) else { rcLog.debug("request \(req.action.rawValue, privacy: .public): refused"); return }
+            rcLog.debug("request \(req.action.rawValue, privacy: .public): ok")
             self.handle(req)
         }
         // The extension holds clicks made while Tapwise was starting until it hears this.

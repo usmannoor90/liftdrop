@@ -608,3 +608,18 @@ struct RCCutBroadcastTests {
         #expect(rcCutDecode(b) == RCCut(count: 2, paths: []))
     }
 }
+
+/// Finder asks every running copy of the extension for its menu; only one may answer.
+@Suite struct RCMenuClaimTests {
+    @Test func secondCopyOnTheSameRightClickStaysQuiet() {
+        #expect(!rcClaimMenu(last: "100.0 11", now: 100.05, pid: 22))
+    }
+    @Test func firstClaimAndLaterRightClicksAnswer() {
+        #expect(rcClaimMenu(last: nil, now: 100, pid: 22))
+        #expect(rcClaimMenu(last: "100.0 11", now: 101.5, pid: 22))  // next right-click, any copy
+        #expect(rcClaimMenu(last: "100.0 22", now: 100.05, pid: 22))  // asked again itself
+    }
+    @Test func unreadableClaimDoesNotHideTheMenu() {
+        #expect(rcClaimMenu(last: "garbage", now: 100, pid: 22))
+    }
+}

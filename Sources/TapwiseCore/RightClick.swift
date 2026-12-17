@@ -714,3 +714,15 @@ public func rcCutDecode(_ s: String?) -> RCCut {
     if let n = Int(s) { return RCCut(count: n, paths: []) }
     return (try? JSONDecoder().decode(RCCut.self, from: Data(s.utf8))) ?? RCCut(count: 0, paths: [])
 }
+
+/// Finder sometimes runs two copies of the extension and merges their menus,
+/// asking both within milliseconds of one right-click. Each file picker runs its
+/// own copy too, which must answer. So the first copy to claim a right-click
+/// answers it and others stay quiet for that moment. `last` is the previous
+/// claim, "<time> <pid>".
+public let RC_MENU_CLAIM_WINDOW = 0.5  // seconds; far below the time between two right-clicks
+public func rcClaimMenu(last: String?, now: Double, pid: Int32) -> Bool {
+    guard let parts = last?.split(separator: " "), parts.count == 2,
+          let t = Double(parts[0]), let p = Int32(parts[1]) else { return true }
+    return p == pid || now - t > RC_MENU_CLAIM_WINDOW
+}

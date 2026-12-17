@@ -8,6 +8,10 @@ All notable changes. Each version's section becomes its GitHub release notes
 ### Added
 - A **Support TouchSnap ☕** button on About & Help, and links on the README, website and GitHub page, to [Patreon](https://www.patreon.com/TouchSnap). TouchSnap stays free; nothing is locked.
 
+### Fixed
+- Finder no longer shows TouchSnap’s right-click items twice. And after you used a browser’s upload window, Finder could show none of them; it now always does.
+- TouchSnap’s items no longer appear in other apps’ upload and save windows, where they did nothing. Press ⌘⇧. there to show hidden files.
+
 ## [2.8.1] - 2026-12-17
 
 ### Changed
