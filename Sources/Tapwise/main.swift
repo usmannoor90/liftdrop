@@ -129,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let openItem = item("Open LiftDrop\u{2026}", nil, "macwindow") { [weak self] in self?.open(nil) }
         openItem.keyEquivalent = ","
         menu.addItem(openItem)
-        menu.addItem(item("Try Your Gestures\u{2026}", nil, "sparkles") { [weak self] in self?.open(.trackpad) })
+        menu.addItem(item("Try Your Gestures\u{2026}", nil, "sparkles") { [weak self] in self?.open(.tryIt) })
 
         menu.addItem(.separator())
         menu.addItem(sectionHeader("Quick Switches"))
@@ -149,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let login = item("Start at Login", nil, "power") { Prefs.setStartAtLogin(!Prefs.startAtLogin) }
         login.state = Prefs.startAtLogin ? .on : .off
         menu.addItem(login)
-        menu.addItem(item("About LiftDrop", nil, "info.circle") { [weak self] in self?.open(.liftDrop) })
+        menu.addItem(item("About LiftDrop", nil, "info.circle") { [weak self] in self?.open(.about) })
         menu.addItem(.separator())
         let quit = item("Quit LiftDrop", nil, nil) { NSApp.terminate(nil) }
         quit.keyEquivalent = "q"

@@ -14,21 +14,41 @@ extension SettingsPage: Identifiable {
     public var id: String { rawValue }
     var symbol: String {
         switch self {
-        case .trackpad: return "hand.tap"
-        case .finder: return "folder"
-        case .liftDrop: return "gearshape"
+        case .getStarted: return "checklist"
+        case .tapping: return "hand.tap"
+        case .dragging: return "hand.draw"
+        case .rightClick: return "cursorarrow.click.2"
+        case .tryIt: return "sparkles"
+        case .keys: return "keyboard"
+        case .cutPaste: return "scissors"
+        case .rightClickMenu: return "contextualmenu.and.cursorarrow"
+        case .general: return "gearshape"
+        case .about: return "questionmark.circle"
         }
     }
     static let windowID = NSUserInterfaceItemIdentifier("settings")
     /// The page viewed last, so the window reopens where you left it.
     static var last: SettingsPage {
-        get { SettingsPage(stored: UserDefaults.standard.string(forKey: "settingsPage")) }
+        get { SettingsPage(stored: UserDefaults.standard.string(forKey: "settingsPage"), setupDone: SetupCheck.allGood) }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "settingsPage") }
     }
 }
 
+/// The setup problems right now, checked once a second while the window is open.
+final class SetupState: ObservableObject {
+    @Published var issues = SetupState.current()
+    // Static: a parent redraw makes new views, and a per-view timer would restart before it fires.
+    static let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    static func current() -> [SetupIssue] {
+        setupIssues(granted: SetupCheck.accessibilityGranted,
+                    macTapToClickOn: SetupCheck.macTapToClickOn, macDraggingOn: SetupCheck.macDraggingOn)
+    }
+    func refresh() { let now = Self.current(); if now != issues { issues = now } }
+}
+
 struct RootView: View {
     @StateObject private var nav: Box<SettingsPage?>
+    @StateObject private var setup = SetupState()
     /// nil: the page viewed last.
     init(page: SettingsPage?) {
         if let page { SettingsPage.last = page }  // onChange skips the first value
@@ -36,67 +56,133 @@ struct RootView: View {
     }
 
     var body: some View {
+        let page = nav.value ?? .tapping
         NavigationSplitView {
-            List(SettingsPage.allCases, selection: $nav.value) { p in
-                Label(p.rawValue, systemImage: p.symbol).tag(p)
+            List(selection: $nav.value) {
+                ForEach(SettingsGroup.allCases, id: \.self) { group in
+                    Section {
+                        ForEach(group.pages) { row($0) }
+                    } header: {
+                        if !group.rawValue.isEmpty { Text(group.rawValue) }
+                    }
+                }
             }
-            .navigationSplitViewColumnWidth(180)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 200)
         } detail: {
             // Native grouped forms (like System Settings): the system draws the
             // sections, so they follow light/dark, accent color and Liquid Glass.
             Group {
-                switch nav.value ?? .trackpad {
-                case .trackpad: TrackpadPage()
-                case .finder: RightClickPage()
-                case .liftDrop: LiftDropPage()
+                switch page {
+                case .getStarted: GetStartedPage(setup: setup) { nav.value = .tryIt }
+                case .tapping: TappingPage()
+                case .dragging: DraggingPage()
+                case .rightClick: RightClickGesturePage()
+                case .tryIt: TryItPage()
+                case .keys: KeysPage()
+                case .cutPaste: CutPastePage()
+                case .rightClickMenu: RightClickPage()
+                case .general: GeneralPage()
+                case .about: AboutPage()
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle((nav.value ?? .trackpad).rawValue)
+            .navigationTitle(page.rawValue)
         }
+        .onReceive(SetupState.tick) { _ in setup.refresh() }
         .onChange(of: nav.value) {
             guard let p = $0 else { nav.value = SettingsPage.last; return }  // ⌘-click deselects
             SettingsPage.last = p
             // The window is made in main.swift, so SwiftUI's title doesn't reach it.
             NSApp.windows.first { $0.identifier == SettingsPage.windowID }?.title = p.rawValue
         }
-        .frame(minWidth: 760, minHeight: 560)
+        .frame(minWidth: 780, minHeight: 560)
+    }
+
+    @ViewBuilder private func row(_ p: SettingsPage) -> some View {
+        let left = setup.issues.count
+        if p == .getStarted, left > 0 {
+            Label(p.rawValue, systemImage: p.symbol).tag(p)
+                .badge(left)
+                .accessibilityLabel("Get Started, \(left) setup \(left == 1 ? "step" : "steps") left")
+        } else {
+            Label(p.rawValue, systemImage: p.symbol).tag(p)
+        }
     }
 }
 
-/// What stops LiftDrop working, at the top of every page until it's fixed.
-/// Each problem has one button that opens the right place in System Settings.
-struct SetupBanner: View {
-    final class Model: ObservableObject {
-        @Published var issues = Model.current()
-        static func current() -> [SetupIssue] {
-            setupIssues(granted: SetupCheck.accessibilityGranted,
-                        macTapToClickOn: SetupCheck.macTapToClickOn, macDraggingOn: SetupCheck.macDraggingOn)
-        }
-    }
-    @StateObject private var m = Model()
-    // Static: a parent redraw makes a new banner, and a per-instance timer would restart before it fires.
-    private static let refresh = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+/// Every page's frame: what the page is for, its settings, then how to use it.
+struct PageScaffold<Content: View>: View {
+    let page: SettingsPage
+    let summary: String
+    var tips: [String] = []
+    @ViewBuilder let content: Content
 
     var body: some View {
-        Group {
-            if !m.issues.isEmpty {
-                Section {
-                    ForEach(m.issues, id: \.self) { row($0) }
-                } header: {
-                    Text("Finish setting up")
-                } footer: {
-                    Text("These update by themselves; no restart needed.")
+        Form {
+            Section {
+                HStack(alignment: .center, spacing: 14) {
+                    Image(systemName: page.symbol)
+                        .font(.system(size: 30)).foregroundStyle(Color.accentColor)
+                        .frame(width: 44).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(page.rawValue).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        Text(summary).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, 4)
+                .accessibilityElement(children: .combine)
+            }
+            content
+            if !tips.isEmpty {
+                Section("How to use it") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(tips.indices, id: \.self) { i in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("\(i + 1).").font(.body.monospacedDigit().bold()).foregroundStyle(Color.accentColor)
+                                Text(tips[i]).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("How to use it. " + tips.enumerated().map { "Step \($0.offset + 1): \($0.element)" }.joined(separator: " "))
                 }
             }
         }
-        .onReceive(Self.refresh) { _ in
-            let now = Model.current()
-            if now != m.issues { m.issues = now }
+    }
+}
+
+// MARK: Get Started
+
+/// The three things macOS needs from you, in order, each with the button that fixes it.
+struct GetStartedPage: View {
+    @ObservedObject var setup: SetupState
+    let tryIt: () -> Void
+
+    var body: some View {
+        let left = setup.issues.count
+        PageScaffold(page: .getStarted,
+                     summary: left == 0 ? "LiftDrop is set up. Everything below is done."
+                                        : "\(left) of 3 steps left. Each one has a button that opens the right place in System Settings; this page updates by itself.") {
+            Section("Setup") {
+                ForEach(Array(SetupIssue.allCases.enumerated()), id: \.offset) { i, issue in
+                    step(i + 1, issue, done: !setup.issues.contains(issue))
+                }
+            }
+            if left == 0 {
+                Section {
+                    HStack {
+                        Label("You\u{2019}re all set. Try your new taps on the practice board.", systemImage: "checkmark.seal.fill")
+                            .foregroundStyle(Color.green)
+                        Spacer()
+                        Button("Open Try It", action: tryIt)
+                    }
+                }
+            }
         }
     }
 
-    private func row(_ issue: SetupIssue) -> some View {
+    private func step(_ n: Int, _ issue: SetupIssue, done: Bool) -> some View {
         let (title, detail, button, pane): (String, String, String, String) = {
             switch issue {
             case .accessibility:
@@ -112,17 +198,22 @@ struct SetupBanner: View {
                         "Open Pointer Control", SetupCheck.pointerControlPane)
             }
         }()
-        return HStack(alignment: .center, spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill").font(.title3).foregroundStyle(Color.orange)
+        return HStack(alignment: .center, spacing: 12) {
+            Image(systemName: done ? "checkmark.circle.fill" : "\(n).circle")
+                .font(.title2).foregroundStyle(done ? Color.green : Color.orange)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.headline).strikethrough(done, color: .secondary)
+                if !done {
+                    Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             }
             .accessibilityElement(children: .combine)
+            .accessibilityLabel("Step \(n): \(title). \(done ? "Done." : detail)")
             Spacer()
-            Button(button) { SetupCheck.open(pane) }
+            if !done { Button(button) { SetupCheck.open(pane) } }
         }
+        .padding(.vertical, 2)
     }
 }
 
@@ -160,14 +251,13 @@ struct FeatureRow<Demo: View>: View {
 
 // MARK: Trackpad
 
-struct TrackpadPage: View {
-    @StateObject private var log = Box<[(id: Int, symbol: String, text: String, fromTap: Bool)]>([])
-    @StateObject private var counter = Box(0)
-
+struct TappingPage: View {
     var body: some View {
-        Form {
-            SetupBanner()
-
+        PageScaffold(page: .tapping,
+                     summary: "A light touch clicks right away, like a Windows touchpad. No pressing down, no waiting.",
+                     tips: ["Tap once with one finger to click.",
+                            "Tap twice quickly in the same spot to open a folder; three times to select a line.",
+                            "Pressing the trackpad down still clicks as usual."]) {
             Section {
                 FeatureRow(Prefs.gestures[0]) { GestureDemo(kind: .tap) }
                 FeatureRow(Prefs.gestures[1]) { GestureDemo(kind: .doubleTap) }
@@ -179,19 +269,53 @@ struct TrackpadPage: View {
                     }
                     .frame(width: 180)
                 }
+            }
+        }
+    }
+}
+
+struct DraggingPage: View {
+    var body: some View {
+        PageScaffold(page: .dragging,
+                     summary: "Tap, then touch again and slide to drag. It drops the moment you lift, and a tap followed by moving the cursor never drags by accident.",
+                     tips: ["Tap once, then put your finger straight back down.",
+                            "Slide to move the item; lift to drop it.",
+                            "Just moving the cursor after a tap is safe: nothing gets dragged."]) {
+            Section {
                 FeatureRow(Prefs.gestures[2]) {
                     VStack(spacing: 8) {
                         GestureDemo(kind: .tapDrag)
                         GestureDemo(kind: .safeMove)
                     }
                 }
-                FeatureRow(Prefs.gestures[3]) { GestureDemo(kind: .rightClick) }
-            } header: {
-                Text("Watch each gesture, then switch off anything you don't want.")
-            } footer: {
-                Text("Pressing the trackpad down, scrolling, pinching and swiping stay exactly as macOS does them.")
             }
+        }
+    }
+}
 
+struct RightClickGesturePage: View {
+    var body: some View {
+        PageScaffold(page: .rightClick,
+                     summary: "Tap with two fingers to right-click, anywhere on the Mac.",
+                     tips: ["Rest two fingers lightly on the trackpad and lift them together.",
+                            "The menu opens where the cursor is.",
+                            "To change what Finder\u{2019}s menu shows, open Right-Click Menu under Finder."]) {
+            Section {
+                FeatureRow(Prefs.gestures[3]) { GestureDemo(kind: .rightClick) }
+            } footer: {
+                Text("Scrolling, pinching and swiping stay exactly as macOS does them.")
+            }
+        }
+    }
+}
+
+struct TryItPage: View {
+    @StateObject private var log = Box<[(id: Int, symbol: String, text: String, fromTap: Bool)]>([])
+    @StateObject private var counter = Box(0)
+
+    var body: some View {
+        PageScaffold(page: .tryIt,
+                     summary: "A practice board. Use your trackpad on it and LiftDrop shows what it understood.") {
             Section {
                 Text("Tap anywhere \u{2022} double-tap \u{2022} two-finger tap \u{2022} tap-tap-drag the knight \u{2022} tap the knight, wait, then move the cursor: it must stay put.")
                     .foregroundStyle(.secondary)
@@ -200,10 +324,9 @@ struct TrackpadPage: View {
                     log.value.insert((counter.value, symbol, text, fromTap), at: 0)
                     if log.value.count > 6 { log.value.removeLast() }
                 }
-                .frame(height: 220)
+                .frame(height: 240)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
-            } header: {
-                Text("Try it: use your trackpad on the board. LiftDrop shows what it understood.")
+                .accessibilityLabel("Practice board")
             }
             Section("What LiftDrop saw") {
                 if log.value.isEmpty {
@@ -408,36 +531,28 @@ final class PlaygroundView: NSView {
 
 // MARK: LiftDrop
 
-struct LiftDropPage: View {
-    final class Model: ObservableObject {
-        @Published var status = StatusInfo.current
-        @Published var login = Prefs.startAtLogin
-        @Published var paused = Engine.shared.paused
-        @Published var diagnostics = Engine.shared.diagnostics()
-        func refresh() {
-            status = StatusInfo.current
-            login = Prefs.startAtLogin
-            paused = Engine.shared.paused
-        }
+/// LiftDrop's state for the General page, refreshed once a second while it's open.
+final class AppStatusModel: ObservableObject {
+    @Published var status = StatusInfo.current
+    @Published var login = Prefs.startAtLogin
+    @Published var paused = Engine.shared.paused
+    func refresh() {
+        status = StatusInfo.current
+        login = Prefs.startAtLogin
+        paused = Engine.shared.paused
     }
-    @StateObject private var m = Model()
-    private let refresh = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+}
+
+struct GeneralPage: View {
+    @StateObject private var m = AppStatusModel()
 
     var body: some View {
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
-        Form {
-            SetupBanner()
-
-            Section {
-                HStack(spacing: 14) {
-                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("LiftDrop").font(.title2.bold())
-                        Text("Version \(version) \u{00B7} free and open source (MIT)").foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityElement(children: .combine)
+        PageScaffold(page: .general,
+                     summary: "Whether LiftDrop is working, starting it at login, and updates.",
+                     tips: ["Pause stops LiftDrop\u{2019}s taps until you resume; the trackpad works the macOS way meanwhile.",
+                            "Leave Start at Login on, so tapping works right after you sign in.",
+                            "Check for Updates downloads and installs the newest version for you."]) {
+            Section("Status") {
                 HStack(spacing: 10) {
                     Circle().fill(Color(nsColor: m.status.color)).frame(width: 12, height: 12)
                         .accessibilityHidden(true)
@@ -461,36 +576,52 @@ struct LiftDropPage: View {
                 .toggleStyle(.switch)
                 .accessibilityHint("Recommended, so tapping works right after you sign in.")
             }
-
             Section("Updates") { UpdateRow() }
+        }
+        .onReceive(SetupState.tick) { _ in m.refresh() }
+    }
+}
 
+struct AboutPage: View {
+    @StateObject private var diagnostics = Box(Engine.shared.diagnostics())
+
+    var body: some View {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+        PageScaffold(page: .about,
+                     summary: "What LiftDrop is, where to get help, and the details to include in a bug report.",
+                     tips: ["Something wrong? Click Copy Diagnostics.",
+                            "Then click Report a Problem and paste them into the report."]) {
             Section {
+                HStack(spacing: 14) {
+                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("LiftDrop").font(.title3.bold())
+                        Text("Version \(version) \u{00B7} free and open source (MIT)").foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
                 Text("LiftDrop makes your Mac trackpad tap like a Windows Precision Touchpad: instant clicks, double-taps that open folders, tap-tap-drag that drops the moment you lift, and two-finger right-click. Every timing was tuned on real touches, so tapping a chess piece and moving the cursor never drags it.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button("GitHub Page") { NSWorkspace.shared.open(URL(string: repoURL)!) }
                     Button("Report a Problem") { NSWorkspace.shared.open(URL(string: "\(repoURL)/issues/new")!) }
                 }
-            } header: {
-                Text("About")
             }
 
             // Permission, devices and settings at a glance, for bug reports.
-            Section {
-                ForEach(m.diagnostics.indices, id: \.self) { i in
-                    LabeledContent(m.diagnostics[i].0) { Text(m.diagnostics[i].1).textSelection(.enabled) }
+            Section("Diagnostics") {
+                ForEach(diagnostics.value.indices, id: \.self) { i in
+                    LabeledContent(diagnostics.value[i].0) { Text(diagnostics.value[i].1).textSelection(.enabled) }
                 }
                 HStack {
-                    Button("Refresh") { m.diagnostics = Engine.shared.diagnostics() }
+                    Button("Refresh") { diagnostics.value = Engine.shared.diagnostics() }
                     Button("Copy Diagnostics") {
                         NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(m.diagnostics.map { "\($0.0): \($0.1)" }.joined(separator: "\n"), forType: .string)
+                        NSPasteboard.general.setString(diagnostics.value.map { "\($0.0): \($0.1)" }.joined(separator: "\n"), forType: .string)
                     }
                 }
-            } header: {
-                Text("Diagnostics")
             }
         }
-        .onReceive(refresh) { _ in m.refresh() }
     }
 }

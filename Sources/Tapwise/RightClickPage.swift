@@ -76,17 +76,11 @@ struct RightClickPage: View {
     ]
 
     var body: some View {
-        Form {
-            SetupBanner()
-
-            Section {
-                FeatureRow(Prefs.system[0]) { FinderKeysDemo() }
-            } header: {
-                Text("Small Windows habits that make Finder feel familiar.")
-            }
-
-            CutSection()
-
+        PageScaffold(page: .rightClickMenu,
+                     summary: "Choose what you get when you right-click in a Finder window: New File, Copy Path, Open in your apps and more.",
+                     tips: ["Click the folder, the file or the empty space in the sample window to see that menu.",
+                            "Click an item for its options; \u{00D7} takes it off that menu.",
+                            "Add your own apps from \u{201C}Add to this menu\u{201D}; pinned ones show on the main menu."]) {
             Section {
                 Toggle(isOn: Binding(get: { settings.value.enabled }, set: setEnabled)) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -554,8 +548,36 @@ struct RightClickPage: View {
     }
 }
 
+/// Return and Delete in Finder, Windows-style.
+struct KeysPage: View {
+    var body: some View {
+        PageScaffold(page: .keys,
+                     summary: "Two Windows habits for Finder: Return opens the selected item, and Delete goes back to the previous folder.",
+                     tips: ["Select a file or folder and press Return to open it.",
+                            "Press Delete to go back, like the back button.",
+                            "Renaming, the search box and \u{2318}Delete (Move to Trash) work as usual."]) {
+            Section {
+                FeatureRow(Prefs.system[0]) { FinderKeysDemo() }
+            }
+        }
+    }
+}
+
+/// Moving files with \u{2318}X and \u{2318}V.
+struct CutPastePage: View {
+    var body: some View {
+        PageScaffold(page: .cutPaste,
+                     summary: "Move files the Windows way: cut them, then paste them in another folder. Finder does the move, so \u{2318}Z undoes it.",
+                     tips: ["Select files in Finder and press \u{2318}X. They get a scissors badge and stay put for now.",
+                            "Open another folder and press \u{2318}V to move them there.",
+                            "Changed your mind? Press Esc in Finder, or the \u{00D7} on the pill at the top of the screen."]) {
+            CutSection()
+        }
+    }
+}
+
 /// Return opens, Delete goes back: the two keys, drawn as keycaps.
-private struct FinderKeysDemo: View {
+struct FinderKeysDemo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             keyRow("\u{23CE}", "Return", "opens")
@@ -577,7 +599,7 @@ private struct FinderKeysDemo: View {
 }
 
 /// Cut and Paste: the keys, the pill, and what is cut right now.
-private struct CutSection: View {
+struct CutSection: View {
     @ObservedObject private var board = CutBoard.shared
 
     var body: some View {
