@@ -568,8 +568,8 @@ struct CutPastePage: View {
     var body: some View {
         PageScaffold(page: .cutPaste,
                      summary: "Move files the Windows way: cut them, then paste them in another folder. Finder does the move, so \u{2318}Z undoes it.",
-                     tips: ["Select files in Finder and press \u{2318}X. They get a scissors badge and stay put for now.",
-                            "Open another folder and press \u{2318}V to move them there.",
+                     tips: ["Select files in Finder and press \u{2318}X (or right-click \u{2192} Cut). They get a scissors badge and stay put for now.",
+                            "Open another folder and press \u{2318}V (or right-click \u{2192} Paste Here) to move them there.",
                             "Changed your mind? Press Esc in Finder, or the \u{00D7} on the pill at the top of the screen."]) {
             CutSection()
         }
@@ -620,12 +620,9 @@ struct CutSection: View {
                 }
             }
             .padding(.vertical, 2)
-        } header: {
-            Text("Cut and Paste")
         } footer: {
-            Text("Cut with \u{2318}X or right-click \u{2192} Cut. Cut files get a scissors badge, and they stay where they are until you paste. Then press \u{2318}V in another folder, or right-click it \u{2192} Paste Here. Press Esc in Finder, or copy something else, to cancel the cut. The \u{00D7} on a file in the pill leaves just that one where it is. Nothing is ever replaced without Finder asking you first.")
+            Text("Nothing is ever replaced without Finder asking you first. The \u{00D7} on one file in the pill leaves just that file where it is.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

@@ -110,7 +110,7 @@ struct RootView: View {
     }
 }
 
-/// Every page's frame: what the page is for, its settings, then how to use it.
+/// Every page's frame: what the page is for, how to use it, then its settings.
 struct PageScaffold<Content: View>: View {
     let page: SettingsPage
     let summary: String
@@ -132,7 +132,6 @@ struct PageScaffold<Content: View>: View {
                 .padding(.vertical, 4)
                 .accessibilityElement(children: .combine)
             }
-            content
             if !tips.isEmpty {
                 Section("How to use it") {
                     VStack(alignment: .leading, spacing: 8) {
@@ -148,6 +147,7 @@ struct PageScaffold<Content: View>: View {
                     .accessibilityLabel("How to use it. " + tips.enumerated().map { "Step \($0.offset + 1): \($0.element)" }.joined(separator: " "))
                 }
             }
+            content
         }
     }
 }
@@ -203,7 +203,7 @@ struct GetStartedPage: View {
                 .font(.title2).foregroundStyle(done ? Color.green : Color.orange)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline).strikethrough(done, color: .secondary)
+                Text(title).font(.headline).foregroundStyle(done ? Color.secondary : Color.primary)
                 if !done {
                     Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
