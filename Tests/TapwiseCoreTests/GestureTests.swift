@@ -133,6 +133,19 @@ extension Engine_ {
             #expect(run { f, g in f.frames(g, 1, 0.04, size: 0.52, density: 1.15) } == TAP)
             #expect(run { f, g in f.frames(g, 1, 0.06, size: 1.3, density: 1.5) } == TAP)
         }
+        // A finger bouncing back onto the pad right after a drop is not a tap.
+        @Test func bounceRightAfterDropDoesNotClick() {
+            #expect(run { f, g in
+                f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16)
+                f.gap(0.05); f.frames(g, 1, 0.06)
+            } == TAP + DRAG)
+        }
+        @Test func tapWellAfterDropClicks() {
+            #expect(run { f, g in
+                f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16)
+                f.gap(0.3); f.frames(g, 1, 0.06)
+            } == TAP + DRAG + TAP)
+        }
         @Test func palmTapWhileTypingIgnored() { #expect(run { f, g in f.key = 0.1; f.frames(g, 1, 0.08) } == []) }
         @Test func tapThenMoveCursorAfter200msIsNoDrag() {
             #expect(run { f, g in
