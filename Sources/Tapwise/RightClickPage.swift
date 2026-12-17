@@ -250,6 +250,7 @@ struct RightClickPage: View {
             if case .app(let app) = item {
                 Button { pin(app) } label: { Image(systemName: app.pinned ? "pin.fill" : "pin") }
                     .help(app.pinned ? "Move under \u{201C}Open in\u{201D}" : "Pin to the main menu")
+                    .accessibilityLabel(app.pinned ? "Move \(app.name) under Open in" : "Pin \(app.name) to the main menu")
             }
             Button { swap(group, i, i - 1) } label: { Image(systemName: "chevron.up") }
                 .disabled(i == 0).help("Move up").accessibilityLabel("Move up")

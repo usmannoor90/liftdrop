@@ -130,7 +130,8 @@ struct FeatureRow<Demo: View>: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
-            demo.opacity(on ? 1 : 0.4)
+            // The description says what the demo shows, so VoiceOver skips the demo.
+            demo.opacity(on ? 1 : 0.4).accessibilityHidden(true)
             Toggle(isOn: Binding(get: { on }, set: { Prefs.set(toggle, $0) })) {
                 VStack(alignment: .leading, spacing: 4) {
                     Label(toggle.title, systemImage: toggle.symbol).font(.headline)
@@ -138,8 +139,11 @@ struct FeatureRow<Demo: View>: View {
                 }
             }
             .toggleStyle(.switch)
+            .accessibilityLabel(toggle.title)
+            .accessibilityHint(toggle.detail)
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -211,6 +215,8 @@ struct TrackpadPage: View {
 struct GestureDemo: View {
     enum Kind { case tap, doubleTap, tapDrag, safeMove, rightClick }
     let kind: Kind
+    /// Reduce Motion: one still frame showing the result, instead of the loop.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct Touch { let start, end: Double; let fingers: Int; let x0, x1: Double }
     private struct Script {
@@ -247,9 +253,15 @@ struct GestureDemo: View {
     var body: some View {
         let s = script
         VStack(spacing: 4) {
-            TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
-                let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: s.cycle)
-                Canvas { g, size in draw(s, t, g, size) }
+            Group {
+                if reduceMotion {
+                    Canvas { g, size in draw(s, s.effect.at, g, size) }
+                } else {
+                    TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
+                        let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: s.cycle)
+                        Canvas { g, size in draw(s, t, g, size) }
+                    }
+                }
             }
             .frame(width: 180, height: 104)
             Text(s.caption).font(.caption).foregroundStyle(.secondary)
