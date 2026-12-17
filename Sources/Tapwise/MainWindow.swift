@@ -548,10 +548,9 @@ struct GeneralPage: View {
 
     var body: some View {
         PageScaffold(page: .general,
-                     summary: "Whether TouchSnap is working, starting it at login, and updates.",
+                     summary: "Whether TouchSnap is working, and starting it at login.",
                      tips: ["Pause stops TouchSnap\u{2019}s taps until you resume; the trackpad works the macOS way meanwhile.",
-                            "Leave Start at Login on, so tapping works right after you sign in.",
-                            "Check for Updates downloads and installs the newest version for you."]) {
+                            "Leave Start at Login on, so tapping works right after you sign in."]) {
             Section("Status") {
                 HStack(spacing: 10) {
                     Circle().fill(Color(nsColor: m.status.color)).frame(width: 12, height: 12)
@@ -576,7 +575,6 @@ struct GeneralPage: View {
                 .toggleStyle(.switch)
                 .accessibilityHint("Recommended, so tapping works right after you sign in.")
             }
-            Section("Updates") { UpdateRow() }
         }
         .onReceive(SetupState.tick) { _ in m.refresh() }
     }
@@ -588,8 +586,9 @@ struct AboutPage: View {
     var body: some View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
         PageScaffold(page: .about,
-                     summary: "What TouchSnap is, where to get help, and the details to include in a bug report.",
-                     tips: ["Something wrong? Click Copy Diagnostics.",
+                     summary: "Your version and updates, where to get help, and the details to include in a bug report.",
+                     tips: ["Check for Updates downloads and installs the newest version for you.",
+                            "Something wrong? Click Copy Diagnostics.",
                             "Then click Report a Problem and paste them into the report."]) {
             Section {
                 HStack(spacing: 14) {
@@ -608,6 +607,8 @@ struct AboutPage: View {
                     Button("Report a Problem") { NSWorkspace.shared.open(URL(string: "\(repoURL)/issues/new")!) }
                 }
             }
+
+            Section("Updates") { UpdateRow() }
 
             // Permission, devices and settings at a glance, for bug reports.
             Section("Diagnostics") {
