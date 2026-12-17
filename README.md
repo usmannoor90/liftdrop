@@ -73,7 +73,7 @@ Tap, then touch again and slide. It drops the moment you lift.
 2. Slide to move the item; lift to drop it.
 3. Just moving the cursor after a tap is safe: chess pieces, tabs and icons never get dragged by accident.
 
-It also draws in screen-selection tools, like screenshots and screen recording. If an app places a dot instead of drawing when you tap-tap-drag, add it under **Dragging → Apps where tap-drag should draw**.
+It also draws in screen-selection tools, like screenshots and screen recording. If an app places a dot instead of drawing when you tap-tap-drag, add it under **Dragging → Apps where tap-drag draws**.
 
 ### Right-click
 Tap with two fingers, anywhere. It doesn't misfire after a scroll.

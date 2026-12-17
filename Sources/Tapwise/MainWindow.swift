@@ -327,7 +327,7 @@ struct DrawAppsSection: View {
                 Spacer()
             }
         } header: {
-            Text("Apps where tap-drag should draw")
+            Text("Apps where tap-drag draws")
         } footer: {
             Text("Only for apps where tap, tap and drag puts a dot or a shape instead of drawing. Click Add App and pick that app. Taps in it will wait a split second, in case you\u{2019}re about to drag. Every other app keeps instant taps, and screenshot tools already work.")
                 .multilineTextAlignment(.leading).foregroundStyle(.secondary)
