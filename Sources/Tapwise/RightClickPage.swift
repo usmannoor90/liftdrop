@@ -78,6 +78,14 @@ struct RightClickPage: View {
     var body: some View {
         Form {
             Section {
+                FeatureRow(Prefs.system[0]) { FinderKeysDemo() }
+            } header: {
+                Text("Small Windows habits that make Finder feel familiar.")
+            }
+
+            CutSection()
+
+            Section {
                 Toggle(isOn: Binding(get: { settings.value.enabled }, set: setEnabled)) {
                     VStack(alignment: .leading, spacing: 4) {
                         Label("LiftDrop in Finder\u{2019}s right-click menu", systemImage: "contextualmenu.and.cursorarrow").font(.headline)
@@ -105,8 +113,6 @@ struct RightClickPage: View {
                 footerText("Click the folder, the file, or empty space to see the menu you get there. Click an item for its options; \u{00D7} takes it off that menu. Pin up to \(RCSettings.maxPinned) apps to the main menu; other apps go under \u{201C}Open in\u{201D}.")
             }
             .disabled(!settings.value.enabled)
-
-            CutSection()
 
             Section {
                 HStack {
@@ -542,6 +548,28 @@ struct RightClickPage: View {
         guard let on = RCExtension.isOn else { registered.value = false; return }
         registered.value = true
         if on != settings.value.enabled { update { $0.enabled = on } }
+    }
+}
+
+/// Return opens, Delete goes back: the two keys, drawn as keycaps.
+private struct FinderKeysDemo: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            keyRow("\u{23CE}", "Return", "opens")
+            keyRow("\u{232B}", "Delete", "goes back")
+        }
+        .frame(width: 180)
+    }
+
+    private func keyRow(_ glyph: String, _ name: String, _ action: String) -> some View {
+        HStack(spacing: 8) {
+            Text("\(glyph) \(name)")
+                .font(.system(.body, design: .rounded).bold())
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.gray.opacity(0.15)))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.gray.opacity(0.4)))
+            Text(action).foregroundStyle(.secondary)
+        }
     }
 }
 
