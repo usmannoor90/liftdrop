@@ -140,19 +140,29 @@ func postMouseEvent(_ type: CGEventType, _ loc: CGPoint, _ button: CGMouseButton
 }
 
 /// Selection tools put a see-through window over the whole screen, in front of
-/// every app window (macOS's screenshot tool: layer 1498). Normal windows,
-/// full-screen apps and the wallpaper sit at layer 0 or below.
-/// shortcut: an always-on click-through full-screen overlay (a screen dimmer)
-/// would make every tap there release 0.14 s later; still clicks, just not instantly.
+/// everything, far above normal windows (macOS screenshots: layer 1498, Claude:
+/// 1000). The Dock (20) and the window manager (19) also keep full-screen
+/// windows on screen, so only windows above pop-up menus (101) count.
+let SELECTION_MIN_LAYER = 102
+// shortcut: an app that keeps a full-screen window above layer 101 on screen all
+// the time would make taps there finish 0.25 s later; add owners here if one turns up.
+let SYSTEM_OWNERS: Set<String> = ["Dock", "WindowManager", "Window Server"]
+
+func isSelectionOverlay(layer: Int, owner: String, bounds: CGRect, at p: CGPoint, screens: [CGRect]) -> Bool {
+    layer >= SELECTION_MIN_LAYER && !SYSTEM_OWNERS.contains(owner)
+        && bounds.contains(p) && screens.contains { bounds.contains($0) }
+}
+
 func selectionOverlayCovers(_ p: CGPoint) -> Bool {
     guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] else { return false }
-    let screens = CGGetActiveDisplayList(0, nil, nil) == .success ? activeDisplayBounds() : []
+    let screens = activeDisplayBounds()
     return list.contains { w in
-        guard let layer = w[kCGWindowLayer as String] as? Int, layer > 0,
+        guard let layer = w[kCGWindowLayer as String] as? Int,
               let d = w[kCGWindowBounds as String] as? NSDictionary,
-              let b = CGRect(dictionaryRepresentation: d), b.contains(p) else { return false }
-        return screens.contains { b.contains($0) }
+              let b = CGRect(dictionaryRepresentation: d) else { return false }
+        return isSelectionOverlay(layer: layer, owner: w[kCGWindowOwnerName as String] as? String ?? "",
+                                  bounds: b, at: p, screens: screens)
     }
 }
 

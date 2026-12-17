@@ -338,6 +338,19 @@ extension Engine_ {
                 }
             } == DRAG)
         }
+        // Windows seen on a real Mac: only real selection tools may hold taps.
+        @Test func onlyRealSelectionToolsCount() {
+            let screen = [CGRect(x: 0, y: 0, width: 1512, height: 982)]
+            let full = screen[0], p = CGPoint(x: 700, y: 500)
+            #expect(isSelectionOverlay(layer: 1498, owner: "screencapture", bounds: full, at: p, screens: screen))
+            #expect(isSelectionOverlay(layer: 1000, owner: "Claude", bounds: full, at: p, screens: screen))
+            #expect(isSelectionOverlay(layer: 2147483628, owner: "Vorssaint", bounds: full, at: p, screens: screen))
+            // Always there on some Macs: taps there must stay instant.
+            #expect(!isSelectionOverlay(layer: 20, owner: "Dock", bounds: full, at: p, screens: screen))
+            #expect(!isSelectionOverlay(layer: 19, owner: "WindowManager", bounds: full, at: p, screens: screen))
+            #expect(!isSelectionOverlay(layer: 25, owner: "Sapphire", bounds: CGRect(x: 0, y: 0, width: 1512, height: 964), at: p, screens: screen))
+            #expect(!isSelectionOverlay(layer: 0, owner: "Edge", bounds: full, at: p, screens: screen))
+        }
         @Test func fingerRecordLayoutMatchesMultitouchSupport() {
             #expect(MemoryLayout<MTFinger>.stride == 96)
             #expect(MemoryLayout<MTFinger>.offset(of: \.identifier) == 16)
