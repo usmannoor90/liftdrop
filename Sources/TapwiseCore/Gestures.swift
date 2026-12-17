@@ -26,6 +26,9 @@ let DOUBLE_TAP_MAX_SHIFT = 10.0  // px the cursor may move between those taps
 // tapping something and moving the cursor never drags it. (Dragging without
 // the quick rhythm: press the trackpad and drag, which is native and instant.)
 let DRAG_ARM_WINDOW = 0.14
+// While a tap is held (a drawing app or selection tool), people take a moment
+// before drawing, and a late touch can't drag anything by accident: allow more.
+let HELD_ARM_WINDOW = 0.25
 let DRAG_START_MOVE = 6.0  // px of cursor movement that presses the button down (= tap wobble limit)
 let MULTITOUCH_COOLDOWN = 0.35  // ignore 1-finger taps this long after 2+ fingers
 let RIGHT_TAP_MAX_DURATION = 0.25  // longest 2-finger tap that right-clicks
@@ -367,7 +370,7 @@ final class Gestures {
             && n == 1
             && clickCount == 1  // no drag right after a double-click
             && !typing
-            && (now - lastTapUpTime) < DRAG_ARM_WINDOW
+            && (now - lastTapUpTime) < (heldTapPos != nil ? HELD_ARM_WINDOW : DRAG_ARM_WINDOW)
             && (now - lastMultitouchTime) > MULTITOUCH_COOLDOWN {
             dragStartPos = touchStartPos
         }
@@ -451,7 +454,7 @@ final class Gestures {
                 // A selection tool acts on the click at once: hold it in case a drag follows.
                 heldTapPos = pos
                 log.debug("tap held: drawing app or selection tool")
-                env.after(DRAG_ARM_WINDOW + 0.02) { [weak self] in
+                env.after(HELD_ARM_WINDOW + 0.02) { [weak self] in
                     guard let self, self.heldTapPos != nil else { return }
                     if !(self.touching && self.dragStartPos != nil) { self.releaseHeldTap() }
                 }

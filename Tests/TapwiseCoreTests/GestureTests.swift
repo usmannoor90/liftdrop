@@ -301,6 +301,19 @@ extension Engine_ {
                 f.fireTimers()
             } == DRAG)
         }
+        @Test func drawingAppGivesTheFingerLongerToComeBack() {
+            // 0.2 s is too late for a drag elsewhere (cursor moves land after 0.17 s),
+            // but in a drawing app people take a moment before drawing.
+            #expect(run { f, g in
+                features.drawingAppInFront = true
+                f.frames(g, 1, 0.08); f.btn = true; f.gap(0.2)
+                f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16)
+                f.fireTimers()
+            } == DRAG)
+            #expect(run { f, g in
+                f.frames(g, 1, 0.08); f.gap(0.2); f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16)
+            } == TAP)
+        }
         @Test func selectionToolDoubleTapStillDoubleClicks() {
             #expect(run { f, g in
                 f.overlay = true
