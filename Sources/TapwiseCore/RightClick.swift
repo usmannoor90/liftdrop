@@ -478,7 +478,7 @@ public struct RCRequest: Codable, Equatable {
 /// sandbox allows the app's settings folder), so the secret never travels: the
 /// extension signs each request with it (HMAC-SHA256), with the time and a
 /// one-time value, and the app checks all three.
-public let RC_REQUEST_MAX_AGE = 10.0  // seconds; Finder starting LiftDrop takes about 1-2
+public let RC_REQUEST_MAX_AGE = 10.0  // seconds; Finder starting TouchSnap takes about 1-2
 
 private func rcSigned(_ req: RCRequest) -> Data {
     var r = req
@@ -557,7 +557,7 @@ public enum RCError: LocalizedError {
         switch self {
         case .notAFolder(let p): return "\u{201C}\(p)\u{201D} is not a folder that exists."
         case .intoItself(let p): return "\u{201C}\((p as NSString).lastPathComponent)\u{201D} can\u{2019}t go inside itself."
-        case .unsupported: return "LiftDrop can't do that here."
+        case .unsupported: return "TouchSnap can't do that here."
         }
     }
 }

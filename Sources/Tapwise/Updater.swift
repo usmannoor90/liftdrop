@@ -3,7 +3,7 @@ import Security
 import SwiftUI
 import TapwiseCore
 
-/// Checks GitHub for a newer LiftDrop, downloads it, installs it only if it is
+/// Checks GitHub for a newer TouchSnap, downloads it, installs it only if it is
 /// signed with the same certificate as this copy, and relaunches.
 final class Updater: ObservableObject {
     enum State: Equatable {
@@ -18,7 +18,7 @@ final class Updater: ObservableObject {
 
     func check() {
         state = .checking
-        var req = URLRequest(url: URL(string: "https://api.github.com/repos/usmannoor90/liftdrop/releases/latest")!)
+        var req = URLRequest(url: URL(string: "https://api.github.com/repos/usmannoor90/touchsnap/releases/latest")!)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         URLSession.shared.dataTask(with: req) { data, response, error in
             let ok = (response as? HTTPURLResponse)?.statusCode == 200
@@ -38,8 +38,8 @@ final class Updater: ObservableObject {
                 DispatchQueue.main.async { self.fail("The download didn\u{2019}t finish.", offer) }; return
             }
             // The temporary file is deleted when this handler returns: move it first.
-            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LiftDrop-update-\(UUID().uuidString)")
-            let zip = dir.appendingPathComponent("LiftDrop.zip")
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("TouchSnap-update-\(UUID().uuidString)")
+            let zip = dir.appendingPathComponent("TouchSnap.zip")
             do {
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
                 try FileManager.default.moveItem(at: file, to: zip)
@@ -76,16 +76,16 @@ final class Updater: ObservableObject {
         unzip.arguments = ["-x", "-k", zip.path, dir.path]
         do { try unzip.run() } catch { return "Couldn\u{2019}t unpack the update." }
         unzip.waitUntilExit()
-        let new = dir.appendingPathComponent("LiftDrop.app")
+        let new = dir.appendingPathComponent("TouchSnap.app")
         guard unzip.terminationStatus == 0, let bundle = Bundle(url: new),
               bundle.bundleIdentifier == Bundle.main.bundleIdentifier,
               bundle.infoDictionary?["CFBundleShortVersionString"] as? String == version
-        else { return "The download isn\u{2019}t LiftDrop \(version)." }
-        guard signedLikeMe(new) else { return "The download isn\u{2019}t signed by LiftDrop, so it wasn\u{2019}t installed." }
+        else { return "The download isn\u{2019}t TouchSnap \(version)." }
+        guard signedLikeMe(new) else { return "The download isn\u{2019}t signed by TouchSnap, so it wasn\u{2019}t installed." }
         do {
             _ = try FileManager.default.replaceItemAt(Bundle.main.bundleURL, withItemAt: new)
         } catch {
-            return "LiftDrop couldn\u{2019}t replace itself in \(Bundle.main.bundleURL.deletingLastPathComponent().path)."
+            return "TouchSnap couldn\u{2019}t replace itself in \(Bundle.main.bundleURL.deletingLastPathComponent().path)."
         }
         return nil
     }
@@ -112,7 +112,7 @@ final class Updater: ObservableObject {
     }
 }
 
-/// The update row on the LiftDrop page.
+/// The update row on the TouchSnap page.
 struct UpdateRow: View {
     @ObservedObject var updater = Updater.shared
 
@@ -124,12 +124,12 @@ struct UpdateRow: View {
             HStack { ProgressView().controlSize(.small); Text("Checking for updates\u{2026}") }
         case .upToDate:
             HStack {
-                Label("LiftDrop is up to date.", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                Label("TouchSnap is up to date.", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 Button("Check Again") { updater.check() }
             }
         case .available(let offer):
             VStack(alignment: .leading, spacing: 8) {
-                Label("LiftDrop \(offer.version) is available", systemImage: "arrow.down.circle.fill").font(.headline)
+                Label("TouchSnap \(offer.version) is available", systemImage: "arrow.down.circle.fill").font(.headline)
                 if !offer.notes.isEmpty {
                     ScrollView { Text(offer.notes).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
                         .frame(maxHeight: 120)
@@ -142,7 +142,7 @@ struct UpdateRow: View {
         case .downloading(let fraction):
             ProgressView("Downloading\u{2026}", value: fraction)
         case .installing:
-            HStack { ProgressView().controlSize(.small); Text("Installing. LiftDrop restarts by itself.") }
+            HStack { ProgressView().controlSize(.small); Text("Installing. TouchSnap restarts by itself.") }
         case .failed(let why):
             VStack(alignment: .leading, spacing: 6) {
                 Label(why, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)

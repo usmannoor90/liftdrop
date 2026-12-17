@@ -3,10 +3,10 @@ import Testing
 @testable import TapwiseCore
 
 struct UpdateTests {
-    private func release(tag: String = "v2.3.0", asset: String = "LiftDrop.zip",
-                         url: String = "https://github.com/usmannoor90/liftdrop/releases/download/v2.3.0/LiftDrop.zip") -> Data {
+    private func release(tag: String = "v2.3.0", asset: String = "TouchSnap.zip",
+                         url: String = "https://github.com/usmannoor90/touchsnap/releases/download/v2.3.0/TouchSnap.zip") -> Data {
         Data("""
-        {"tag_name":"\(tag)","body":"### Added\\n- In-app updates","html_url":"https://github.com/usmannoor90/liftdrop/releases/tag/\(tag)",
+        {"tag_name":"\(tag)","body":"### Added\\n- In-app updates","html_url":"https://github.com/usmannoor90/touchsnap/releases/tag/\(tag)",
          "assets":[{"name":"notes.txt","browser_download_url":"https://github.com/x/notes.txt"},
                    {"name":"\(asset)","browser_download_url":"\(url)"}]}
         """.utf8)
@@ -25,7 +25,7 @@ struct UpdateTests {
     @Test func offersANewerReleaseWithItsZip() throws {
         let offer = try #require(updateOffer(fromRelease: release(), current: "2.2.0"))
         #expect(offer.version == "2.3.0")
-        #expect(offer.zip.absoluteString.hasSuffix("/v2.3.0/LiftDrop.zip"))
+        #expect(offer.zip.absoluteString.hasSuffix("/v2.3.0/TouchSnap.zip"))
         #expect(offer.notes.contains("In-app updates"))
         #expect(offer.page.absoluteString.hasSuffix("/tag/v2.3.0"))
     }
@@ -37,8 +37,8 @@ struct UpdateTests {
     }
 
     @Test func downloadsOnlyOverHTTPSFromGitHub() {
-        #expect(updateOffer(fromRelease: release(url: "http://github.com/a/LiftDrop.zip"), current: "2.2.0") == nil)
-        #expect(updateOffer(fromRelease: release(url: "https://evil.example/LiftDrop.zip"), current: "2.2.0") == nil)
-        #expect(updateOffer(fromRelease: release(url: "https://objects.githubusercontent.com/x/LiftDrop.zip"), current: "2.2.0") != nil)
+        #expect(updateOffer(fromRelease: release(url: "http://github.com/a/TouchSnap.zip"), current: "2.2.0") == nil)
+        #expect(updateOffer(fromRelease: release(url: "https://evil.example/TouchSnap.zip"), current: "2.2.0") == nil)
+        #expect(updateOffer(fromRelease: release(url: "https://objects.githubusercontent.com/x/TouchSnap.zip"), current: "2.2.0") != nil)
     }
 }

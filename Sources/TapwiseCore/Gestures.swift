@@ -130,7 +130,7 @@ final class PostCheck {
             self.posted = 0
             if seen >= posted && !verified {
                 verified = true
-                log.info("click path verified: macOS receives the clicks LiftDrop posts")
+                log.info("click path verified: macOS receives the clicks TouchSnap posts")
             }
             misses = seen >= posted ? 0 : misses + 1
         }

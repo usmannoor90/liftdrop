@@ -80,11 +80,11 @@ final class RightClickActions {
         case .openIn where req.option == RCNames.chooseApp:
             chooseApp(for: rcOpenURLs(req))
         case .openIn:
-            // Only apps the user added on the Finder page, looked up by id.
+            // Only apps the user added on the Right-Click Menu page, looked up by id.
             let isTerminal = { (app: URL) in Bundle(url: app)?.bundleIdentifier.map(RCOpenCheck.terminals.contains) ?? false }
             guard let plan = rcOpenPlan(req, RCStore.load(), isTerminal: isTerminal) else { return }
             guard plan.app.pathExtension == "app", FileManager.default.fileExists(atPath: plan.app.path) else {
-                Self.alert("Couldn\u{2019}t open the app", "\u{201C}\(plan.app.path)\u{201D} is gone. Remove it on LiftDrop\u{2019}s Finder page or add it again.")
+                Self.alert("Couldn\u{2019}t open the app", "\u{201C}\(plan.app.path)\u{201D} is gone. Remove it on TouchSnap\u{2019}s Right-Click Menu page or add it again.")
                 return
             }
             NSWorkspace.shared.open(plan.urls, withApplicationAt: plan.app, configuration: NSWorkspace.OpenConfiguration()) { _, error in

@@ -76,28 +76,22 @@ struct RightClickPage: View {
     ]
 
     var body: some View {
-        Form {
-            SetupBanner()
-
-            Section {
-                FeatureRow(Prefs.system[0]) { FinderKeysDemo() }
-            } header: {
-                Text("Small Windows habits that make Finder feel familiar.")
-            }
-
-            CutSection()
-
+        PageScaffold(page: .rightClickMenu,
+                     summary: "Choose what you get when you right-click in a Finder window: New File, Copy Path, Open in your apps and more.",
+                     tips: ["Click the folder, the file or the empty space in the sample window to see that menu.",
+                            "Click an item for its options; \u{00D7} takes it off that menu.",
+                            "Add your own apps from \u{201C}Add to this menu\u{201D}; pinned ones show on the main menu."]) {
             Section {
                 Toggle(isOn: Binding(get: { settings.value.enabled }, set: setEnabled)) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Label("LiftDrop in Finder\u{2019}s right-click menu", systemImage: "contextualmenu.and.cursorarrow").font(.headline)
+                        Label("TouchSnap in Finder\u{2019}s right-click menu", systemImage: "contextualmenu.and.cursorarrow").font(.headline)
                         Text("Adds handy items to the menu you get when you right-click in a Finder window, on every drive.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .toggleStyle(.switch)
                 if !registered.value {
-                    Text("macOS can\u{2019}t see LiftDrop\u{2019}s Finder extension yet. Move LiftDrop to the Applications folder and open it from there.")
+                    Text("macOS can\u{2019}t see TouchSnap\u{2019}s Finder extension yet. Move TouchSnap to the Applications folder and open it from there.")
                         .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -125,7 +119,7 @@ struct RightClickPage: View {
                     }
                 }
             } footer: {
-                footerText("Works in Finder windows on every drive, not on the Desktop. If nothing shows, check that LiftDrop is on in System Settings \u{2192} General \u{2192} Login Items & Extensions \u{2192} Finder.")
+                footerText("Works in Finder windows on every drive, not on the Desktop. If nothing shows, check that TouchSnap is on in System Settings \u{2192} General \u{2192} Login Items & Extensions \u{2192} Finder.")
             }
         }
         .onAppear(perform: syncWithSystem)
@@ -195,7 +189,7 @@ struct RightClickPage: View {
                 .padding(.horizontal, 8).padding(.vertical, 3)
             Divider().padding(.vertical, 3)
             if m.main.isEmpty && m.more.isEmpty {
-                Text("Nothing from LiftDrop here yet.").foregroundStyle(.secondary).padding(.horizontal, 8).padding(.vertical, 4)
+                Text("Nothing from TouchSnap here yet.").foregroundStyle(.secondary).padding(.horizontal, 8).padding(.vertical, 4)
             }
             ForEach(m.main, id: \.id) { item in
                 menuRow(item, title: item.title, group: m.main.map(\.id), indent: false)
@@ -392,7 +386,7 @@ struct RightClickPage: View {
                         .help("Uses what macOS knows about the app. Terminals always show on folders.")
                     Text(FileManager.default.fileExists(atPath: app.path) ? app.path : "Not found: \(app.path)")
                         .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-                    Button("Remove \(app.name) from LiftDrop") {
+                    Button("Remove \(app.name) from TouchSnap") {
                         update { $0.removeApp(app.id) }
                         selected.value = nil
                     }
@@ -554,8 +548,36 @@ struct RightClickPage: View {
     }
 }
 
+/// Return and Delete in Finder, Windows-style.
+struct KeysPage: View {
+    var body: some View {
+        PageScaffold(page: .keys,
+                     summary: "Two Windows habits for Finder: Return opens the selected item, and Delete goes back to the previous folder.",
+                     tips: ["Select a file or folder and press Return to open it.",
+                            "Press Delete to go back, like the back button.",
+                            "Renaming, the search box and \u{2318}Delete (Move to Trash) work as usual."]) {
+            Section {
+                FeatureRow(Prefs.system[0]) { FinderKeysDemo() }
+            }
+        }
+    }
+}
+
+/// Moving files with \u{2318}X and \u{2318}V.
+struct CutPastePage: View {
+    var body: some View {
+        PageScaffold(page: .cutPaste,
+                     summary: "Move files the Windows way: cut them, then paste them in another folder. Finder does the move, so \u{2318}Z undoes it.",
+                     tips: ["Select files in Finder and press \u{2318}X (or right-click \u{2192} Cut). They get a scissors badge and stay put for now.",
+                            "Open another folder and press \u{2318}V (or right-click \u{2192} Paste Here) to move them there.",
+                            "Changed your mind? Press Esc in Finder, or the \u{00D7} on the pill at the top of the screen."]) {
+            CutSection()
+        }
+    }
+}
+
 /// Return opens, Delete goes back: the two keys, drawn as keycaps.
-private struct FinderKeysDemo: View {
+struct FinderKeysDemo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             keyRow("\u{23CE}", "Return", "opens")
@@ -577,7 +599,7 @@ private struct FinderKeysDemo: View {
 }
 
 /// Cut and Paste: the keys, the pill, and what is cut right now.
-private struct CutSection: View {
+struct CutSection: View {
     @ObservedObject private var board = CutBoard.shared
 
     var body: some View {
@@ -598,12 +620,9 @@ private struct CutSection: View {
                 }
             }
             .padding(.vertical, 2)
-        } header: {
-            Text("Cut and Paste")
         } footer: {
-            Text("Cut with \u{2318}X or right-click \u{2192} Cut. Cut files get a scissors badge, and they stay where they are until you paste. Then press \u{2318}V in another folder, or right-click it \u{2192} Paste Here. Press Esc in Finder, or copy something else, to cancel the cut. The \u{00D7} on a file in the pill leaves just that one where it is. Nothing is ever replaced without Finder asking you first.")
+            Text("Nothing is ever replaced without Finder asking you first. The \u{00D7} on one file in the pill leaves just that file where it is.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

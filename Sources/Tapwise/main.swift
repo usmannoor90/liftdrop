@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import ServiceManagement
 import SwiftUI
 import TapwiseCore
 
@@ -12,7 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var window: NSWindow?
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        if Self.takeNewName() { return }
         Self.retireOldCopy()
+        Self.finishLoginMove()
         Prefs.load()
         let menu = NSMenu()
         menu.delegate = self
@@ -23,24 +26,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         engine.start()
         RightClickActions.shared.start()
         CutBoard.shared.start()
-        // First launch, or something still needs doing: show the setup page.
+        // First launch, or something still needs doing: open Get Started.
         if !UserDefaults.standard.bool(forKey: "welcomed") || !SetupCheck.allGood {
             UserDefaults.standard.set(true, forKey: "welcomed")
-            open(nil)
+            open(SetupCheck.allGood ? nil : .getStarted)
         }
     }
 
-    /// 2.2.0 renamed Tapwise to LiftDrop. An old Tapwise.app (same app id) would still
-    /// launch at login and keep its Finder extension registered, so quit it and move
-    /// it to the Trash (recoverable). Settings and permissions belong to the app id and stay.
+    /// The app's earlier names: Tapwise until 2.2.0, LiftDrop until 2.8.0.
+    private static let oldNames = ["Tapwise.app", "LiftDrop.app"]
+
+    /// Older copies update themselves in place, so after updating from LiftDrop this
+    /// app still sits in LiftDrop.app. Move it to TouchSnap.app next to it and start
+    /// again from there. True when it did (this copy is quitting).
+    private static func takeNewName() -> Bool {
+        let me = Bundle.main.bundleURL
+        let new = me.deletingLastPathComponent().appendingPathComponent("TouchSnap.app")
+        // shortcut: if a TouchSnap.app is already there, keep the old name; retireOldCopy cleans up next time.
+        guard oldNames.contains(me.lastPathComponent),
+              !FileManager.default.fileExists(atPath: new.path) else { return false }
+        // The login item remembers the path: drop it here, add it back from the new path.
+        let login = SMAppService.mainApp.status == .enabled
+        if login { try? SMAppService.mainApp.unregister() }
+        guard (try? FileManager.default.moveItem(at: me, to: new)) != nil else {
+            if login { try? SMAppService.mainApp.register() }
+            return false
+        }
+        UserDefaults.standard.set(login, forKey: "loginAfterRename")
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", new.path]
+        try? p.run()
+        NSApp.terminate(nil)
+        return true
+    }
+
+    private static func finishLoginMove() {
+        guard UserDefaults.standard.bool(forKey: "loginAfterRename") else { return }
+        UserDefaults.standard.removeObject(forKey: "loginAfterRename")
+        try? SMAppService.mainApp.register()
+    }
+
+    /// A copy under an old name (same app id) would still launch at login and keep its
+    /// Finder extension registered, so quit it and move it to the Trash (recoverable).
+    /// Settings and permissions belong to the app id and stay.
     private static func retireOldCopy() {
         let me = Bundle.main.bundleURL.standardizedFileURL
         for app in NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
-        where app.bundleURL?.standardizedFileURL != me && app.bundleURL?.lastPathComponent == "Tapwise.app" {
+        where app.bundleURL?.standardizedFileURL != me && oldNames.contains(app.bundleURL?.lastPathComponent ?? "") {
             app.terminate()
         }
-        for dir in ["/Applications", NSHomeDirectory() + "/Applications"] {
-            let old = URL(fileURLWithPath: dir).appendingPathComponent("Tapwise.app")
+        for dir in ["/Applications", NSHomeDirectory() + "/Applications"] { for name in oldNames {
+            let old = URL(fileURLWithPath: dir).appendingPathComponent(name)
             // A shortcut to this app (the README's Start at Login fix) is not an old copy.
             // Paths, not URLs: the app's own URL ends in "/", so the URLs never compare equal.
             guard old.resolvingSymlinksInPath().path != me.resolvingSymlinksInPath().path,
@@ -50,7 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             p.arguments = ["-r", old.appendingPathComponent("Contents/PlugIns/TapwiseFinder.appex").path]
             try? p.run(); p.waitUntilExit()
             NSWorkspace.shared.recycle([old]) { _, _ in }
-        }
+        } }
     }
 
     // Opening the app again from Finder or Launchpad shows the window.
@@ -63,10 +100,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateIcon() {
         let symbol = engine.paused ? "hand.raised.slash" : StatusInfo.needsAttention ? "exclamationmark.triangle" : "hand.tap"
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "LiftDrop")
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "TouchSnap")
         image?.isTemplate = true
         statusItem.button?.image = image
-        statusItem.button?.toolTip = "LiftDrop: \(StatusInfo.current.title)"
+        statusItem.button?.toolTip = "TouchSnap: \(StatusInfo.current.title)"
     }
 
     // MARK: Window
@@ -105,7 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         var fixes: [NSMenuItem] = []
         if !SetupCheck.accessibilityGranted {
-            fixes.append(item("Allow LiftDrop in \(SetupCheck.permissionName)\u{2026}", "Required to send clicks", "lock.shield") {
+            fixes.append(item("Allow TouchSnap in \(SetupCheck.permissionName)\u{2026}", "Required to send clicks", "lock.shield") {
                 SetupCheck.open(SetupCheck.accessibilityPane)
             })
         }
@@ -126,10 +163,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
-        let openItem = item("Open LiftDrop\u{2026}", nil, "macwindow") { [weak self] in self?.open(nil) }
+        let openItem = item("Open TouchSnap\u{2026}", nil, "macwindow") { [weak self] in self?.open(nil) }
         openItem.keyEquivalent = ","
         menu.addItem(openItem)
-        menu.addItem(item("Try Your Gestures\u{2026}", nil, "sparkles") { [weak self] in self?.open(.trackpad) })
+        menu.addItem(item("Try Your Gestures\u{2026}", nil, "sparkles") { [weak self] in self?.open(.tryIt) })
 
         menu.addItem(.separator())
         menu.addItem(sectionHeader("Quick Switches"))
@@ -141,7 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
-        menu.addItem(item(engine.paused ? "Resume LiftDrop" : "Pause LiftDrop", nil,
+        menu.addItem(item(engine.paused ? "Resume TouchSnap" : "Pause TouchSnap", nil,
                           engine.paused ? "play.circle" : "pause.circle") { [weak self] in
             self?.engine.paused.toggle()
             self?.updateIcon()
@@ -149,9 +186,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let login = item("Start at Login", nil, "power") { Prefs.setStartAtLogin(!Prefs.startAtLogin) }
         login.state = Prefs.startAtLogin ? .on : .off
         menu.addItem(login)
-        menu.addItem(item("About LiftDrop", nil, "info.circle") { [weak self] in self?.open(.liftDrop) })
+        menu.addItem(item("About TouchSnap", nil, "info.circle") { [weak self] in self?.open(.about) })
         menu.addItem(.separator())
-        let quit = item("Quit LiftDrop", nil, nil) { NSApp.terminate(nil) }
+        let quit = item("Quit TouchSnap", nil, nil) { NSApp.terminate(nil) }
         quit.keyEquivalent = "q"
         menu.addItem(quit)
     }
