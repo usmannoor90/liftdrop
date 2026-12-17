@@ -114,9 +114,6 @@ final class TapwiseFinderSync: FIFinderSync {
     override func menu(for kind: FIMenuKind) -> NSMenu? {
         // macOS sometimes runs two copies of this extension (after an update) and
         // Finder merges their menus: only the copy holding the lock answers.
-        // File pickers in other apps (upload windows) run their own copy too, but
-        // our actions do nothing there: show the items in Finder only.
-        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" else { return nil }
         guard Self.isCurrentCopy(), Self.claimMenu() else { return nil }
         guard kind == .contextualMenuForItems || kind == .contextualMenuForContainer else { return nil }
         let selected = kind == .contextualMenuForItems ? (FIFinderSyncController.default().selectedItemURLs() ?? []) : []
