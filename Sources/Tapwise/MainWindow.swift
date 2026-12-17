@@ -91,6 +91,7 @@ struct GeneralPage: View {
         @Published var tapToClickOff = !SetupCheck.macTapToClickOn
         @Published var draggingOff = !SetupCheck.macDraggingOn
         @Published var login = Prefs.startAtLogin
+        @Published var hideIcons = MenuBarHider.on
         @Published var paused = Engine.shared.paused
         var allSet: Bool { granted && tapToClickOff && draggingOff }
         func refresh() {
@@ -146,6 +147,18 @@ struct GeneralPage: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Start LiftDrop at login")
                         Text("Recommended, so tapping works right after you sign in.").font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                .toggleStyle(.switch)
+                Toggle(isOn: Binding(get: { m.hideIcons }, set: {
+                    UserDefaults.standard.set($0, forKey: MenuBarHider.key)
+                    MenuBarHider.shared.apply(reveal: true)
+                    m.hideIcons = $0
+                })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Hide menu bar icons")
+                        Text("\u{2318}-drag icons to the left of the \u{2039} divider to hide them. Click the divider to show them for 10 seconds.")
+                            .font(.callout).foregroundStyle(.secondary)
                     }
                 }
                 .toggleStyle(.switch)

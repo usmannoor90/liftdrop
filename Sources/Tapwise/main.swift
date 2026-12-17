@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         engine.start()
         RightClickActions.shared.start()
         CutBoard.shared.start()
+        MenuBarHider.shared.apply()  // after statusItem, so the divider sits left of LiftDrop's icon
         // First launch, or something still needs doing: show the setup page.
         if !UserDefaults.standard.bool(forKey: "welcomed") || !SetupCheck.allGood {
             UserDefaults.standard.set(true, forKey: "welcomed")

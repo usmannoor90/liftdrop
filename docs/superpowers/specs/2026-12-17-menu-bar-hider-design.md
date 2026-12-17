@@ -47,3 +47,13 @@ testable logic.
 
 ## Left to the builder
 Exact shown width and chevron symbol; how to measure `leftLimit` on 27.3.
+
+## Outcome (2026-12-17): stopped, doesn't work on macOS 27.3
+- Changing a status item's `length` after creation updates only our own window frame. The bar keeps
+  drawing it narrow, and icons to its left stay visible. Too wide at creation, it's parked off screen.
+- macOS 27 has its own overflow button («, "Show/Hide Menu Bar Items") for icons that don't fit.
+- A Windows-style popup isn't possible either: while the « is collapsed, the overflowed icons aren't
+  in the Accessibility tree (`AXExtrasMenuBar`), so they can't be listed or pressed.
+- The control-other-apps permission moved from Accessibility to Privacy & Security › System & App
+  Protection Override in 27.3.
+The app code (`MenuBarHider.swift`, the General page switch) is kept for reference; it's off by default.
