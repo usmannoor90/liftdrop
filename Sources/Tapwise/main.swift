@@ -23,10 +23,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         engine.start()
         RightClickActions.shared.start()
         CutBoard.shared.start()
-        // First launch, or something still needs doing: show the setup page.
+        // First launch, or something still needs doing: open Get Started.
         if !UserDefaults.standard.bool(forKey: "welcomed") || !SetupCheck.allGood {
             UserDefaults.standard.set(true, forKey: "welcomed")
-            open(nil)
+            open(SetupCheck.allGood ? nil : .getStarted)
         }
     }
 

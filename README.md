@@ -168,7 +168,7 @@ If macOS says LiftDrop's key handling is slowing your typing (a very busy Mac), 
 
 <details><summary><b>LiftDrop doesn't start at login (you had Tapwise before)</b></summary>
 
-If you turned on Start at Login before the rename to LiftDrop (2.2.0), macOS may still try to open the old `/Applications/Tapwise.app` at login. Open LiftDrop, go to the **LiftDrop** page and switch **Start LiftDrop at login** off, then on again. That points it at LiftDrop.
+If you turned on Start at Login before the rename to LiftDrop (2.2.0), macOS may still try to open the old `/Applications/Tapwise.app` at login. Open LiftDrop, go to the **General** page and switch **Start LiftDrop at login** off, then on again. That points it at LiftDrop.
 
 If that shows "Couldn't change Start at Login", point the old name at LiftDrop once, in Terminal:
 
@@ -220,7 +220,7 @@ How it's built, the gesture timings and safeguards, the Finder extension, tests 
 
 ## Feedback
 
-[Tell us what worked and what didn't](https://github.com/usmannoor90/liftdrop/issues/new). For bugs, include your macOS version and About → Diagnostics → Copy.
+[Tell us what worked and what didn't](https://github.com/usmannoor90/liftdrop/issues/new). For bugs, include your macOS version and About & Help → Copy Diagnostics.
 
 ## License
 
