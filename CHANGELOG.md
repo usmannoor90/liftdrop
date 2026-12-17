@@ -8,6 +8,11 @@ All notable changes. Each version's section becomes its GitHub release notes
 ### Fixed
 - LiftDrop no longer treats the /Applications/Tapwise.app shortcut (the README's fix for Start at Login after the rename from Tapwise) as an old copy. Before, starting LiftDrop moved the shortcut to the Trash and switched off the Finder right-click menu. If that happened to you, update, open LiftDrop, then make the shortcut again.
 
+### Changed
+- The LiftDrop window has three pages instead of six: Trackpad (gestures, double-click speed and the Try It board), Finder (Return and Delete, cut and paste, the right-click menu) and LiftDrop (status, Start at Login, updates, Diagnostics). It reopens on the page you used last.
+- Anything macOS needs from you shows at the top of every page, with a button that fixes it.
+- The window works with VoiceOver and the keyboard, and the gesture demos hold still when Reduce Motion is on.
+
 ### Tests
 - The Finder-keys speed test allows 50 ms instead of 5, so a busy GitHub runner no longer fails it.
 

@@ -47,7 +47,7 @@ private let suggestedApps = [
     "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty", "com.apple.TextEdit",
 ]
 
-/// The Right-Click page: click the folder, the file or empty space in a small
+/// The Finder page: Finder keys, cut and paste, and the right-click menu. Click the folder, the file or empty space in a small
 /// Finder window and edit the menu you get there.
 struct RightClickPage: View {
     @StateObject private var settings = Box(RCStore.load())
