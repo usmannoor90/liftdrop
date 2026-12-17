@@ -47,7 +47,7 @@ private let suggestedApps = [
     "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty", "com.apple.TextEdit",
 ]
 
-/// The Right-Click page: click the folder, the file or empty space in a small
+/// The Finder page: Finder keys, cut and paste, and the right-click menu. Click the folder, the file or empty space in a small
 /// Finder window and edit the menu you get there.
 struct RightClickPage: View {
     @StateObject private var settings = Box(RCStore.load())
@@ -77,6 +77,16 @@ struct RightClickPage: View {
 
     var body: some View {
         Form {
+            SetupBanner()
+
+            Section {
+                FeatureRow(Prefs.system[0]) { FinderKeysDemo() }
+            } header: {
+                Text("Small Windows habits that make Finder feel familiar.")
+            }
+
+            CutSection()
+
             Section {
                 Toggle(isOn: Binding(get: { settings.value.enabled }, set: setEnabled)) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -105,8 +115,6 @@ struct RightClickPage: View {
                 footerText("Click the folder, the file, or empty space to see the menu you get there. Click an item for its options; \u{00D7} takes it off that menu. Pin up to \(RCSettings.maxPinned) apps to the main menu; other apps go under \u{201C}Open in\u{201D}.")
             }
             .disabled(!settings.value.enabled)
-
-            CutSection()
 
             Section {
                 HStack {
@@ -242,6 +250,7 @@ struct RightClickPage: View {
             if case .app(let app) = item {
                 Button { pin(app) } label: { Image(systemName: app.pinned ? "pin.fill" : "pin") }
                     .help(app.pinned ? "Move under \u{201C}Open in\u{201D}" : "Pin to the main menu")
+                    .accessibilityLabel(app.pinned ? "Move \(app.name) under Open in" : "Pin \(app.name) to the main menu")
             }
             Button { swap(group, i, i - 1) } label: { Image(systemName: "chevron.up") }
                 .disabled(i == 0).help("Move up").accessibilityLabel("Move up")
@@ -545,6 +554,28 @@ struct RightClickPage: View {
     }
 }
 
+/// Return opens, Delete goes back: the two keys, drawn as keycaps.
+private struct FinderKeysDemo: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            keyRow("\u{23CE}", "Return", "opens")
+            keyRow("\u{232B}", "Delete", "goes back")
+        }
+        .frame(width: 180)
+    }
+
+    private func keyRow(_ glyph: String, _ name: String, _ action: String) -> some View {
+        HStack(spacing: 8) {
+            Text("\(glyph) \(name)")
+                .font(.system(.body, design: .rounded).bold())
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.gray.opacity(0.15)))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.gray.opacity(0.4)))
+            Text(action).foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// Cut and Paste: the keys, the pill, and what is cut right now.
 private struct CutSection: View {
     @ObservedObject private var board = CutBoard.shared
@@ -572,6 +603,7 @@ private struct CutSection: View {
         } footer: {
             Text("Cut with \u{2318}X or right-click \u{2192} Cut. Cut files get a scissors badge, and they stay where they are until you paste. Then press \u{2318}V in another folder, or right-click it \u{2192} Paste Here. Press Esc in Finder, or copy something else, to cancel the cut. The \u{00D7} on a file in the pill leaves just that one where it is. Nothing is ever replaced without Finder asking you first.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

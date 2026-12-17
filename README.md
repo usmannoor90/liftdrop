@@ -100,15 +100,14 @@ Each app shows only on what it can open. You choose what appears on folders, fil
 
 Open it from the menu-bar icon → **Open LiftDrop…**
 
-<p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: LiftDrop is on, and the setup checklist is done"> <img src="docs/media/settings-gestures.png" width="400" alt="Gestures page: an animated demo and switch for each gesture"><br>
-<img src="docs/media/settings-rightclick.png" width="400" alt="Right-Click page: a sample Finder window and your menu"> <img src="docs/media/settings-about.png" width="400" alt="About page: Check for Updates and Diagnostics"></p>
+<p align="center"><img src="docs/media/settings-trackpad.png" width="400" alt="Trackpad page: an animated demo and switch for each gesture"> <img src="docs/media/settings-finder.png" width="400" alt="Finder page: Finder keys, cut and paste, and your right-click menu"><br>
+<img src="docs/media/settings-liftdrop.png" width="400" alt="LiftDrop page: status, Start at Login, updates and Diagnostics"></p>
 
-- **General:** status and the setup checklist
-- **Gestures:** a live demo and on/off switch for each gesture
-- **Finder & System:** Finder keys and double-click speed
-- **Right-Click:** build your Finder menu, plus the Cut and Paste switches
-- **Try It:** a chess board to test your taps
-- **About:** updates and Diagnostics for bug reports
+- **Trackpad:** a live demo and on/off switch for each gesture, double-click speed, and a chess board to try your taps
+- **Finder:** Return and Delete keys, cut and paste, and the right-click menu you build
+- **LiftDrop:** status, Start at Login, updates, and Diagnostics for bug reports
+
+Anything macOS needs from you (a permission, or a setting that fights LiftDrop) shows at the top of every page, with a button that fixes it. The window works with VoiceOver and the keyboard, and the demos hold still when Reduce Motion is on.
 
 ## Troubleshooting
 

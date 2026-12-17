@@ -112,7 +112,7 @@ final class Updater: ObservableObject {
     }
 }
 
-/// The update row on the About page.
+/// The update row on the LiftDrop page.
 struct UpdateRow: View {
     @ObservedObject var updater = Updater.shared
 

@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // First launch, or something still needs doing: show the setup page.
         if !UserDefaults.standard.bool(forKey: "welcomed") || !SetupCheck.allGood {
             UserDefaults.standard.set(true, forKey: "welcomed")
-            open(.general)
+            open(nil)
         }
     }
 
@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // Opening the app again from Finder or Launchpad shows the window.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        open(.general)
+        open(nil)
         return false
     }
 
@@ -71,10 +71,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Window
 
-    private func open(_ page: Page) {
+    private func open(_ page: SettingsPage?) {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: RootView(page: page)))
-            w.title = "LiftDrop"
+            w.identifier = SettingsPage.windowID
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             w.setContentSize(NSSize(width: 820, height: 640))
             w.isReleasedWhenClosed = false
@@ -88,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             window?.contentViewController = NSHostingController(rootView: RootView(page: page))
         }
+        window?.title = (page ?? .last).rawValue  // the page's name, as Apple's guidelines ask
         NSApp.setActivationPolicy(.regular)  // Dock icon and Cmd-Tab while the window is open
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
@@ -125,10 +126,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
-        let openItem = item("Open LiftDrop\u{2026}", nil, "macwindow") { [weak self] in self?.open(.general) }
+        let openItem = item("Open LiftDrop\u{2026}", nil, "macwindow") { [weak self] in self?.open(nil) }
         openItem.keyEquivalent = ","
         menu.addItem(openItem)
-        menu.addItem(item("Try Your Gestures\u{2026}", nil, "sparkles") { [weak self] in self?.open(.tryIt) })
+        menu.addItem(item("Try Your Gestures\u{2026}", nil, "sparkles") { [weak self] in self?.open(.trackpad) })
 
         menu.addItem(.separator())
         menu.addItem(sectionHeader("Quick Switches"))
@@ -148,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let login = item("Start at Login", nil, "power") { Prefs.setStartAtLogin(!Prefs.startAtLogin) }
         login.state = Prefs.startAtLogin ? .on : .off
         menu.addItem(login)
-        menu.addItem(item("About LiftDrop", nil, "info.circle") { [weak self] in self?.open(.about) })
+        menu.addItem(item("About LiftDrop", nil, "info.circle") { [weak self] in self?.open(.liftDrop) })
         menu.addItem(.separator())
         let quit = item("Quit LiftDrop", nil, nil) { NSApp.terminate(nil) }
         quit.keyEquivalent = "q"
