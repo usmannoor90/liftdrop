@@ -3,7 +3,10 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.6.2] - 2026-12-17
+
+### Fixed
+- LiftDrop no longer treats the /Applications/Tapwise.app shortcut (the README's fix for Start at Login after the rename from Tapwise) as an old copy. Before, starting LiftDrop moved the shortcut to the Trash and switched off the Finder right-click menu. If that happened to you, update, open LiftDrop, then make the shortcut again.
 
 ### Tests
 - The Finder-keys speed test allows 50 ms instead of 5, so a busy GitHub runner no longer fails it.
