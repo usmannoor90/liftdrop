@@ -302,7 +302,7 @@ struct DrawAppsSection: View {
     var body: some View {
         Section {
             if ids.value.isEmpty {
-                Text("No apps yet. Screenshot and screen-recording tools already work without being added.")
+                Text("None added. Most apps don\u{2019}t need this.")
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(ids.value, id: \.self) { id in
@@ -327,9 +327,9 @@ struct DrawAppsSection: View {
                 Spacer()
             }
         } header: {
-            Text("Apps where tap-drag draws")
+            Text("Apps where tap-drag should draw")
         } footer: {
-            Text("If tap, tap and drag places a dot or a small shape instead of drawing in an app, add it here. In these apps a tap finishes a split second later so it can turn into a drag; everywhere else taps stay instant.")
+            Text("Only for apps where tap, tap and drag puts a dot or a shape instead of drawing. Click Add App and pick that app. Taps in it will wait a split second, in case you\u{2019}re about to drag. Every other app keeps instant taps, and screenshot tools already work.")
                 .multilineTextAlignment(.leading).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
