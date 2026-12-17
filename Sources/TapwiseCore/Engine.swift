@@ -262,10 +262,10 @@ public final class Engine {
             ("macOS", ProcessInfo.processInfo.operatingSystemVersionString),
             ("Accessibility", AXIsProcessTrusted() ? "granted" : "NOT granted"),
             ("Press guard", pressGuard.port != nil ? "active" : "off"),
-            ("Click path", postCheck.verified ? "verified (macOS accepts LiftDrop clicks)" : "not verified yet (tap once)"),
+            ("Click path", postCheck.verified ? "verified (macOS accepts TouchSnap clicks)" : "not verified yet (tap once)"),
         ]
         if pressGuard.keysPaused {
-            rows.append(("Finder keys", "paused: macOS said they were slowing typing; back after LiftDrop restarts"))
+            rows.append(("Finder keys", "paused: macOS said they were slowing typing; back after TouchSnap restarts"))
         }
         let list = createDeviceList()
         let devices = withExtendedLifetime(list) { TapwiseCore.devices(in: list).map(describe) }
@@ -364,7 +364,7 @@ public final class Engine {
             }
             if !running {
                 running = true
-                log.info("LiftDrop engine started (pid \(getpid()))")
+                log.info("TouchSnap engine started (pid \(getpid()))")
                 if features.raiseDoubleClick { ensureDoubleClickTime() }
                 startDevices { !self.paused }
                 if AXIsProcessTrusted() { pressGuard.start() }
@@ -400,7 +400,7 @@ public final class Engine {
                 pressGuard.stop()  // restarted below with the new event mask
             }
             if pressGuard.port != nil && postCheck.dropped(now: mono) {
-                relaunch("macOS is dropping the clicks LiftDrop posts")
+                relaunch("macOS is dropping the clicks TouchSnap posts")
             } else if pressGuard.port == nil {
                 postCheck.posted = 0  // can't verify without the tap
             }

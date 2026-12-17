@@ -84,14 +84,14 @@ struct RightClickPage: View {
             Section {
                 Toggle(isOn: Binding(get: { settings.value.enabled }, set: setEnabled)) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Label("LiftDrop in Finder\u{2019}s right-click menu", systemImage: "contextualmenu.and.cursorarrow").font(.headline)
+                        Label("TouchSnap in Finder\u{2019}s right-click menu", systemImage: "contextualmenu.and.cursorarrow").font(.headline)
                         Text("Adds handy items to the menu you get when you right-click in a Finder window, on every drive.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .toggleStyle(.switch)
                 if !registered.value {
-                    Text("macOS can\u{2019}t see LiftDrop\u{2019}s Finder extension yet. Move LiftDrop to the Applications folder and open it from there.")
+                    Text("macOS can\u{2019}t see TouchSnap\u{2019}s Finder extension yet. Move TouchSnap to the Applications folder and open it from there.")
                         .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -119,7 +119,7 @@ struct RightClickPage: View {
                     }
                 }
             } footer: {
-                footerText("Works in Finder windows on every drive, not on the Desktop. If nothing shows, check that LiftDrop is on in System Settings \u{2192} General \u{2192} Login Items & Extensions \u{2192} Finder.")
+                footerText("Works in Finder windows on every drive, not on the Desktop. If nothing shows, check that TouchSnap is on in System Settings \u{2192} General \u{2192} Login Items & Extensions \u{2192} Finder.")
             }
         }
         .onAppear(perform: syncWithSystem)
@@ -189,7 +189,7 @@ struct RightClickPage: View {
                 .padding(.horizontal, 8).padding(.vertical, 3)
             Divider().padding(.vertical, 3)
             if m.main.isEmpty && m.more.isEmpty {
-                Text("Nothing from LiftDrop here yet.").foregroundStyle(.secondary).padding(.horizontal, 8).padding(.vertical, 4)
+                Text("Nothing from TouchSnap here yet.").foregroundStyle(.secondary).padding(.horizontal, 8).padding(.vertical, 4)
             }
             ForEach(m.main, id: \.id) { item in
                 menuRow(item, title: item.title, group: m.main.map(\.id), indent: false)
@@ -386,7 +386,7 @@ struct RightClickPage: View {
                         .help("Uses what macOS knows about the app. Terminals always show on folders.")
                     Text(FileManager.default.fileExists(atPath: app.path) ? app.path : "Not found: \(app.path)")
                         .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-                    Button("Remove \(app.name) from LiftDrop") {
+                    Button("Remove \(app.name) from TouchSnap") {
                         update { $0.removeApp(app.id) }
                         selected.value = nil
                     }

@@ -1,17 +1,17 @@
 #!/bin/bash
-# Builds dist/LiftDrop.app (universal; signed with TAPWISE_P12 when set, else ad hoc) and dist/LiftDrop.zip.
+# Builds dist/TouchSnap.app (universal; signed with TAPWISE_P12 when set, else ad hoc) and dist/TouchSnap.zip.
 # Usage: scripts/build-app.sh            (needs Xcode or the Command Line Tools)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP=dist/LiftDrop.app
+APP=dist/TouchSnap.app
 rm -rf dist
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 # Universal binary: Apple silicon and Intel (own scratch path: a multi-arch build
 # in .build breaks `swift test` with the Command Line Tools).
 swift build -c release --arch arm64 --arch x86_64 --scratch-path .build-universal
-cp "$(swift build -c release --arch arm64 --arch x86_64 --scratch-path .build-universal --show-bin-path)/Tapwise" "$APP/Contents/MacOS/LiftDrop"
+cp "$(swift build -c release --arch arm64 --arch x86_64 --scratch-path .build-universal --show-bin-path)/Tapwise" "$APP/Contents/MacOS/TouchSnap"
 cp App/Info.plist "$APP/Contents/"
 cp App/AppIcon.icns "$APP/Contents/Resources/"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
@@ -53,5 +53,9 @@ codesign --verify --strict "$APPEX"
 codesign --verify --strict "$APP"
 codesign -d -r- "$APP" 2>&1 | grep designated
 
-ditto -c -k --keepParent "$APP" dist/LiftDrop.zip
-echo "Built $APP ($(du -sh "$APP" | cut -f1)) and dist/LiftDrop.zip ($(du -h dist/LiftDrop.zip | cut -f1))"
+ditto -c -k --keepParent "$APP" dist/TouchSnap.zip
+# LiftDrop 2.3-2.7 update only from LiftDrop.zip holding LiftDrop.app; the app then renames itself.
+# shortcut: a second copy of the zip per release, drop it once LiftDrop copies are rare.
+rm -rf dist/bridge dist/LiftDrop.zip && mkdir dist/bridge && ditto "$APP" dist/bridge/LiftDrop.app
+ditto -c -k --keepParent dist/bridge/LiftDrop.app dist/LiftDrop.zip && rm -rf dist/bridge
+echo "Built $APP ($(du -sh "$APP" | cut -f1)) and dist/TouchSnap.zip ($(du -h dist/TouchSnap.zip | cut -f1))"

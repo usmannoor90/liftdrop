@@ -1,4 +1,4 @@
-# Releasing LiftDrop
+# Releasing TouchSnap
 
 (Called Tapwise before 2.2.0. Code folders, the app id `io.github.usmannoor90.Tapwise`,
 the settings folder and the signing certificate keep the old name on purpose:
@@ -29,18 +29,19 @@ coding assistants working on this repo.)
 3. Set `CFBundleShortVersionString` and `CFBundleVersion` in `App/Info.plist`
    to `x.y.z`.
 4. Check locally: `swift test && scripts/build-app.sh`, open
-   `dist/LiftDrop.app`, tap, double-tap a folder, tap-tap-drag, two-finger tap.
+   `dist/TouchSnap.app`, tap, double-tap a folder, tap-tap-drag, two-finger tap.
 5. Merge to `main`, then tag and push:
    ```bash
    git tag vX.Y.Z && git push origin vX.Y.Z
    ```
-   The Release workflow builds `LiftDrop.zip` and publishes a GitHub release
+   The Release workflow builds `TouchSnap.zip` (and `LiftDrop.zip`, the same app
+   named LiftDrop.app, so LiftDrop 2.3–2.7 can update) and publishes a GitHub release
    whose notes are that CHANGELOG section.
 6. Update the README download link if the asset name changed.
 7. Nothing to do for Homebrew: a workflow in
    [usmannoor90/homebrew-tap](https://github.com/usmannoor90/homebrew-tap)
    points the cask at the latest release within 6 hours. To update it now,
-   run its "Update LiftDrop cask" workflow (Actions tab, Run workflow).
+   run its "Update TouchSnap cask" workflow (Actions tab, Run workflow).
 
 ## Signing certificate
 

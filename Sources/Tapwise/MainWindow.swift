@@ -162,7 +162,7 @@ struct GetStartedPage: View {
     var body: some View {
         let left = setup.issues.count
         PageScaffold(page: .getStarted,
-                     summary: left == 0 ? "LiftDrop is set up. Everything below is done."
+                     summary: left == 0 ? "TouchSnap is set up. Everything below is done."
                                         : "\(left) of 3 steps left. Each one has a button that opens the right place in System Settings; this page updates by itself.") {
             Section("Setup") {
                 ForEach(Array(SetupIssue.allCases.enumerated()), id: \.offset) { i, issue in
@@ -186,8 +186,8 @@ struct GetStartedPage: View {
         let (title, detail, button, pane): (String, String, String, String) = {
             switch issue {
             case .accessibility:
-                return ("Allow LiftDrop in \(SetupCheck.permissionName)",
-                        "LiftDrop needs it to send clicks. Already switched on? That entry is from an older copy: remove it with \u{2212}, then add LiftDrop again.",
+                return ("Allow TouchSnap in \(SetupCheck.permissionName)",
+                        "TouchSnap needs it to send clicks. Already switched on? That entry is from an older copy: remove it with \u{2212}, then add TouchSnap again.",
                         "Open Settings", SetupCheck.accessibilityPane)
             case .macTapToClick:
                 return ("Turn off macOS \u{201C}Tap to click\u{201D}",
@@ -315,7 +315,7 @@ struct TryItPage: View {
 
     var body: some View {
         PageScaffold(page: .tryIt,
-                     summary: "A practice board. Use your trackpad on it and LiftDrop shows what it understood.") {
+                     summary: "A practice board. Use your trackpad on it and TouchSnap shows what it understood.") {
             Section {
                 Text("Tap anywhere \u{2022} double-tap \u{2022} two-finger tap \u{2022} tap-tap-drag the knight \u{2022} tap the knight, wait, then move the cursor: it must stay put.")
                     .foregroundStyle(.secondary)
@@ -328,7 +328,7 @@ struct TryItPage: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .accessibilityLabel("Practice board")
             }
-            Section("What LiftDrop saw") {
+            Section("What TouchSnap saw") {
                 if log.value.isEmpty {
                     Text("Nothing yet. Give the board a tap.").foregroundStyle(.secondary)
                 }
@@ -529,9 +529,9 @@ final class PlaygroundView: NSView {
     }
 }
 
-// MARK: LiftDrop
+// MARK: TouchSnap
 
-/// LiftDrop's state for the General page, refreshed once a second while it's open.
+/// TouchSnap's state for the General page, refreshed once a second while it's open.
 final class AppStatusModel: ObservableObject {
     @Published var status = StatusInfo.current
     @Published var login = Prefs.startAtLogin
@@ -548,8 +548,8 @@ struct GeneralPage: View {
 
     var body: some View {
         PageScaffold(page: .general,
-                     summary: "Whether LiftDrop is working, starting it at login, and updates.",
-                     tips: ["Pause stops LiftDrop\u{2019}s taps until you resume; the trackpad works the macOS way meanwhile.",
+                     summary: "Whether TouchSnap is working, starting it at login, and updates.",
+                     tips: ["Pause stops TouchSnap\u{2019}s taps until you resume; the trackpad works the macOS way meanwhile.",
                             "Leave Start at Login on, so tapping works right after you sign in.",
                             "Check for Updates downloads and installs the newest version for you."]) {
             Section("Status") {
@@ -569,7 +569,7 @@ struct GeneralPage: View {
                 }
                 Toggle(isOn: Binding(get: { m.login }, set: { Prefs.setStartAtLogin($0); m.login = Prefs.startAtLogin })) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Start LiftDrop at login")
+                        Text("Start TouchSnap at login")
                         Text("Recommended, so tapping works right after you sign in.").font(.callout).foregroundStyle(.secondary)
                     }
                 }
@@ -588,7 +588,7 @@ struct AboutPage: View {
     var body: some View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
         PageScaffold(page: .about,
-                     summary: "What LiftDrop is, where to get help, and the details to include in a bug report.",
+                     summary: "What TouchSnap is, where to get help, and the details to include in a bug report.",
                      tips: ["Something wrong? Click Copy Diagnostics.",
                             "Then click Report a Problem and paste them into the report."]) {
             Section {
@@ -596,12 +596,12 @@ struct AboutPage: View {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("LiftDrop").font(.title3.bold())
+                        Text("TouchSnap").font(.title3.bold())
                         Text("Version \(version) \u{00B7} free and open source (MIT)").foregroundStyle(.secondary)
                     }
                 }
                 .accessibilityElement(children: .combine)
-                Text("LiftDrop makes your Mac trackpad tap like a Windows Precision Touchpad: instant clicks, double-taps that open folders, tap-tap-drag that drops the moment you lift, and two-finger right-click. Every timing was tuned on real touches, so tapping a chess piece and moving the cursor never drags it.")
+                Text("TouchSnap makes your Mac trackpad tap like a Windows Precision Touchpad: instant clicks, double-taps that open folders, tap-tap-drag that drops the moment you lift, and two-finger right-click. Every timing was tuned on real touches, so tapping a chess piece and moving the cursor never drags it.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button("GitHub Page") { NSWorkspace.shared.open(URL(string: repoURL)!) }

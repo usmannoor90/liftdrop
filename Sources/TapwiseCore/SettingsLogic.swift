@@ -1,6 +1,6 @@
 import Foundation
 
-/// The LiftDrop window's pages, one job each. The raw value is the sidebar title.
+/// The TouchSnap window's pages, one job each. The raw value is the sidebar title.
 public enum SettingsPage: String, CaseIterable {
     case getStarted = "Get Started"
     case tapping = "Tapping", dragging = "Dragging", rightClick = "Right-Click", tryIt = "Try It"
@@ -23,19 +23,19 @@ public enum SettingsPage: String, CaseIterable {
 
 /// The sidebar's headings, in order. Get Started sits on top with no heading.
 public enum SettingsGroup: String, CaseIterable {
-    case start = "", trackpad = "Trackpad", finder = "Finder", liftDrop = "LiftDrop"
+    case start = "", trackpad = "Trackpad", finder = "Finder", app = "TouchSnap"
 
     public var pages: [SettingsPage] {
         switch self {
         case .start: return [.getStarted]
         case .trackpad: return [.tapping, .dragging, .rightClick, .tryIt]
         case .finder: return [.keys, .cutPaste, .rightClickMenu]
-        case .liftDrop: return [.general, .about]
+        case .app: return [.general, .about]
         }
     }
 }
 
-/// Something in macOS that stops LiftDrop working well, in the order to fix it.
+/// Something in macOS that stops TouchSnap working well, in the order to fix it.
 public enum SetupIssue: CaseIterable { case accessibility, macTapToClick, macDragging }
 
 public func setupIssues(granted: Bool, macTapToClickOn: Bool, macDraggingOn: Bool) -> [SetupIssue] {

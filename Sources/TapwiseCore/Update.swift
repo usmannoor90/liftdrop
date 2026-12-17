@@ -27,7 +27,7 @@ public func updateIsNewer(_ a: String, than b: String) -> Bool {
 
 /// Reads GitHub's "latest release" answer. Offers it only when it is newer
 /// and has the app zip on GitHub over HTTPS.
-public func updateOffer(fromRelease json: Data, current: String, asset: String = "LiftDrop.zip") -> UpdateOffer? {
+public func updateOffer(fromRelease json: Data, current: String, asset: String = "TouchSnap.zip") -> UpdateOffer? {
     struct Asset: Decodable { let name: String; let browser_download_url: URL }
     struct Release: Decodable { let tag_name: String; let body: String?; let html_url: URL; let assets: [Asset] }
     guard let r = try? JSONDecoder().decode(Release.self, from: json),

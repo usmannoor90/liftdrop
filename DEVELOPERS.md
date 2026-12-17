@@ -1,8 +1,8 @@
-# LiftDrop for developers
+# TouchSnap for developers
 
-How LiftDrop is put together, how to build and test it, and how releases ship. For using the app, see the [README](README.md).
+How TouchSnap is put together, how to build and test it, and how releases ship. For using the app, see the [README](README.md).
 
-LiftDrop was called Tapwise before 2.2.0. The code folders and targets (`Tapwise`, `TapwiseCore`, `TapwiseFinder`), the app id `io.github.usmannoor90.Tapwise`, the settings folder and the signing certificate keep that name on purpose: macOS ties the Accessibility permission and the Finder extension to them.
+TouchSnap was called LiftDrop from 2.2.0 to 2.7.0, and Tapwise before that. The code folders and targets (`Tapwise`, `TapwiseCore`, `TapwiseFinder`), the app id `io.github.usmannoor90.Tapwise`, the settings folder and the signing certificate keep that name on purpose: macOS ties the Accessibility permission and the Finder extension to them.
 
 ## Layout
 
@@ -13,7 +13,7 @@ LiftDrop was called Tapwise before 2.2.0. The code folders and targets (`Tapwise
 | `Sources/TapwiseFinder/` | The sandboxed Finder Sync extension (`TapwiseFinder.appex`): builds the right-click menu and draws the scissors badges. It asks the app to do the work |
 | `Tests/TapwiseCoreTests/` | Swift Testing suites for gestures, the event tap, right-click rules, cut keys and updates |
 | `App/` | `Info.plist` files for the app and the extension |
-| `scripts/` | `build-app.sh` builds and signs `dist/LiftDrop.app` and `LiftDrop.zip`; `make-icon.swift` / `make-icns.sh` draw the logo |
+| `scripts/` | `build-app.sh` builds and signs `dist/TouchSnap.app` and `TouchSnap.zip`; `make-icon.swift` / `make-icns.sh` draw the logo |
 | `docs/` | The website (GitHub Pages from `main:/docs`), logo and demo media |
 
 ## How the pieces talk
@@ -21,24 +21,24 @@ LiftDrop was called Tapwise before 2.2.0. The code folders and targets (`Tapwise
 ```
 trackpad frames ──▶ MultitouchSupport ──▶ TapwiseCore gesture machine ──▶ CGEventPost (clicks, drags)
 keyboard / clicks ─▶ event tap (PressGuard) ─▶ press guard, Return/Delete in Finder, ⌘X→⌘C, ⌘V→⌥⌘V, Esc
-Finder right-click ─▶ TapwiseFinder.appex ──(distributed notification, JSON)──▶ LiftDrop app ──▶ file actions
-LiftDrop app ──(cutChanged: count + paths)──▶ extension: scissors badges, "Paste N Items"
+Finder right-click ─▶ TapwiseFinder.appex ──(distributed notification, JSON)──▶ TouchSnap app ──▶ file actions
+TouchSnap app ──(cutChanged: count + paths)──▶ extension: scissors badges, "Paste N Items"
 ```
 
 - The extension is sandboxed, so it never touches files itself. It sends a request; the app checks it (Finder must be frontmost, no system or `~/Library` paths, terminals get folders only, never write inside packages) before acting.
-- Cut and paste lets Finder do the move. ⌘X becomes ⌘C (the C key of the current keyboard layout) and LiftDrop reads the files from the clipboard. ⌘V becomes ⌥⌘V, Finder's own **Move Item Here**, so progress, name clashes and Undo are Finder's.
+- Cut and paste lets Finder do the move. ⌘X becomes ⌘C (the C key of the current keyboard layout) and TouchSnap reads the files from the clipboard. ⌘V becomes ⌥⌘V, Finder's own **Move Item Here**, so progress, name clashes and Undo are Finder's.
 - Only one copy of the extension answers Finder (a `flock` in its container), because macOS sometimes runs two after an update.
-- In-app updates fetch `releases/latest` from GitHub. The download must be an HTTPS zip from github.com and carry LiftDrop's bundle id, a newer version, and a signature matching the running app's own designated requirement. Only then does it replace the app.
+- In-app updates fetch `releases/latest` from GitHub. The download must be an HTTPS zip from github.com and carry TouchSnap's bundle id, a newer version, and a signature matching the running app's own designated requirement. Only then does it replace the app.
 
 ## Build and test
 
 Needs the Xcode Command Line Tools (`xcode-select --install`).
 
 ```sh
-git clone https://github.com/usmannoor90/liftdrop.git
-cd liftdrop
+git clone https://github.com/usmannoor90/touchsnap.git
+cd touchsnap
 swift test                 # gesture and event-tap tests; nothing is posted to the system
-scripts/build-app.sh       # -> dist/LiftDrop.app and dist/LiftDrop.zip (ad-hoc signed)
+scripts/build-app.sh       # -> dist/TouchSnap.app and dist/TouchSnap.zip (ad-hoc signed)
 ```
 
 Releases are built by GitHub Actions when a `v*` tag is pushed; see [RELEASING.md](RELEASING.md) and [CHANGELOG.md](CHANGELOG.md).
@@ -65,7 +65,7 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 - **Raw touch data:** `MultitouchSupport.framework` (private) calls back on every trackpad frame with each finger's position on the glass.
 - **Gesture state machine:** each touch is tracked from first contact until all fingers lift and classified by finger count, duration and how far the fingers and cursor moved: tap, double-tap, drag, right-click, or "not ours".
 - **Synthetic clicks:** `CGEventPost` sends mouse down, up and drag events, with the click count set for double-clicks and held modifier keys copied on.
-- **Event tap:** one tap sees real clicks (press guard), Finder keys, and LiftDrop's own clicks (to prove macOS still accepts them).
+- **Event tap:** one tap sees real clicks (press guard), Finder keys, and TouchSnap's own clicks (to prove macOS still accepts them).
 
 ## Gestures in detail
 
@@ -79,12 +79,12 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 | Tap, then touch again a little later (0.17 s or more) and move | Just moves the cursor. Nothing is dragged, so tapping a chess piece or a tab and then moving the cursor is always safe |
 | Two-finger quick tap | Right-click |
 | Two-finger scroll, pinch, swipes | Unchanged, handled by macOS |
-| Pressing the trackpad down (a physical click) | Unchanged, handled by macOS. LiftDrop never adds a second click |
+| Pressing the trackpad down (a physical click) | Unchanged, handled by macOS. TouchSnap never adds a second click |
 | Pressing the trackpad while a tap-drag is already in progress | Ignored. The drag continues until you lift your finger |
 
 ### Safeguards
 
-- **Physical clicks are left alone.** If the trackpad is pressed during a touch, LiftDrop does nothing, so a click never counts twice (a checkbox won't toggle on and back off).
+- **Physical clicks are left alone.** If the trackpad is pressed during a touch, TouchSnap does nothing, so a click never counts twice (a checkbox won't toggle on and back off).
 - **Palm guard:** taps within 0.3 s of a key press are ignored, so resting your palm while typing doesn't move the text cursor.
 - **Scroll guard:** for 0.35 s after a two-finger gesture, one-finger taps are ignored, so lifting your fingers unevenly after a scroll doesn't click.
 - **Phantom contacts ignored:** the trackpad sometimes reports a second contact for a frame or two as a finger lands. A touch only counts as two-finger after 3 frames (24 ms), so a tap never turns into a right-click.
@@ -92,14 +92,14 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 - **No stuck button:** a drag interrupted by sleep, quitting or a second finger always releases the button. If the trackpad stops reporting mid-touch, the touch is ended and the button released after 1 s.
 - **Press guard:** a real press during a tap-drag is intercepted, so it can't end or restart the drag.
 - **Load-proof timing:** gestures are timed with the trackpad's own hardware timestamps at user-interactive priority, so a busy Mac can't turn a quick tap into an ignored long press.
-- **Never slows your keyboard or clicks:** the event tap does no waiting and takes no locks; Finder checks run on a background thread. If macOS reports the tap as too slow twice within two minutes, LiftDrop turns the Finder keys off, and if it happens again it pauses the press guard for 10 minutes.
-- **Self-healing:** after wake, or when the cursor moves but the trackpad sends no data, LiftDrop reconnects to the trackpad. If macOS silently drops the clicks LiftDrop posts, can't recreate its event tap, or keeps a stale "no Accessibility" answer, LiftDrop relaunches itself.
-- **Double-click speed:** a tap clicks when your finger lifts, so the two clicks of a double-tap arrive 0.15–0.25 s apart. Finder ignores double-clicks slower than the system **Double-click speed**, so at the fastest setting double-tapping a folder rarely opens it. LiftDrop raises that setting to 0.5 s (the Windows default) if it is faster. Apps that were already open, including Finder, use the new value after they restart (`killall Finder`). Untick the menu item to leave the setting alone; change it back in System Settings → Accessibility → Pointer Control → Double-click speed.
+- **Never slows your keyboard or clicks:** the event tap does no waiting and takes no locks; Finder checks run on a background thread. If macOS reports the tap as too slow twice within two minutes, TouchSnap turns the Finder keys off, and if it happens again it pauses the press guard for 10 minutes.
+- **Self-healing:** after wake, or when the cursor moves but the trackpad sends no data, TouchSnap reconnects to the trackpad. If macOS silently drops the clicks TouchSnap posts, can't recreate its event tap, or keeps a stale "no Accessibility" answer, TouchSnap relaunches itself.
+- **Double-click speed:** a tap clicks when your finger lifts, so the two clicks of a double-tap arrive 0.15–0.25 s apart. Finder ignores double-clicks slower than the system **Double-click speed**, so at the fastest setting double-tapping a folder rarely opens it. TouchSnap raises that setting to 0.5 s (the Windows default) if it is faster. Apps that were already open, including Finder, use the new value after they restart (`killall Finder`). Untick the menu item to leave the setting alone; change it back in System Settings → Accessibility → Pointer Control → Double-click speed.
 
 ## Limitations
 
 - `MultitouchSupport` is a private Apple framework. A future macOS update could break it.
-- LiftDrop handles only taps, drags and right-click. Scrolling, pinch and swipes stay with macOS.
+- TouchSnap handles only taps, drags and right-click. Scrolling, pinch and swipes stay with macOS.
 - Tested on a MacBook Pro built-in trackpad with macOS 27.
 
 ## Debugging
@@ -114,4 +114,4 @@ About → **Diagnostics** → **Copy** in the app gives the permission, event ta
 
 ## Releasing
 
-Follow [RELEASING.md](RELEASING.md): run `swift test`, add a `CHANGELOG.md` line, update the README for anything users see, bump `App/Info.plist`, tag `vX.Y.Z`. The Release workflow builds and signs `LiftDrop.zip`, publishes it with the CHANGELOG section as notes, and the Homebrew tap picks it up.
+Follow [RELEASING.md](RELEASING.md): run `swift test`, add a `CHANGELOG.md` line, update the README for anything users see, bump `App/Info.plist`, tag `vX.Y.Z`. The Release workflow builds and signs `TouchSnap.zip`, publishes it with the CHANGELOG section as notes, and the Homebrew tap picks it up.
