@@ -112,8 +112,8 @@ final class TapwiseFinderSync: FIFinderSync {
     // MARK: Menu (built from memory only: Finder waits for it)
 
     override func menu(for kind: FIMenuKind) -> NSMenu? {
-        // macOS sometimes runs two copies of this extension (after an update) and
-        // Finder merges their menus: only the copy holding the lock answers.
+        // Finder sometimes runs two copies of this extension and merges their menus:
+        // the first copy to claim this right-click answers. File pickers run their own.
         guard Self.isCurrentCopy(), Self.claimMenu() else { return nil }
         guard kind == .contextualMenuForItems || kind == .contextualMenuForContainer else { return nil }
         let selected = kind == .contextualMenuForItems ? (FIFinderSyncController.default().selectedItemURLs() ?? []) : []
