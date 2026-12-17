@@ -19,6 +19,7 @@ extension SettingsPage: Identifiable {
         case .liftDrop: return "gearshape"
         }
     }
+    static let windowID = NSUserInterfaceItemIdentifier("settings")
     /// The page viewed last, so the window reopens where you left it.
     static var last: SettingsPage {
         get { SettingsPage(stored: UserDefaults.standard.string(forKey: "settingsPage")) }
@@ -50,7 +51,12 @@ struct RootView: View {
             .formStyle(.grouped)
             .navigationTitle((nav.value ?? .trackpad).rawValue)
         }
-        .onChange(of: nav.value) { if let p = $0 { SettingsPage.last = p } }
+        .onChange(of: nav.value) {
+            guard let p = $0 else { return }
+            SettingsPage.last = p
+            // The window is made in main.swift, so SwiftUI's title doesn't reach it.
+            NSApp.windows.first { $0.identifier == SettingsPage.windowID }?.title = p.rawValue
+        }
         .frame(minWidth: 760, minHeight: 560)
     }
 }

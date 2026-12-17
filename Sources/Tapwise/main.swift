@@ -74,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func open(_ page: SettingsPage?) {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: RootView(page: page)))
-            w.title = "LiftDrop"
+            w.identifier = SettingsPage.windowID
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             w.setContentSize(NSSize(width: 820, height: 640))
             w.isReleasedWhenClosed = false
@@ -88,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             window?.contentViewController = NSHostingController(rootView: RootView(page: page))
         }
+        window?.title = (page ?? .last).rawValue  // the page's name, as Apple's guidelines ask
         NSApp.setActivationPolicy(.regular)  // Dock icon and Cmd-Tab while the window is open
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
