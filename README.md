@@ -112,7 +112,7 @@ To set it up:
 2. Click an item for its options; **×** takes it off that menu.
 3. Add your own apps; pinned ones show on the main menu, the rest under **Open in**.
 
-Each app shows only on what it can open. Works in Finder windows on your Mac and external drives, not on the Desktop, and not yet in other apps’ upload and save windows (press ⌘⇧. there to show hidden files).
+Each app shows only on what it can open. Works in Finder windows on your Mac and external drives, and in other apps’ upload and save windows, but not on the Desktop.
 
 ## The TouchSnap window
 

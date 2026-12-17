@@ -25,7 +25,7 @@ Finder right-click ─▶ TapwiseFinder.appex ──(distributed notification, J
 TouchSnap app ──(cutChanged: count + paths)──▶ extension: scissors badges, "Paste N Items"
 ```
 
-- The extension is sandboxed, so it never touches files itself. It sends a request; the app checks it (Finder must be frontmost, no system or `~/Library` paths, terminals get folders only, never write inside packages) before acting.
+- The extension is sandboxed, so it never touches files itself. It sends a request; the app checks it (signed with a secret only the app and the extension can read, no system or `~/Library` paths, terminals get folders only, never write inside packages) before acting. The same extension also runs inside other apps’ upload and save windows, so requests are accepted whichever app is in front.
 - Cut and paste lets Finder do the move. ⌘X becomes ⌘C (the C key of the current keyboard layout) and TouchSnap reads the files from the clipboard. ⌘V becomes ⌥⌘V, Finder's own **Move Item Here**, so progress, name clashes and Undo are Finder's.
 - Only one copy of the extension answers Finder (a `flock` in its container), because macOS sometimes runs two after an update.
 - In-app updates fetch `releases/latest` from GitHub. The download must be an HTTPS zip from github.com and carry TouchSnap's bundle id, a newer version, and a signature matching the running app's own designated requirement. Only then does it replace the app.

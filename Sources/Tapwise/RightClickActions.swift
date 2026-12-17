@@ -65,18 +65,19 @@ final class RightClickActions {
     }
 
     private func handle(_ req: RCRequest) {
-        // Every request comes from a click in Finder's menu, so Finder is in front.
-        // Any local program can post one, so also refuse system and Library folders.
+        // Clicks come from Finder or from another app's file picker (an upload or
+        // save window). Signed by the extension, and never in system or Library folders.
         let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
-        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder",
-              rcRequestAllowed(req, home: home) else { return }
+        guard rcRequestAllowed(req, home: home) else { return }
+        let inFinder = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder"
         switch req.action {
         case .newFile, .newFolder:
             queue.async {
                 let result = Result { try rcCreate(req) }
                 DispatchQueue.main.async {
                     switch result {
-                    case .success(let url): NSWorkspace.shared.activateFileViewerSelecting([url])
+                    // A file picker shows the new item itself: don't pull Finder forward.
+                    case .success(let url): if inFinder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                     case .failure(let e): Self.alert("Couldn't create the item", e.localizedDescription)
                     }
                 }
@@ -108,8 +109,8 @@ final class RightClickActions {
         }
     }
 
-    /// Show Hidden Files: presses ⌘⇧. for Finder (in front, since its menu was
-    /// just clicked), so it switches at once without restarting Finder.
+    /// Show Hidden Files: presses ⌘⇧. for the window whose menu was just
+    /// clicked (Finder or a file picker), so it switches at once without restarting Finder.
     private func toggleHiddenFiles() {
         let before = Self.finderShowsHidden()
         let src = CGEventSource(stateID: .hidSystemState)

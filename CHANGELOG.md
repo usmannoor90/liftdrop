@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- The right-click menu now works in other apps’ upload and save windows, such as a browser’s “Choose file” window: New File, New Folder, Show Hidden Files, Open in, Copy Path and Cut and Paste. New items appear right in that window, without opening Finder.
+
 ## [2.8.2] - 2026-12-17
 
 ### Added
