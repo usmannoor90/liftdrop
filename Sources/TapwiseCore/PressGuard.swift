@@ -152,7 +152,7 @@ final class FinderKeys {
     static func cutPaste(letter: String, keycode: Int64, flags: CGEventFlags, fileView: Bool,
                          cutPending: Bool, copyKey: Int64) -> CutRemap? {
         guard fileView, flags.intersection(MODIFIER_MASK) == .maskCommand else { return nil }
-        let l = letter.isEmpty ? (keycode == KEY_X ? "x" : keycode == KEY_V ? "v" : "") : letter.lowercased()
+        let l = letter.isEmpty ? (keycode == KEY_X ? "x" : keycode == KEY_V ? "v" : keycode == KEY_C ? "c" : "") : letter.lowercased()
         if l == "x" { return CutRemap(key: copyKey, flags: .maskCommand, action: .cut) }
         if l == "v", cutPending { return CutRemap(key: keycode, flags: [.maskCommand, .maskAlternate], action: .paste) }
         // ⌘C passes as is and pauses the cut, so a quick ⌘V copies (see CutBoard .copy).

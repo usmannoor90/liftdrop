@@ -45,6 +45,21 @@ extension Engine_ {
             #expect(code(ev) == 0 && !hasCmd(ev), "letters untouched")
         }
 
+        // Cut A, then ⌘C on B and ⌘V at once: the ⌘C must pause the cut inside the
+        // tap, before the ⌘V arrives, or the ⌘V moves B instead of copying it.
+        @Test func commandCPausesTheCutBeforeCommandV() {
+            let fk = FinderKeys()
+            fk.remapNow = true
+            cutPending = true
+            defer { cutPending = false }
+            var ev = fk.handle(.keyDown, key(KEY_C, flags: .maskCommand))
+            #expect(code(ev) == KEY_C && hasCmd(ev), "⌘C reaches Finder as ⌘C")
+            #expect(!cutPending, "the cut is paused at once")
+            _ = fk.handle(.keyUp, key(KEY_C, down: false, flags: .maskCommand))
+            ev = fk.handle(.keyDown, key(KEY_V, flags: .maskCommand))
+            #expect(code(ev) == KEY_V && !ev.flags.contains(.maskAlternate), "the quick ⌘V stays a copy")
+        }
+
         @Test func spotlightOverFinder() {
             #expect(FinderKeys.decide(frontmost: { true }, launcherOpen: { false }, focusedRole: { "AXList" }),
                     "Finder file view focused -> remap")

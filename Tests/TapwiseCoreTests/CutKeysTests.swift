@@ -44,6 +44,7 @@ struct CutKeysTests {
         // No letter reported: fall back to the ANSI X and V positions.
         #expect(r("", 7)?.action == .cut)
         #expect(r("", 9, pending: true)?.action == .paste)
+        #expect(r("", 8, pending: true)?.action == .copy)
     }
 }
 
