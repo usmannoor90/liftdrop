@@ -292,6 +292,7 @@ final class Gestures {
     func releaseHeldTap() {
         if let pos = heldTapPos {
             heldTapPos = nil
+            if !isDragging { dragFrameMono = 0 }
             env.post(.leftMouseUp, pos, .left, 1, nil)
         }
     }
@@ -335,7 +336,8 @@ final class Gestures {
         } else if touching {
             touchEnded(now)
         }
-        if isDragging { dragFrameMono = lastFrameMono }
+        // A held tap is a drag waiting to start: the press guard covers it too.
+        if isDragging || heldTapPos != nil { dragFrameMono = lastFrameMono }
     }
 
     private func trackTravel(_ fingers: UnsafeBufferPointer<MTFinger>) {
@@ -461,6 +463,7 @@ final class Gestures {
                 // A selection tool acts on the click at once: hold it in case a drag follows.
                 heldTapPos = pos
                 log.debug("tap held: selection tool under the cursor")
+                // Just after the window, so a touch at its edge still counts.
                 env.after(HELD_ARM_WINDOW + 0.02) { [weak self] in
                     guard let self, self.heldTapPos != nil else { return }
                     if !(self.touching && self.dragStartPos != nil) { self.releaseHeldTap() }
