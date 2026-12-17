@@ -39,7 +39,6 @@ let TYPING_COOLDOWN = 0.30  // ignore taps this soon after a key press (palm gua
 // measure size 0.5-1.3 and density 1.15-1.5. A palm measures size 1.6-10.5, and
 // the faint edge of a palm density 0.05-0.12. Both made stray clicks.
 let PALM_MIN_SIZE: Float = 1.5
-let POST_DRAG_GUARD = 0.15  // a touch starting this soon after a drop is the finger bouncing, not a tap
 let PALM_EDGE_MAX_DENSITY: Float = 0.3
 // While a finger is on the pad the trackpad reports ~125 frames a second. If
 // they stop mid-touch (a system dialog grabbed input, the device reset), the
@@ -197,7 +196,6 @@ func distance(_ a: CGPoint, _ b: CGPoint) -> Double {
 // ---------------------------------------------------------------------------
 final class Gestures {
     var lastTapUpTime = 0.0
-    var lastDragEndTime = -1.0
     var lastTapPos: CGPoint?
     var clickCount = 0
     var lastMultitouchTime = 0.0
@@ -373,7 +371,6 @@ final class Gestures {
             env.post(.leftMouseUp, cur, .left, 1, nil)
             isDragging = false
             dragFrameMono = 0
-            lastDragEndTime = now
             forgetTaps()
             recordGesture(.drag)
             log.debug("drag ended")
@@ -383,7 +380,6 @@ final class Gestures {
             if maxSize > PALM_MIN_SIZE || maxDensity < PALM_EDGE_MAX_DENSITY { log.debug("touch ignored: palm") }
         } else if features.tapToClick
             && maxFingers == 1
-            && touchStartTime - lastDragEndTime > POST_DRAG_GUARD
             && duration < TAP_MAX_DURATION
             && cursorMove < TAP_MAX_CURSOR_MOVE
             && maxTravel < travelLimit

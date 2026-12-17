@@ -7,6 +7,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 
 ### Fixed
 - A palm resting on or brushing the trackpad no longer clicks, right-clicks or starts a drag. TouchSnap now ignores touches as large as a palm, and the faint edge of one, using sizes measured on a MacBook trackpad. Fingertip taps, light or firm, click as before.
+- If TouchSnap is force-quit (for example with `killall`) in the middle of a tap-drag, it lets go of the mouse button first, so the button never stays held down.
 
 ## [2.8.0] - 2026-12-17
 
