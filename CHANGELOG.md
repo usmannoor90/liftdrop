@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+- Right-Click Menu page: the button that opens System Settings is now called “Turn On in System Settings…”, and the page says the menu also works in upload and save windows. The README and website are updated to match.
+
 ## [2.8.3] - 2026-12-17
 
 ### Added

@@ -23,7 +23,7 @@
   "url": "https://usmannoor90.github.io/touchsnap/",
   "operatingSystem": "macOS 13 or later",
   "author": {"@type": "Person", "name": "usmannoor90", "url": "https://github.com/usmannoor90"},
-  "featureList": ["Instant tap to click", "Tap-and-drag that releases when you lift", "Two-finger tap right-click", "Windows-style Finder keys", "Finder right-click menu: New File, Cut and Paste, Copy Path, Open in Terminal, VS Code or any app"],
+  "featureList": ["Instant tap to click", "Tap-and-drag that releases when you lift", "Two-finger tap right-click", "Windows-style Finder keys", "Finder right-click menu: New File, Cut and Paste, Copy Path, Open in Terminal, VS Code or any app", "Right-click menu in upload and save windows", "Palm rejection"],
   "applicationCategory": "UtilitiesApplication",
   "description": "Free macOS app. Fixes the MacBook trackpad drag delay: tap-and-drag releases the instant you lift your finger, taps click instantly, two-finger tap right-clicks, like a Windows Precision Touchpad.",
   "downloadUrl": "https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip",
@@ -41,7 +41,7 @@
     {"@type": "Question", "name": "Is TouchSnap a Mac app?",
      "acceptedAnswer": {"@type": "Answer", "text": "Yes. TouchSnap is a free, open-source native macOS menu-bar app for MacBook trackpads and the Magic Trackpad, for macOS 13 or later on Apple silicon and Intel. Download it from GitHub or install it with Homebrew."}},
     {"@type": "Question", "name": "How do I add New File, Cut or Open in Terminal to the Finder right-click menu?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Install TouchSnap, open its Right-Click Menu page and switch it on. You get New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, and choose which show on folders, files and empty space."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Install TouchSnap, open its Right-Click Menu page and switch it on. You get New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, and choose which show on folders, files and empty space. It also works in other apps\u2019 upload and save windows."}},
     {"@type": "Question", "name": "How do I stop my MacBook trackpad from still dragging after I lift my finger?",
      "acceptedAnswer": {"@type": "Answer", "text": "That is the macOS drag release delay of \"Use trackpad for dragging\". Install TouchSnap, turn that option off, and tap-tap-drag with TouchSnap: the item drops the instant you lift."}},
     {"@type": "Question", "name": "How do I get rid of the tap-to-click delay on a Mac?",
@@ -298,7 +298,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <div>
       <p class="kicker">Finder</p>
       <h2>A better right&#8209;click in Finder</h2>
-      <p class="lead">New File, Cut and Paste, Copy Path and Open in VS Code or Terminal, right where you right-click. On your Mac and on external drives.</p>
+      <p class="lead">New File, Cut and Paste, Copy Path and Open in VS Code or Terminal, right where you right-click. On your Mac, on external drives, and in upload and save windows.</p>
       <div class="chips"><span>New File ▸ any type</span><span>New Folder</span><span>Cut and Paste Here</span><span>Copy Path</span><span>Copy Name</span><span>Open in any app</span><span>Choose App…</span><span>Show Hidden Files</span></div>
       <p>Each app shows only on what it can open. You pick what appears on folders, on files and on empty space, in a sample Finder window inside TouchSnap. Nothing ever replaces an existing file.</p>
       <p class="legend"><b>Try it:</b> right-click the folder, the file or empty space in the window. On a phone, press and hold.</p>
@@ -359,7 +359,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <div>
       <h2>The right-click menu, recorded</h2>
       <p class="lead">New File ▸ Markdown makes untitled.md right where you clicked. On a file you get Copy Path, Copy Name, Cut and Open in.</p>
-      <p>Items sit below Finder's own, on your Mac's disk and on external drives.</p>
+      <p>Items sit below Finder's own, on your Mac's disk and on external drives. They're also there when you right-click in another app's upload or save window.</p>
     </div>
   </div>
 </section>
@@ -397,7 +397,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <details><summary>How do I stop my MacBook trackpad from still dragging after I lift my finger?</summary><p>That is the macOS drag release delay. Install TouchSnap, turn off “Use trackpad for dragging”, and tap-tap-drag with TouchSnap: the item drops the instant you lift.</p></details>
     <details><summary>How do I get rid of the tap-to-click delay on a Mac?</summary><p>Turn off macOS “Tap to click” and let TouchSnap handle taps. A tap clicks as soon as your finger lifts.</p></details>
     <details><summary>Can a Mac trackpad work like a Windows Precision Touchpad?</summary><p>Yes for tapping, dragging and two-finger right-click. Scrolling, pinch and swipes stay as macOS does them.</p></details>
-    <details><summary>How do I add “New File”, “Cut” or “Open in Terminal” to the Finder right-click menu?</summary><p>Open TouchSnap, go to the Right-Click Menu page and switch it on. You get New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, and you choose which ones show on folders, files and empty space.</p></details>
+    <details><summary>How do I add “New File”, “Cut” or “Open in Terminal” to the Finder right-click menu?</summary><p>Open TouchSnap, go to the Right-Click Menu page and switch it on. You get New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, and you choose which ones show on folders, files and empty space. It also works in other apps’ upload and save windows.</p></details>
     <details><summary>Does it work with a Magic Trackpad?</summary><p>Yes. Built-in trackpads and Magic Trackpads are supported; a Magic Mouse is ignored.</p></details>
     <details><summary>Do I have to allow Accessibility again after an update?</summary><p>No, since 2.0.2: every release is signed with the same certificate, so macOS keeps the permission.</p></details>
   </div>
