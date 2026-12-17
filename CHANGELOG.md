@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.7.0] - 2026-12-17
 
 ### Changed
 - The LiftDrop window has three pages instead of six: Trackpad (gestures, double-click speed and the Try It board), Finder (Return and Delete, cut and paste, the right-click menu) and LiftDrop (status, Start at Login, updates, Diagnostics). It reopens on the page you used last.
