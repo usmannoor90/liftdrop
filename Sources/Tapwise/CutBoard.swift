@@ -23,6 +23,9 @@ final class CutBoard: ObservableObject {
                 // shortcut: read here, just after the key; if Finder already copied by now the
                 // cut is missed (the copy still happened), never the reverse. Poll from the tap if that shows up.
                 self?.waitForFinderCopy(since: NSPasteboard.general.changeCount)
+            case .copy:
+                // ⌘C paused the cut: it ends if Finder copied something, else it's back on.
+                self?.endCutIfFinderCopies()
             case .paste:
                 // Finder is moving them now (with its own progress and Undo).
                 self?.pasted()
@@ -94,6 +97,20 @@ final class CutBoard: ObservableObject {
                                     waited: Date().timeIntervalSince(start)) {
             case .take: t.invalidate(); self?.takeFromClipboard()
             case .giveUp: t.invalidate()
+            case .wait: break
+            }
+        }
+    }
+
+    private func endCutIfFinderCopies() {
+        let count = clipboardCount, start = Date()
+        copyWait?.invalidate()
+        copyWait = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] t in
+            guard let self else { return t.invalidate() }
+            switch cutClipboardStep(countAtCut: count, count: NSPasteboard.general.changeCount,
+                                    waited: Date().timeIntervalSince(start)) {
+            case .take: t.invalidate(); self.clear()
+            case .giveUp: t.invalidate(); cutPending = !self.items.isEmpty
             case .wait: break
             }
         }

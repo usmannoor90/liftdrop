@@ -33,7 +33,7 @@ let PRESS_GUARD_RETRY_SECONDS = 600.0
 
 /// What ⌘X / ⌘V become in Finder.
 public struct CutRemap: Equatable {
-    public enum Action { case cut, paste, cancel }
+    public enum Action { case cut, copy, paste, cancel }
     public let key: Int64
     public let flags: CGEventFlags
     public let action: Action
@@ -155,8 +155,8 @@ final class FinderKeys {
         let l = letter.isEmpty ? (keycode == KEY_X ? "x" : keycode == KEY_V ? "v" : "") : letter.lowercased()
         if l == "x" { return CutRemap(key: copyKey, flags: .maskCommand, action: .cut) }
         if l == "v", cutPending { return CutRemap(key: keycode, flags: [.maskCommand, .maskAlternate], action: .paste) }
-        // ⌘C passes as is: copying something else ends the cut before ⌘V can move it.
-        if l == "c", cutPending { return CutRemap(key: keycode, flags: .maskCommand, action: .cancel) }
+        // ⌘C passes as is and pauses the cut, so a quick ⌘V copies (see CutBoard .copy).
+        if l == "c", cutPending { return CutRemap(key: keycode, flags: .maskCommand, action: .copy) }
         return nil
     }
 
@@ -188,6 +188,7 @@ final class FinderKeys {
         cutActive[keycode] = (r.key, r.flags)
         event.setIntegerValueField(.keyboardEventKeycode, value: r.key)
         event.flags = r.flags
+        if r.action == .copy { cutPending = false }  // before ⌘V can arrive
         DispatchQueue.main.async { finderCutHandler?(r.action) }
         return true
     }
