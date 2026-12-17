@@ -100,7 +100,7 @@ struct SetupBanner: View {
         let (title, detail, button, pane): (String, String, String, String) = {
             switch issue {
             case .accessibility:
-                return ("Allow Accessibility access",
+                return ("Allow LiftDrop in \(SetupCheck.permissionName)",
                         "LiftDrop needs it to send clicks. Already switched on? That entry is from an older copy: remove it with \u{2212}, then add LiftDrop again.",
                         "Open Settings", SetupCheck.accessibilityPane)
             case .macTapToClick:

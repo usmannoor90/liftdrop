@@ -6,6 +6,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 
 ### Changed
+- On macOS 27.3 and later, the setup step, menu and README call the permission by its new name, System & App Protection Override. That release renamed it, and the list now called Accessibility only takes screen readers and similar tools, where LiftDrop can't be added. The Open Settings button already went to the right place.
 - The LiftDrop window has three pages instead of six: Trackpad (gestures, double-click speed and the Try It board), Finder (Return and Delete, cut and paste, the right-click menu) and LiftDrop (status, Start at Login, updates, Diagnostics). It reopens on the page you used last.
 - Anything macOS needs from you shows at the top of every page, with a button that fixes it.
 - The window works with VoiceOver and the keyboard, and the gesture demos hold still when Reduce Motion is on.

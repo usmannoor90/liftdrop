@@ -31,7 +31,7 @@ brew tap usmannoor90/tap && brew trust --cask usmannoor90/tap/liftdrop && brew i
 **2. Open it.** The first time, macOS warns you because LiftDrop isn't paid-signed by Apple. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
 **3. Follow the checklist.** LiftDrop's window opens and walks you through it, ticking each step off:
-- allow LiftDrop in **Accessibility**
+- allow LiftDrop in **Accessibility** (on macOS 27.3 and later it's called **System & App Protection Override**)
 - turn **off** macOS **Tap to click**
 - turn **off** macOS **Use trackpad for dragging**
 
@@ -50,7 +50,7 @@ Now tap something. It clicks instantly.
 <summary><b>Updating, and coming from Tapwise</b></summary>
 
 - **Update:** LiftDrop → About → **Check for Updates** → **Update and Restart**. Or `brew upgrade --cask liftdrop`.
-- **Accessibility stays allowed** across updates since 2.0.2. Coming from 2.0.0 or 2.0.1, remove LiftDrop in Privacy & Security → Accessibility with **−** and allow it again.
+- **Accessibility stays allowed** across updates since 2.0.2. Coming from 2.0.0 or 2.0.1, remove LiftDrop in Privacy & Security → Accessibility (System & App Protection Override on macOS 27.3 and later) with **−** and allow it again.
 - **From Tapwise:** just open LiftDrop. It keeps your settings and permission, quits Tapwise and moves it to the Trash. With Homebrew: `brew uninstall --cask tapwise && brew install --cask usmannoor90/tap/liftdrop`.
 </details>
 
@@ -113,7 +113,7 @@ Anything macOS needs from you (a permission, or a setting that fights LiftDrop) 
 
 <details><summary><b>Taps do nothing</b></summary>
 
-Allow LiftDrop in System Settings → Privacy & Security → Accessibility. If it's already on, remove it with **−** and allow it again.
+Allow LiftDrop in System Settings → Privacy & Security → Accessibility. On macOS 27.3 and later that list is called **System & App Protection Override**: the one now named Accessibility is only for screen readers and the like, and LiftDrop can't be added there. If it's already on, remove it with **−** and allow it again.
 </details>
 
 <details><summary><b>Every tap is a double-click, or taps feel slow</b></summary>
@@ -186,7 +186,7 @@ Yes, built-in trackpads and Magic Trackpads. A Magic Mouse is ignored.
 
 <details><summary><b>Is it safe and free?</b></summary>
 
-Free and open source (MIT). It needs Accessibility to send clicks, sends nothing over the network and has no analytics.
+Free and open source (MIT). It needs Accessibility (System & App Protection Override on macOS 27.3) to send clicks, sends nothing over the network and has no analytics.
 </details>
 
 <details><summary><b>Will a macOS update break it?</b></summary>
