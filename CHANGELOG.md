@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- A palm resting on or brushing the trackpad no longer clicks, right-clicks or starts a drag. TouchSnap now ignores touches as large as a palm, and the faint edge of one, using sizes measured on a MacBook trackpad. Fingertip taps, light or firm, click as before.
+
 ## [2.8.0] - 2026-12-17
 
 ### Changed

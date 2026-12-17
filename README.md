@@ -64,7 +64,7 @@ A light touch clicks right away, like a Windows touchpad.
 2. Tap twice quickly in the same spot to open a folder; three times to select a line.
 3. Hold ⌘, ⇧, ⌥ or ⌃ while tapping for ⌘-click, ⇧-click and so on.
 
-Pressing the trackpad down, scrolling, pinching and swiping stay exactly as macOS does them.
+A resting palm never clicks. Pressing the trackpad down, scrolling, pinching and swiping stay exactly as macOS does them.
 
 ### Dragging
 Tap, then touch again and slide. It drops the moment you lift.

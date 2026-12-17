@@ -41,10 +41,12 @@ final class Fake {
     /// movement; `move` = cursor px, `travel` = finger travel on the glass
     /// (fraction of pad), both spread over `dur`. `now` = hardware clock.
     func frames(_ g: Gestures, _ n: Int, _ dur: Double, move: (Double, Double) = (0, 0), travel: Double = 0,
-                hold: Double = 0, now: (() -> Double)? = nil) {
+                hold: Double = 0, size: Float = 0.8, density: Float = 1.25, now: (() -> Double)? = nil) {
         var arr = (0..<n).map { i -> MTFinger in
             var f = MTFinger()
             f.identifier = Int32(i)
+            f.size = size
+            f.density = density
             f.normalized.position = MTPoint(x: 0.5, y: 0.5)
             return f
         }
@@ -66,7 +68,11 @@ final class Fake {
     /// Explicit frames: each entry lists (id, x, y) contacts, 8 ms apart.
     func raw(_ g: Gestures, _ seq: [[(Int32, Float, Float)]]) {
         for contacts in seq {
-            feed(g, contacts.map { var f = MTFinger(); f.identifier = $0.0; f.normalized.position = MTPoint(x: $0.1, y: $0.2); return f })
+            feed(g, contacts.map {
+                var f = MTFinger(); f.identifier = $0.0; f.normalized.position = MTPoint(x: $0.1, y: $0.2)
+                f.size = 0.8; f.density = 1.25  // a fingertip
+                return f
+            })
             T += 0.008
         }
     }
@@ -117,6 +123,16 @@ extension Engine_ {
             #expect(run { f, g in f.frames(g, 2, 0.4, travel: 0.2); f.gap(0.1); f.frames(g, 1, 0.08) } == [])
         }
         @Test func physicalClickNotDoubled() { #expect(run { f, g in f.btn = true; f.frames(g, 1, 0.1) } == []) }
+        // Sizes recorded on a MacBook trackpad: fingertip taps size 0.5-1.3 and
+        // density 1.15-1.5; a palm size 1.6-10.5 (density ~2); a palm's faint edge
+        // density 0.05-0.12. Each of the last two once clicked by mistake.
+        @Test func palmNeverClicks() { #expect(run { f, g in f.frames(g, 1, 0.12, size: 6.8, density: 2.0) } == []) }
+        @Test func faintPalmEdgeNeverClicks() { #expect(run { f, g in f.frames(g, 1, 0.05, size: 0.1, density: 0.12) } == []) }
+        @Test func palmNeverRightClicks() { #expect(run { f, g in f.frames(g, 2, 0.12, size: 6.8, density: 2.0) } == []) }
+        @Test func smallAndBigFingertipsStillClick() {
+            #expect(run { f, g in f.frames(g, 1, 0.04, size: 0.52, density: 1.15) } == TAP)
+            #expect(run { f, g in f.frames(g, 1, 0.06, size: 1.3, density: 1.5) } == TAP)
+        }
         @Test func palmTapWhileTypingIgnored() { #expect(run { f, g in f.key = 0.1; f.frames(g, 1, 0.08) } == []) }
         @Test func tapThenMoveCursorAfter200msIsNoDrag() {
             #expect(run { f, g in

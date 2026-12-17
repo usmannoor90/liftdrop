@@ -35,6 +35,11 @@ let RIGHT_TAP_MAX_CENTROID_TRAVEL = 0.03  // how far the midpoint of the 2 finge
 // (8 ms each) with 2+ contacts; a real two-finger tap shows 20-30.
 let MULTI_MIN_FRAMES = 3
 let TYPING_COOLDOWN = 0.30  // ignore taps this soon after a key press (palm guard)
+// Palm rejection, from contacts recorded on a MacBook trackpad: fingertip taps
+// measure size 0.5-1.3 and density 1.15-1.5. A palm measures size 1.6-10.5, and
+// the faint edge of a palm density 0.05-0.12. Both made stray clicks.
+let PALM_MIN_SIZE: Float = 1.5
+let PALM_EDGE_MAX_DENSITY: Float = 0.3
 // While a finger is on the pad the trackpad reports ~125 frames a second. If
 // they stop mid-touch (a system dialog grabbed input, the device reset), the
 // lift will never arrive: after this long the touch is ended and any drag
@@ -210,6 +215,7 @@ final class Gestures {
     var maxCentroidTravel = 0.0
     var physicalClick = false  // trackpad was pressed during this touch
     var typing = false  // touch began right after a key press
+    var maxSize: Float = 0, maxDensity: Float = 0  // largest contact this touch (palm check)
 
     func resetTouch() {
         touching = false
@@ -224,6 +230,7 @@ final class Gestures {
         maxCentroidTravel = 0
         physicalClick = false
         typing = false
+        maxSize = 0; maxDensity = 0
     }
 
     func forgetTaps() {
@@ -278,6 +285,8 @@ final class Gestures {
             let fx = Double(f.normalized.position.x), fy = Double(f.normalized.position.y)
             cx += fx
             cy += fy
+            maxSize = max(maxSize, f.size)
+            maxDensity = max(maxDensity, f.density)
             if let start = fingerStart[f.identifier] {
                 let travel = ((fx - start.0) * (fx - start.0) + (fy - start.1) * (fy - start.1)).squareRoot()
                 maxTravel = max(maxTravel, travel)
@@ -324,7 +333,7 @@ final class Gestures {
             dragStartPos = nil
             forgetTaps()
         } else if maxFingers == 1 {
-            if let start = dragStartPos, !isDragging {
+            if let start = dragStartPos, !isDragging, maxSize <= PALM_MIN_SIZE {
                 let elapsed = now - touchStartTime
                 // Press the button once the finger actually moves, or is held
                 // longer than a tap; lifting before that is the second tap of
@@ -365,9 +374,10 @@ final class Gestures {
             forgetTaps()
             recordGesture(.drag)
             log.debug("drag ended")
-        } else if physicalClick || typing {
+        } else if physicalClick || typing || maxSize > PALM_MIN_SIZE || maxDensity < PALM_EDGE_MAX_DENSITY {
             forgetTaps()
             if typing { log.debug("touch ignored: typing") }
+            if maxSize > PALM_MIN_SIZE || maxDensity < PALM_EDGE_MAX_DENSITY { log.debug("touch ignored: palm") }
         } else if features.tapToClick
             && maxFingers == 1
             && duration < TAP_MAX_DURATION
