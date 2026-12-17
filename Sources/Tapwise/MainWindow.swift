@@ -30,7 +30,10 @@ extension SettingsPage: Identifiable {
 struct RootView: View {
     @StateObject private var nav: Box<SettingsPage?>
     /// nil: the page viewed last.
-    init(page: SettingsPage?) { _nav = StateObject(wrappedValue: Box(page ?? .last)) }
+    init(page: SettingsPage?) {
+        if let page { SettingsPage.last = page }  // onChange skips the first value
+        _nav = StateObject(wrappedValue: Box(page ?? .last))
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -52,7 +55,7 @@ struct RootView: View {
             .navigationTitle((nav.value ?? .trackpad).rawValue)
         }
         .onChange(of: nav.value) {
-            guard let p = $0 else { return }
+            guard let p = $0 else { nav.value = SettingsPage.last; return }  // ⌘-click deselects
             SettingsPage.last = p
             // The window is made in main.swift, so SwiftUI's title doesn't reach it.
             NSApp.windows.first { $0.identifier == SettingsPage.windowID }?.title = p.rawValue
@@ -72,7 +75,8 @@ struct SetupBanner: View {
         }
     }
     @StateObject private var m = Model()
-    private let refresh = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    // Static: a parent redraw makes a new banner, and a per-instance timer would restart before it fires.
+    private static let refresh = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Group {
@@ -86,7 +90,7 @@ struct SetupBanner: View {
                 }
             }
         }
-        .onReceive(refresh) { _ in
+        .onReceive(Self.refresh) { _ in
             let now = Model.current()
             if now != m.issues { m.issues = now }
         }

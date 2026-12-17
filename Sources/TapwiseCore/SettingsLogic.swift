@@ -4,7 +4,7 @@ import Foundation
 public enum SettingsPage: String, CaseIterable {
     case trackpad = "Trackpad", finder = "Finder", liftDrop = "LiftDrop"
 
-    /// The page saved last time, including the six page names before 2.7.
+    /// The page saved last time. Unknown names (and the old page names, in case) map to a page.
     /// Nothing saved yet: Trackpad, where people try the gestures first.
     public init(stored: String?) {
         switch stored {
