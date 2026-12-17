@@ -70,6 +70,9 @@ public struct Features {
     /// The "items cut" pill at the top of the screen.
     public var cutPill = true
     public var raiseDoubleClick = true
+    /// The app in front is one the user listed as a drawing app: taps there
+    /// hold their release like in a selection tool, so tap-tap-drag draws.
+    public var drawingAppInFront = false
     public init() {}
 }
 
@@ -444,10 +447,10 @@ final class Gestures {
                 pos = cur
             }
             env.post(.leftMouseDown, pos, .left, Int64(clickCount), nil)
-            if clickCount == 1 && features.tapDrag && env.selectionOverlayAt(pos) {
+            if clickCount == 1 && features.tapDrag && (features.drawingAppInFront || env.selectionOverlayAt(pos)) {
                 // A selection tool acts on the click at once: hold it in case a drag follows.
                 heldTapPos = pos
-                log.debug("tap held: selection tool under the cursor")
+                log.debug("tap held: drawing app or selection tool")
                 env.after(DRAG_ARM_WINDOW + 0.02) { [weak self] in
                     guard let self, self.heldTapPos != nil else { return }
                     if !(self.touching && self.dragStartPos != nil) { self.releaseHeldTap() }

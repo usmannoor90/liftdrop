@@ -289,6 +289,63 @@ struct DraggingPage: View {
                     }
                 }
             }
+            DrawAppsSection()
+        }
+    }
+}
+
+/// The apps where a tap waits a moment so tap-tap-drag can draw (see DrawApps).
+struct DrawAppsSection: View {
+    @StateObject private var ids = Box(DrawApps.ids)
+    @AppStorage("tapDrag") private var tapDrag = true
+
+    var body: some View {
+        Section {
+            if ids.value.isEmpty {
+                Text("No apps yet. Screenshot and screen-recording tools already work without being added.")
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(ids.value, id: \.self) { id in
+                HStack(spacing: 10) {
+                    Image(nsImage: DrawApps.icon(id)).resizable().frame(width: 24, height: 24)
+                        .accessibilityHidden(true)
+                    Text(DrawApps.name(id))
+                    Spacer()
+                    Button {
+                        DrawApps.remove(id)
+                        ids.value = DrawApps.ids
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Remove \(DrawApps.name(id))")
+                    .accessibilityLabel("Remove \(DrawApps.name(id))")
+                }
+            }
+            HStack {
+                Button("Add App\u{2026}", action: chooseApp)
+                Spacer()
+            }
+        } header: {
+            Text("Apps where tap-drag draws")
+        } footer: {
+            Text("If tap, tap and drag places a dot or a small shape instead of drawing in an app, add it here. In these apps a tap finishes a split second later so it can turn into a drag; everywhere else taps stay instant.")
+                .multilineTextAlignment(.leading).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .disabled(!tapDrag)
+    }
+
+    private func chooseApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.prompt = "Add"
+        panel.message = "Choose an app you draw or select areas in."
+        if panel.runModal() == .OK, let url = panel.url {
+            DrawApps.add(url)
+            ids.value = DrawApps.ids
         }
     }
 }

@@ -292,6 +292,15 @@ extension Engine_ {
                 f.fireTimers()
             } == DRAG)
         }
+        @Test func drawingAppInFrontHoldsTheTapToo() {
+            #expect(run { f, g in features.drawingAppInFront = true; f.frames(g, 1, 0.08) } == ["Ldown1"])
+            #expect(run { f, g in
+                features.drawingAppInFront = true
+                f.frames(g, 1, 0.08); f.btn = true; f.gap(0.1)
+                f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16)
+                f.fireTimers()
+            } == DRAG)
+        }
         @Test func selectionToolDoubleTapStillDoubleClicks() {
             #expect(run { f, g in
                 f.overlay = true
