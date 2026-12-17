@@ -10,6 +10,9 @@ All notable changes. Each version's section becomes its GitHub release notes
 - Anything macOS needs from you shows at the top of every page, with a button that fixes it.
 - The window works with VoiceOver and the keyboard, and the gesture demos hold still when Reduce Motion is on.
 
+### Docs
+- README troubleshooting: to fix Start at Login after the Tapwise rename, switch it off and on first; the Tapwise.app shortcut is only the fallback.
+
 ## [2.6.2] - 2026-12-17
 
 ### Fixed
