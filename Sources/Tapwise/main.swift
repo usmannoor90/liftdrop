@@ -41,7 +41,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         for dir in ["/Applications", NSHomeDirectory() + "/Applications"] {
             let old = URL(fileURLWithPath: dir).appendingPathComponent("Tapwise.app")
-            guard old.standardizedFileURL != me,
+            // A shortcut to this app (the README's Start at Login fix) is not an old copy.
+            // Paths, not URLs: the app's own URL ends in "/", so the URLs never compare equal.
+            guard old.resolvingSymlinksInPath().path != me.resolvingSymlinksInPath().path,
                   Bundle(url: old)?.bundleIdentifier == Bundle.main.bundleIdentifier else { continue }
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/pluginkit")
