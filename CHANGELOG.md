@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.8.0] - 2026-12-17
 
 ### Changed
 - LiftDrop is now **TouchSnap**. Another Mac trackpad project already used the LiftDrop name. Check for Updates moves you over by itself: the app renames itself to TouchSnap.app and keeps your settings, permission and Start at Login. The GitHub repo, website and Homebrew cask are now `touchsnap`; old links redirect.
