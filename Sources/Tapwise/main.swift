@@ -105,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         var fixes: [NSMenuItem] = []
         if !SetupCheck.accessibilityGranted {
-            fixes.append(item("Allow Accessibility Access\u{2026}", "Required to send clicks", "lock.shield") {
+            fixes.append(item("Allow LiftDrop in \(SetupCheck.permissionName)\u{2026}", "Required to send clicks", "lock.shield") {
                 SetupCheck.open(SetupCheck.accessibilityPane)
             })
         }

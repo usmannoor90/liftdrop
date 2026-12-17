@@ -92,6 +92,9 @@ enum SetupCheck {
 
     static func open(_ pane: String) { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:\(pane)")!) }
     static let accessibilityPane = "com.apple.preference.security?Privacy_Accessibility"
+    /// macOS 27.3 renamed the Accessibility permission (same link, same list); "Accessibility" is now a different list.
+    static let permissionName = ProcessInfo.processInfo.isOperatingSystemAtLeast(
+        OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)) ? "System & App Protection Override" : "Accessibility"
     static let trackpadPane = "com.apple.Trackpad-Settings.extension"
     static let pointerControlPane = "com.apple.preference.universalaccess?Mouse"
 }
@@ -111,7 +114,7 @@ struct StatusInfo {
         case .noTrackpad:
             return .init(title: "No trackpad found", detail: "LiftDrop attaches as soon as one connects", color: .systemOrange)
         case .needsAccessibility:
-            return .init(title: "Needs Accessibility permission", detail: "Taps won't work until you allow it. Already on? Remove LiftDrop with \u{2212} and add it again", color: .systemOrange)
+            return .init(title: "Needs \(SetupCheck.permissionName) permission", detail: "Taps won't work until you allow it. Already on? Remove LiftDrop with \u{2212} and add it again", color: .systemOrange)
         case .running:
             let pad = engine.trackpads ?? "Trackpad"
             if !SetupCheck.allGood { return .init(title: "On, but setup isn't finished", detail: pad, color: .systemOrange) }
