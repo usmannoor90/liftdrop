@@ -19,6 +19,15 @@ struct CutKeysTests {
         #expect(r("v", 9, pending: false) == nil, "a plain copy-paste stays a copy")
     }
 
+    // Cut A, then ⌘C on B and ⌘V at once (duplicating B): the ⌘V must copy B,
+    // so ⌘C ends the cut right away instead of when the clipboard is next checked.
+    @Test func commandCEndsACut() {
+        #expect(r("c", 8, pending: true) == CutRemap(key: 8, flags: .maskCommand, action: .cancel))
+        #expect(r("c", 34, pending: true, copyKey: 34)?.action == .cancel, "Dvorak")
+        #expect(r("c", 8, pending: false) == nil, "nothing cut: a plain copy")
+        #expect(r("c", 8, fileView: false, pending: true) == nil, "renaming: text copy")
+    }
+
     @Test func leftAloneWhileTypingOrWithOtherModifiers() {
         #expect(r("x", 7, fileView: false) == nil, "renaming or searching: normal text cut")
         #expect(r("v", 9, fileView: false, pending: true) == nil)

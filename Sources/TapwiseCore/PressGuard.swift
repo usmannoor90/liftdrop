@@ -155,6 +155,8 @@ final class FinderKeys {
         let l = letter.isEmpty ? (keycode == KEY_X ? "x" : keycode == KEY_V ? "v" : "") : letter.lowercased()
         if l == "x" { return CutRemap(key: copyKey, flags: .maskCommand, action: .cut) }
         if l == "v", cutPending { return CutRemap(key: keycode, flags: [.maskCommand, .maskAlternate], action: .paste) }
+        // ⌘C passes as is: copying something else ends the cut before ⌘V can move it.
+        if l == "c", cutPending { return CutRemap(key: keycode, flags: .maskCommand, action: .cancel) }
         return nil
     }
 
