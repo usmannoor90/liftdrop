@@ -3,6 +3,13 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+- The LiftDrop window has one job per page, under three headings: Trackpad (Tapping, Dragging, Right-Click, Try It), Finder (Keys, Cut & Paste, Right-Click Menu) and LiftDrop (General, About & Help). Every page starts with what it's for and a short "How to use it".
+- New **Get Started** page: the setup steps as a checklist, each with a button that opens the right place in System Settings. The sidebar counts the steps left, so a missing permission shows from every page; the orange banner is gone.
+- The website and README follow the same groups, with how-to steps for each feature and new screenshots.
+
 ## [2.7.0] - 2026-12-17
 
 ### Changed

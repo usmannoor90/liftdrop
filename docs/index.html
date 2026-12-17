@@ -41,7 +41,7 @@
     {"@type": "Question", "name": "Is LiftDrop a Mac app?",
      "acceptedAnswer": {"@type": "Answer", "text": "Yes. LiftDrop is a free, open-source native macOS menu-bar app for MacBook trackpads and the Magic Trackpad, for macOS 13 or later on Apple silicon and Intel. Download it from GitHub or install it with Homebrew."}},
     {"@type": "Question", "name": "How do I add New File, Cut or Open in Terminal to the Finder right-click menu?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Install LiftDrop, open its Finder page and switch the right-click menu on. You get New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, and choose which show on folders, files and empty space."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Install LiftDrop, open its Right-Click Menu page and switch it on. You get New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, and choose which show on folders, files and empty space."}},
     {"@type": "Question", "name": "How do I stop my MacBook trackpad from still dragging after I lift my finger?",
      "acceptedAnswer": {"@type": "Answer", "text": "That is the macOS drag release delay of \"Use trackpad for dragging\". Install LiftDrop, turn that option off, and tap-tap-drag with LiftDrop: the item drops the instant you lift."}},
     {"@type": "Question", "name": "How do I get rid of the tap-to-click delay on a Mac?",
@@ -208,6 +208,9 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .steps li{list-style:none;padding:22px;border-radius:16px;background:var(--bg);counter-increment:s}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--blue);color:var(--on);font-weight:700;margin-bottom:12px}
 .steps{padding:0}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);opacity:.72;margin:0 0 10px}
+.steps.plain li::before{content:none}.steps.plain h3 span{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-top:4px}
+.steps.plain ol{margin:10px 0 0;padding-left:20px}.steps.plain ol li{list-style:decimal;padding:0;background:none;border-radius:0;margin:4px 0}
 @media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
 details{border-bottom:1px solid var(--line);padding:16px 0;max-width:860px}
 summary{cursor:pointer;font-weight:600;font-size:18px}details p{margin:10px 0 0;color:var(--mute)}
@@ -252,6 +255,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="band" id="play">
   <div class="in">
     <div>
+      <p class="kicker">Trackpad</p>
       <h2>Every tap waits. Every drag lingers.</h2>
       <p class="lead">With Tap to click on, macOS holds back each tap to see if a second one is coming. With “Use trackpad for dragging” on, it keeps holding whatever you dragged after your finger is gone.</p>
       <p>LiftDrop takes over tapping and does it the Windows Precision Touchpad way: a tap clicks when your finger lifts, tap-tap-drag drops the instant you lift, and two-finger tap right-clicks. Try every gesture on the pad, then switch to macOS and feel the wait.</p>
@@ -278,12 +282,20 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
       <p class="meterline" id="meterline">Every tap on macOS waits about 0.3 s to see if another is coming, and every drag is held about 0.5 s after you lift.</p>
     </div>
   </div>
+  <div class="in">
+    <ul class="steps plain" aria-label="How to use each gesture">
+      <li><h3>Tapping<span>A light touch clicks right away.</span></h3><ol><li>Tap once with one finger to click.</li><li>Tap twice to open a folder, three times to select a line.</li><li>Hold ⌘ or ⇧ while tapping for ⌘-click or ⇧-click.</li></ol></li>
+      <li><h3>Dragging<span>It drops the moment you lift.</span></h3><ol><li>Tap once, then put your finger straight back down.</li><li>Slide to move the item; lift to drop it.</li><li>Just moving the cursor after a tap never drags.</li></ol></li>
+      <li><h3>Right-click<span>Two fingers, anywhere.</span></h3><ol><li>Rest two fingers lightly and lift them together.</li><li>The menu opens where the cursor is.</li><li>Scrolling, pinching and swiping stay as macOS does them.</li></ol></li>
+    </ul>
+  </div>
   <div class="in"><p class="facts">A click the instant your finger lifts, <b>no half-second drag hold</b>, about <b>13 MB of memory</b> as a native menu-bar app, and <b>nothing sent over the network</b>.</p></div>
 </section>
 
 <section class="band finderband" id="finder">
   <div class="in split">
     <div>
+      <p class="kicker">Finder</p>
       <h2>A better right&#8209;click in Finder</h2>
       <p class="lead">New File, Cut and Paste, Copy Path and Open in VS Code or Terminal, right where you right-click. On your Mac and on external drives.</p>
       <div class="chips"><span>New File ▸ any type</span><span>New Folder</span><span>Cut and Paste Here</span><span>Copy Path</span><span>Copy Name</span><span>Open in any app</span><span>Choose App…</span><span>Show Hidden Files</span></div>
@@ -300,10 +312,17 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
       </div>
     </div>
   </div>
+  <div class="in">
+    <ul class="steps plain" aria-label="How to use each Finder feature">
+      <li><h3>Keys<span>Like Windows Explorer.</span></h3><ol><li>Select a file or folder and press Return to open it.</li><li>Press Delete to go back to the previous folder.</li><li>Renaming, search and ⌘Delete work as usual.</li></ol></li>
+      <li><h3>Cut &amp; Paste<span>Move files with ⌘X and ⌘V.</span></h3><ol><li>Select files and press ⌘X. They get a scissors badge.</li><li>Open another folder and press ⌘V. ⌘Z undoes it.</li><li>Esc cancels; × on a card keeps that one file.</li></ol></li>
+      <li><h3>Right-Click Menu<span>New File, Copy Path, Open in…</span></h3><ol><li>Switch it on in LiftDrop → Right-Click Menu.</li><li>Pick what shows on folders, files and empty space.</li><li>Add your own apps; pin the ones you use most.</li></ol></li>
+    </ul>
+  </div>
   <div class="in builder" id="builder">
     <div>
       <h3>Build your menu</h3>
-      <p class="legend">Like the Finder page in LiftDrop: choose a place, switch items on or off, move them up. Then right-click that place in the window above.</p>
+      <p class="legend">Like the Right-Click Menu page in LiftDrop: choose a place, switch items on or off, move them up. Then right-click that place in the window above.</p>
       <div class="seg" role="radiogroup" aria-label="Menu for">
         <button type="button" role="radio" aria-checked="true" data-place="folder">On a folder</button><button type="button" role="radio" aria-checked="false" data-place="file">On a file</button><button type="button" role="radio" aria-checked="false" data-place="empty">On empty space</button>
       </div>
@@ -346,23 +365,26 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 
 <section class="band" id="settings">
   <div class="in">
-    <h2>Every switch in one window</h2>
-    <p class="lead">Three pages: your trackpad, Finder, and LiftDrop itself. Setup problems show at the top with a button that fixes them, and it all works with VoiceOver and the keyboard.</p>
+    <p class="kicker">The LiftDrop window</p>
+    <h2>One job per page, with how to use it</h2>
+    <p class="lead">Get Started walks you through setup and counts down what's left. Then Trackpad (Tapping, Dragging, Right-Click, Try It), Finder (Keys, Cut &amp; Paste, Right-Click Menu) and LiftDrop (General, About &amp; Help). Every page says what it's for and how to use it, and it all works with VoiceOver and the keyboard.</p>
     <div class="shots">
-      <img src="media/settings-trackpad.png" alt="Trackpad page: an animated demo and switch for each gesture" loading="lazy">
-      <img src="media/settings-finder.png" alt="Finder page: Finder keys, cut and paste, and your right-click menu" loading="lazy">
-      <img src="media/settings-liftdrop.png" alt="LiftDrop page: status, Start at Login, updates and Diagnostics" loading="lazy">
+      <img src="media/settings-get-started.png" alt="Get Started page: the three setup steps, each ticked off" loading="lazy">
+      <img src="media/settings-tapping.png" alt="Tapping page: how to use it, then a live demo and switch for each tap" loading="lazy">
+      <img src="media/settings-cut-paste.png" alt="Cut and Paste page: three steps, then the two switches and what's cut now" loading="lazy">
+      <img src="media/settings-right-click-menu.png" alt="Right-Click Menu page: a sample Finder window and the menu you build" loading="lazy">
     </div>
   </div>
 </section>
 
 <section class="band" id="install" style="background:var(--soft)">
   <div class="in">
+    <p class="kicker">Get started</p>
     <h2>Up and running in a minute</h2>
     <ol class="steps">
       <li><h3>Download</h3>Unzip LiftDrop and move it to Applications, or run the Homebrew command above.</li>
       <li><h3>Open it</h3>The first time, macOS asks you to confirm: right-click → Open, or Privacy &amp; Security → Open Anyway.</li>
-      <li><h3>Allow and tap</h3>Allow LiftDrop in Accessibility and turn off macOS “Tap to click” and “Use trackpad for dragging”. The setup window shows you where.</li>
+      <li><h3>Follow Get Started</h3>LiftDrop opens on its Get Started page: allow it in Accessibility and turn off macOS “Tap to click” and “Use trackpad for dragging”, each with a button that takes you there.</li>
     </ol>
   </div>
 </section>
@@ -374,7 +396,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <details><summary>How do I stop my MacBook trackpad from still dragging after I lift my finger?</summary><p>That is the macOS drag release delay. Install LiftDrop, turn off “Use trackpad for dragging”, and tap-tap-drag with LiftDrop: the item drops the instant you lift.</p></details>
     <details><summary>How do I get rid of the tap-to-click delay on a Mac?</summary><p>Turn off macOS “Tap to click” and let LiftDrop handle taps. A tap clicks as soon as your finger lifts.</p></details>
     <details><summary>Can a Mac trackpad work like a Windows Precision Touchpad?</summary><p>Yes for tapping, dragging and two-finger right-click. Scrolling, pinch and swipes stay as macOS does them.</p></details>
-    <details><summary>How do I add “New File”, “Cut” or “Open in Terminal” to the Finder right-click menu?</summary><p>Open LiftDrop, go to the Finder page and switch the right-click menu on. You get New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, and you choose which ones show on folders, files and empty space.</p></details>
+    <details><summary>How do I add “New File”, “Cut” or “Open in Terminal” to the Finder right-click menu?</summary><p>Open LiftDrop, go to the Right-Click Menu page and switch it on. You get New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, and you choose which ones show on folders, files and empty space.</p></details>
     <details><summary>Does it work with a Magic Trackpad?</summary><p>Yes. Built-in trackpads and Magic Trackpads are supported; a Magic Mouse is ignored.</p></details>
     <details><summary>Do I have to allow Accessibility again after an update?</summary><p>No, since 2.0.2: every release is signed with the same certificate, so macOS keeps the permission.</p></details>
   </div>

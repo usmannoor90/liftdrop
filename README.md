@@ -30,7 +30,7 @@ brew tap usmannoor90/tap && brew trust --cask usmannoor90/tap/liftdrop && brew i
 
 **2. Open it.** The first time, macOS warns you because LiftDrop isn't paid-signed by Apple. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
-**3. Follow the checklist.** LiftDrop's window opens and walks you through it, ticking each step off:
+**3. Follow Get Started.** LiftDrop's window opens on its **Get Started** page, with a button for each step that ticks off by itself:
 - allow LiftDrop in **Accessibility** (on macOS 27.3 and later it's called **System & App Protection Override**)
 - turn **off** macOS **Tap to click**
 - turn **off** macOS **Use trackpad for dragging**
@@ -43,45 +43,61 @@ Now tap something. It clicks instantly.
 - **macOS 13 or 14:** right-click LiftDrop.app → **Open** → **Open** instead of Open Anyway.
 - **Or in Terminal:** `xattr -dr com.apple.quarantine /Applications/LiftDrop.app`
 - **Where the two macOS settings are:** Tap to click is in System Settings → Trackpad → Point & Click. Use trackpad for dragging is in System Settings → Accessibility → Pointer Control → Trackpad Options. Pressing the trackpad down still clicks as normal.
-- **Start at Login:** switch it on in the LiftDrop window or the menu-bar menu.
+- **Start at Login:** switch it on in the LiftDrop window → **General**, or in the menu-bar menu.
 </details>
 
 <details>
 <summary><b>Updating, and coming from Tapwise</b></summary>
 
-- **Update:** LiftDrop → About → **Check for Updates** → **Update and Restart**. Or `brew upgrade --cask liftdrop`.
+- **Update:** LiftDrop window → **General** → **Check for Updates** → **Update and Restart**. Or `brew upgrade --cask liftdrop`.
 - **Accessibility stays allowed** across updates since 2.0.2. Coming from 2.0.0 or 2.0.1, remove LiftDrop in Privacy & Security → Accessibility (System & App Protection Override on macOS 27.3 and later) with **−** and allow it again.
 - **From Tapwise:** just open LiftDrop. It keeps your settings and permission, quits Tapwise and moves it to the Trash. With Homebrew: `brew uninstall --cask tapwise && brew install --cask usmannoor90/tap/liftdrop`.
 </details>
 
-## Tapping
+## Trackpad
 
-| You do | You get |
-|---|---|
-| Tap | Click, instantly |
-| Tap twice or three times | Double-click or triple-click |
-| Tap, then quickly touch again and slide | Drag. It drops the moment you lift |
-| Tap with two fingers | Right-click |
-| Hold ⌘, ⇧, ⌥ or ⌃ while tapping | ⌘-click, ⇧-click and so on |
+### Tapping
+A light touch clicks right away, like a Windows touchpad.
 
-Scrolling, pinch, swipes and pressing the trackpad down stay exactly as macOS does them. Tapping something and then moving the cursor never drags it, so chess pieces, tabs and icons are safe.
+1. Tap once with one finger to click.
+2. Tap twice quickly in the same spot to open a folder; three times to select a line.
+3. Hold ⌘, ⇧, ⌥ or ⌃ while tapping for ⌘-click, ⇧-click and so on.
 
-## Cut and paste in Finder
+Pressing the trackpad down, scrolling, pinching and swiping stay exactly as macOS does them.
+
+### Dragging
+Tap, then touch again and slide. It drops the moment you lift.
+
+1. Tap once, then put your finger straight back down.
+2. Slide to move the item; lift to drop it.
+3. Just moving the cursor after a tap is safe: chess pieces, tabs and icons never get dragged by accident.
+
+### Right-click
+Tap with two fingers, anywhere. It doesn't misfire after a scroll.
+
+### Try it
+The **Try It** page in the LiftDrop window is a practice board that shows what LiftDrop understood from each touch.
+
+## Finder
+
+### Keys
+**Return opens** the selected file or folder and **Delete goes back**, like Windows Explorer. Renaming, search and ⌘Delete work as normal.
+
+### Cut & Paste
 
 <p align="center"><img src="docs/media/cut-paste.gif" width="640" alt="Recorded in Finder: three photos cut with ⌘X, the pill shows a card for each, × takes one out, and ⌘V in Photos moves the other two"></p>
 
-1. Select files and press **⌘X**. A pill drops from the notch with a card for each file.
-2. Open another folder and press **⌘V**. Finder moves them, and **⌘Z** undoes it.
+1. Select files and press **⌘X** (or right-click → Cut). A pill drops from the notch with a card for each file.
+2. Open another folder and press **⌘V** (or right-click → Paste Here). Finder moves them, and **⌘Z** undoes it.
+3. Changed your mind? **×** on a card leaves that file where it is; **Esc** cancels the whole cut.
 
-- **×** on a card leaves that file where it is. **Esc** cancels the whole cut.
-- With more than four files, click **+N** to see them all.
-- While renaming or searching, ⌘X and ⌘V work on text as usual.
+With more than four files, click **+N** to see them all. While renaming or searching, ⌘X and ⌘V work on text as usual. Nothing is ever replaced without Finder asking first.
 
-## Right-click menu in Finder
+### Right-Click Menu
 
 <p align="center"><img src="docs/media/right-click.gif" width="640" alt="Recorded in Finder: right-click on empty space, New File, Markdown makes untitled.md; then the right-click menu on a photo"></p>
 
-Optional. Switch it on in the LiftDrop window → **Right-Click**. You get:
+Optional. Switch it on in the LiftDrop window → **Right-Click Menu**. You get:
 
 - **New File ▸** text, Markdown, HTML, Python, Swift… or any type you add
 - **New Folder**
@@ -90,24 +106,28 @@ Optional. Switch it on in the LiftDrop window → **Right-Click**. You get:
 - **Show Hidden Files**
 - **Open in** VS Code, Terminal, iTerm or any app, plus **Choose App…**
 
-Each app shows only on what it can open. You choose what appears on folders, files and empty space, and the order. Nothing ever replaces an existing file. Works in Finder windows on your Mac and external drives, not on the Desktop.
+To set it up:
+1. Click the folder, the file or the empty space in the sample window to see that menu.
+2. Click an item for its options; **×** takes it off that menu.
+3. Add your own apps; pinned ones show on the main menu, the rest under **Open in**.
 
-## Finder keys
-
-**Return opens** the selected file or folder and **Delete goes back**, like Windows Explorer. Renaming, search and ⌘Delete work as normal.
+Each app shows only on what it can open. Works in Finder windows on your Mac and external drives, not on the Desktop.
 
 ## The LiftDrop window
 
-Open it from the menu-bar icon → **Open LiftDrop…**
+Open it from the menu-bar icon → **Open LiftDrop…** Each page does one job, and starts with what it's for and how to use it.
 
-<p align="center"><img src="docs/media/settings-trackpad.png" width="400" alt="Trackpad page: an animated demo and switch for each gesture"> <img src="docs/media/settings-finder.png" width="400" alt="Finder page: Finder keys, cut and paste, and your right-click menu"><br>
-<img src="docs/media/settings-liftdrop.png" width="400" alt="LiftDrop page: status, Start at Login, updates and Diagnostics"></p>
+<p align="center"><img src="docs/media/settings-get-started.png" width="400" alt="Get Started page: the three setup steps, each ticked off"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: how to use it, then a live demo and switch for each tap"><br>
+<img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: three steps, then the two switches and what's cut now"> <img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"></p>
 
-- **Trackpad:** a live demo and on/off switch for each gesture, double-click speed, and a chess board to try your taps
-- **Finder:** Return and Delete keys, cut and paste, and the right-click menu you build
-- **LiftDrop:** status, Start at Login, updates, and Diagnostics for bug reports
+| | Pages |
+|---|---|
+| | **Get Started**: the setup steps, with a count in the sidebar until they're done |
+| Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Try It** |
+| Finder | **Keys** · **Cut & Paste** · **Right-Click Menu** |
+| LiftDrop | **General** (status, Pause, Start at Login, updates) · **About & Help** (Diagnostics for bug reports) |
 
-Anything macOS needs from you (a permission, or a setting that fights LiftDrop) shows at the top of every page, with a button that fixes it. The window works with VoiceOver and the keyboard, and the demos hold still when Reduce Motion is on.
+The window works with VoiceOver and the keyboard, and the demos hold still when Reduce Motion is on.
 
 ## Troubleshooting
 
