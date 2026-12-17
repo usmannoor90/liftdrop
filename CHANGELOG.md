@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.8.5] - 2026-12-18
+
+### Fixed
+- Tap-tap-drag now draws in screen-selection tools, like the macOS screenshot tool (⌘⇧5), screen recorders and Claude's area selection. Before, they only saw the first tap. Taps everywhere else stay instant.
+
 ## [2.8.4] - 2026-12-17
 
 ### Changed
