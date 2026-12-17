@@ -605,6 +605,8 @@ struct AboutPage: View {
                 HStack {
                     Button("GitHub Page") { NSWorkspace.shared.open(URL(string: repoURL)!) }
                     Button("Report a Problem") { NSWorkspace.shared.open(URL(string: "\(repoURL)/issues/new")!) }
+                    Button("Support TouchSnap \u{2615}") { NSWorkspace.shared.open(URL(string: "https://www.patreon.com/TouchSnap")!) }
+                        .help("TouchSnap is free. A coffee on Patreon helps keep it updated.")
                 }
             }
 

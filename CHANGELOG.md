@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- A **Support TouchSnap ☕** button on About & Help, and links on the README, website and GitHub page, to [Patreon](https://www.patreon.com/TouchSnap). TouchSnap stays free; nothing is locked.
+
 ## [2.8.1] - 2026-12-17
 
 ### Changed
