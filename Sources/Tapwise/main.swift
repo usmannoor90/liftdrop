@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let engine = Engine.shared
     private var window: NSWindow?
+    private static let termSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
 
     func applicationDidFinishLaunching(_ note: Notification) {
         if Self.takeNewName() { return }
@@ -24,6 +25,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateIcon()
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.updateIcon() }
         engine.start()
+        // killall sends SIGTERM, which skips applicationWillTerminate: let go of a
+        // tap-drag's mouse button first, or it would stay down after we're gone.
+        signal(SIGTERM, SIG_IGN)
+        Self.termSource.setEventHandler { [engine] in engine.shutdown(); exit(0) }
+        Self.termSource.resume()
         RightClickActions.shared.start()
         CutBoard.shared.start()
         // First launch, or something still needs doing: open Get Started.

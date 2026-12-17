@@ -55,6 +55,8 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 | `DRAG_ARM_WINDOW` | 0.14 s | How soon after a tap the finger must come back down to start a drag. Measured: quick tap-tap-drags land within 0.06–0.11 s, cursor moves after a click land after 0.17 s |
 | `MULTITOUCH_COOLDOWN` | 0.35 s | Taps are ignored this long after a scroll or other two-finger gesture |
 | `TYPING_COOLDOWN` | 0.30 s | Taps are ignored this long after a key press (palm guard) |
+| `PALM_MIN_SIZE` | 1.5 | A touch whose largest contact is bigger than this is a palm and never clicks. Measured: fingertips 0.5–1.3, palms 1.6–10.5 |
+| `PALM_EDGE_MAX_DENSITY` | 0.3 | A touch that never gets denser than this is the faint edge of a palm. Measured: fingertips 1.15–1.5, palm edges 0.05–0.12 |
 | `DOUBLE_TAP_MAX_FINGER_TRAVEL` | 0.10 | How far the finger may slide during the second tap of a double-tap |
 | `MULTI_MIN_FRAMES` | 3 | Frames (8 ms each) with two contacts before a touch counts as two-finger |
 | `RIGHT_TAP_MAX_DURATION` | 0.25 s | Longest two-finger touch that still right-clicks |
@@ -85,11 +87,11 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 ### Safeguards
 
 - **Physical clicks are left alone.** If the trackpad is pressed during a touch, TouchSnap does nothing, so a click never counts twice (a checkbox won't toggle on and back off).
-- **Palm guard:** taps within 0.3 s of a key press are ignored, so resting your palm while typing doesn't move the text cursor.
+- **Palm guard:** taps within 0.3 s of a key press are ignored, so resting your palm while typing doesn't move the text cursor. Touches the size of a palm, or as faint as a palm's edge, never click, right-click or drag (see `PALM_MIN_SIZE`).
 - **Scroll guard:** for 0.35 s after a two-finger gesture, one-finger taps are ignored, so lifting your fingers unevenly after a scroll doesn't click.
 - **Phantom contacts ignored:** the trackpad sometimes reports a second contact for a frame or two as a finger lands. A touch only counts as two-finger after 3 frames (24 ms), so a tap never turns into a right-click.
 - **Magic Mouse is skipped.** Only trackpads are used.
-- **No stuck button:** a drag interrupted by sleep, quitting or a second finger always releases the button. If the trackpad stops reporting mid-touch, the touch is ended and the button released after 1 s.
+- **No stuck button:** a drag interrupted by sleep, quitting (also a force quit with `killall`) or a second finger always releases the button. If the trackpad stops reporting mid-touch, the touch is ended and the button released after 1 s.
 - **Press guard:** a real press during a tap-drag is intercepted, so it can't end or restart the drag.
 - **Load-proof timing:** gestures are timed with the trackpad's own hardware timestamps at user-interactive priority, so a busy Mac can't turn a quick tap into an ignored long press.
 - **Never slows your keyboard or clicks:** the event tap does no waiting and takes no locks; Finder checks run on a background thread. If macOS reports the tap as too slow twice within two minutes, TouchSnap turns the Finder keys off, and if it happens again it pauses the press guard for 10 minutes.

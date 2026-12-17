@@ -49,9 +49,9 @@ Now tap something. It clicks instantly.
 <details>
 <summary><b>Updating, and coming from LiftDrop or Tapwise</b></summary>
 
-- **Update:** TouchSnap window → **General** → **Check for Updates** → **Update and Restart**. Or `brew upgrade --cask touchsnap`.
+- **Update:** TouchSnap window → **About & Help** → **Check for Updates** → **Update and Restart**. Or `brew upgrade --cask touchsnap`.
 - **Accessibility stays allowed** across updates since 2.0.2. Coming from 2.0.0 or 2.0.1, remove TouchSnap in Privacy & Security → Accessibility (System & App Protection Override on macOS 27.3 and later) with **−** and allow it again.
-- **From LiftDrop:** Check for Updates as usual. The update renames the app to TouchSnap and keeps your settings, permission and Start at Login. With Homebrew, `brew upgrade --cask` moves you over.
+- **From LiftDrop:** Check for Updates as usual. The update renames the app to TouchSnap and keeps your settings, permission and Start at Login. With Homebrew, run `brew trust --cask usmannoor90/tap/touchsnap` once, then `brew upgrade --cask` moves you over.
 - **From Tapwise:** just open TouchSnap. It keeps your settings and permission, quits Tapwise and moves it to the Trash.
 </details>
 
@@ -126,7 +126,7 @@ Open it from the menu-bar icon → **Open TouchSnap…** Each page does one job,
 | | **Get Started**: the setup steps, with a count in the sidebar until they're done |
 | Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Try It** |
 | Finder | **Keys** · **Cut & Paste** · **Right-Click Menu** |
-| TouchSnap | **General** (status, Pause, Start at Login, updates) · **About & Help** (Diagnostics for bug reports) |
+| TouchSnap | **General** (status, Pause, Start at Login) · **About & Help** (version, updates, Diagnostics for bug reports) |
 
 The window works with VoiceOver and the keyboard, and the demos hold still when Reduce Motion is on.
 
