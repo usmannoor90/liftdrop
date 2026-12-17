@@ -77,7 +77,7 @@ struct RightClickPage: View {
 
     var body: some View {
         PageScaffold(page: .rightClickMenu,
-                     summary: "Choose what you get when you right-click in a Finder window: New File, Copy Path, Open in your apps and more.",
+                     summary: "Choose what you get when you right-click in a Finder window or an upload window: New File, Copy Path, Open in your apps and more.",
                      tips: ["Click the folder, the file or the empty space in the sample window to see that menu.",
                             "Click an item for its options; \u{00D7} takes it off that menu.",
                             "Add your own apps from \u{201C}Add to this menu\u{201D}; pinned ones show on the main menu."]) {
@@ -85,7 +85,7 @@ struct RightClickPage: View {
                 Toggle(isOn: Binding(get: { settings.value.enabled }, set: setEnabled)) {
                     VStack(alignment: .leading, spacing: 4) {
                         Label("TouchSnap in Finder\u{2019}s right-click menu", systemImage: "contextualmenu.and.cursorarrow").font(.headline)
-                        Text("Adds handy items to the menu you get when you right-click in a Finder window, on every drive.")
+                        Text("Adds handy items to the menu you get when you right-click in a Finder window on any drive, and in other apps\u{2019} upload and save windows.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -114,12 +114,12 @@ struct RightClickPage: View {
                 HStack {
                     Button("Reset to defaults") { reset() }
                     Spacer()
-                    Button("Open Login Items & Extensions") {
+                    Button("Turn On in System Settings\u{2026}") {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!)
                     }
                 }
             } footer: {
-                footerText("Works in Finder windows on every drive, not on the Desktop. If nothing shows, check that TouchSnap is on in System Settings \u{2192} General \u{2192} Login Items & Extensions \u{2192} Finder.")
+                footerText("Works in Finder windows on every drive and in other apps\u{2019} upload and save windows, but not on the Desktop. If nothing shows, click Turn On in System Settings and switch TouchSnap on under Finder.")
             }
         }
         .onAppear(perform: syncWithSystem)

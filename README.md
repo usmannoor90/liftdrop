@@ -16,7 +16,7 @@ And Finder gets the right-click menu it always needed.</p>
 - **Drags drop when you lift.** No more file, window or slider still stuck to the cursor.
 - **Two-finger tap right-clicks**, without misfiring after a scroll.
 - **Cut and paste files in Finder** with ⌘X and ⌘V.
-- **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more.
+- **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more. It also works in upload and save windows.
 
 It's a tiny native menu-bar app (about 4 MB). No Dock icon, nothing sent over the network. Formerly LiftDrop, and Tapwise before that.
 
@@ -126,7 +126,7 @@ Open it from the menu-bar icon → **Open TouchSnap…** Each page does one job,
 | | **Get Started**: the setup steps, with a count in the sidebar until they're done |
 | Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Try It** |
 | Finder | **Keys** · **Cut & Paste** · **Right-Click Menu** |
-| TouchSnap | **General** (status, Pause, Start at Login) · **About & Help** (version, updates, Diagnostics for bug reports) |
+| TouchSnap | **General** (status, Pause, Start at Login) · **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
 
 The window works with VoiceOver and the keyboard, and the demos hold still when Reduce Motion is on.
 
@@ -159,7 +159,7 @@ Touch again quickly after the tap (within 0.14 s), a tap-*tap* rhythm. Or press 
 
 <details><summary><b>The right-click items don't show</b></summary>
 
-TouchSnap must be in Applications. Check System Settings → General → Login Items & Extensions → Finder. It works in Finder windows, not on the Desktop.
+TouchSnap must be in Applications. On its **Right-Click Menu** page, click **Turn On in System Settings…** and switch TouchSnap on under Finder. The menu works in Finder windows and in other apps’ upload and save windows, not on the Desktop.
 </details>
 
 <details><summary><b>Return, Delete or ⌘X stopped working in Finder</b></summary>
@@ -207,7 +207,7 @@ Yes, built-in trackpads and Magic Trackpads. A Magic Mouse is ignored.
 
 <details><summary><b>Is it safe and free?</b></summary>
 
-Free and open source (MIT). It needs Accessibility (System & App Protection Override on macOS 27.3) to send clicks, sends nothing over the network and has no analytics.
+Free and open source (MIT); if it helps you, you can [buy it a coffee on Patreon](https://www.patreon.com/TouchSnap). It needs Accessibility (System & App Protection Override on macOS 27.3) to send clicks, sends nothing over the network and has no analytics.
 </details>
 
 <details><summary><b>Will a macOS update break it?</b></summary>
