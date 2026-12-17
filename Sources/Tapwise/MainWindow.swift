@@ -55,6 +55,67 @@ struct RootView: View {
     }
 }
 
+/// What stops LiftDrop working, at the top of every page until it's fixed.
+/// Each problem has one button that opens the right place in System Settings.
+struct SetupBanner: View {
+    final class Model: ObservableObject {
+        @Published var issues = Model.current()
+        static func current() -> [SetupIssue] {
+            setupIssues(granted: SetupCheck.accessibilityGranted,
+                        macTapToClickOn: SetupCheck.macTapToClickOn, macDraggingOn: SetupCheck.macDraggingOn)
+        }
+    }
+    @StateObject private var m = Model()
+    private let refresh = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        Group {
+            if !m.issues.isEmpty {
+                Section {
+                    ForEach(m.issues, id: \.self) { row($0) }
+                } header: {
+                    Text("Finish setting up")
+                } footer: {
+                    Text("These update by themselves; no restart needed.")
+                }
+            }
+        }
+        .onReceive(refresh) { _ in
+            let now = Model.current()
+            if now != m.issues { m.issues = now }
+        }
+    }
+
+    private func row(_ issue: SetupIssue) -> some View {
+        let (title, detail, button, pane): (String, String, String, String) = {
+            switch issue {
+            case .accessibility:
+                return ("Allow Accessibility access",
+                        "LiftDrop needs it to send clicks. Already switched on? That entry is from an older copy: remove it with \u{2212}, then add LiftDrop again.",
+                        "Open Settings", SetupCheck.accessibilityPane)
+            case .macTapToClick:
+                return ("Turn off macOS \u{201C}Tap to click\u{201D}",
+                        "Otherwise every tap clicks twice. Trackpad \u{203A} Point & Click.", "Open Trackpad", SetupCheck.trackpadPane)
+            case .macDragging:
+                return ("Turn off \u{201C}Use trackpad for dragging\u{201D}",
+                        "It delays every tap. Accessibility \u{203A} Pointer Control \u{203A} Trackpad Options.",
+                        "Open Pointer Control", SetupCheck.pointerControlPane)
+            }
+        }()
+        return HStack(alignment: .center, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").font(.title3).foregroundStyle(Color.orange)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
+            Button(button) { SetupCheck.open(pane) }
+        }
+    }
+}
+
 /// A feature row: its live demo, explanation and on/off switch.
 struct FeatureRow<Demo: View>: View {
     let toggle: Toggle_
@@ -91,6 +152,8 @@ struct TrackpadPage: View {
 
     var body: some View {
         Form {
+            SetupBanner()
+
             Section {
                 FeatureRow(Prefs.gestures[0]) { GestureDemo(kind: .tap) }
                 FeatureRow(Prefs.gestures[1]) { GestureDemo(kind: .doubleTap) }
@@ -341,6 +404,8 @@ struct LiftDropPage: View {
     var body: some View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
         Form {
+            SetupBanner()
+
             Section {
                 HStack(spacing: 14) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56)

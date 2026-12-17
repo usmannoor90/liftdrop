@@ -77,6 +77,8 @@ struct RightClickPage: View {
 
     var body: some View {
         Form {
+            SetupBanner()
+
             Section {
                 FeatureRow(Prefs.system[0]) { FinderKeysDemo() }
             } header: {
