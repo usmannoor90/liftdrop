@@ -18,7 +18,7 @@ And Finder gets the right-click menu it always needed.</p>
 - **Cut and paste files in Finder** with ⌘X and ⌘V, on the Desktop too, with a pill under the notch that shows what’s cut.
 - **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more. It also works in upload and save windows.
 
-It's a tiny native menu-bar app (about 4 MB). No Dock icon, nothing sent over the network. Formerly LiftDrop, and Tapwise before that.
+It's a tiny native menu-bar app (a 2 MB download). No Dock icon, nothing sent over the network. Formerly LiftDrop, and Tapwise before that.
 
 ## Install
 

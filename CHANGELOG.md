@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Fixed
+- The Homebrew command on the website works again: it now trusts the tap before installing, as newer Homebrew requires.
+- Links to the website now show a large preview picture when shared.
+
 ## [2.9.2] - 2026-12-18
 ### Fixed
 - The small cut pill no longer shows over full-screen apps, such as a video.
