@@ -15,7 +15,7 @@ And Finder gets the right-click menu it always needed.</p>
 - **Taps click instantly.** macOS no longer waits to see if a second tap is coming.
 - **Drags drop when you lift.** No more file, window or slider still stuck to the cursor.
 - **Two-finger tap right-clicks**, without misfiring after a scroll.
-- **Cut and paste files in Finder** with ⌘X and ⌘V.
+- **Cut and paste files in Finder** with ⌘X and ⌘V, on the Desktop too, with a pill under the notch that shows what’s cut.
 - **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more. It also works in upload and save windows.
 
 It's a tiny native menu-bar app (about 4 MB). No Dock icon, nothing sent over the network. Formerly LiftDrop, and Tapwise before that.
@@ -88,9 +88,9 @@ The **Try It** page in the TouchSnap window is a practice board that shows what 
 
 ### Cut & Paste
 
-<p align="center"><img src="docs/media/cut-paste.gif" width="640" alt="Recorded in Finder: three photos cut with ⌘X, the pill shows a card for each, × takes one out, and ⌘V in Photos moves the other two"></p>
+<p align="center"><img src="docs/media/cut-paste.gif" width="640" alt="Recorded in Finder: three photos cut with ⌘X spring a pill out of the notch with a card for each, and ⌘V moves them; then cut again, × keeps one, and ⌘V moves the other two"></p>
 
-1. Select files and press **⌘X** (or right-click → Cut). A pill drops from the notch with a card for each file.
+1. Select files and press **⌘X** (or right-click → Cut). A pill springs out of the notch with a card for each file.
 2. Open another folder and press **⌘V** (or right-click → Paste Here). Finder moves them, and **⌘Z** undoes it.
 3. Changed your mind? **×** on a card leaves that file where it is; **Esc** cancels the whole cut.
 
@@ -98,7 +98,7 @@ With more than four files, click **+N** to see them all. If the pill covers some
 
 ### Right-Click Menu
 
-<p align="center"><img src="docs/media/right-click.gif" width="640" alt="Recorded in Finder: right-click on empty space, New File, Markdown makes untitled.md; then the right-click menu on a photo"></p>
+<p align="center"><img src="docs/media/right-click.gif" width="640" alt="Recorded in Finder: right-click on empty space, New File makes untitled.md; Open In on a file lists the apps that can open it; New Folder"></p>
 
 Optional. Switch it on in the TouchSnap window → **Right-Click Menu**. You get:
 
@@ -114,14 +114,14 @@ To set it up:
 2. Click an item for its options; **×** takes it off that menu.
 3. Add your own apps; pinned ones show on the main menu, the rest under **Open in**.
 
-Each app shows only on what it can open. Works in Finder windows on your Mac and external drives,, in other apps’ upload and save windows, and on the Desktop on recent macOS.
+Each app shows only on what it can open. Works in Finder windows on your Mac and external drives, in other apps’ upload and save windows, and on the Desktop on recent macOS.
 
 ## The TouchSnap window
 
 Open it from the menu-bar icon → **Open TouchSnap…** Each page does one job, and starts with what it's for and how to use it.
 
 <p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: status, Pause and Start at Login, and the three setup steps, each ticked off"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: how to use it, then a live demo and switch for each tap"><br>
-<img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: three steps, then the two switches and what's cut now"> <img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"></p>
+<img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: three steps, then switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"></p>
 
 | | Pages |
 |---|---|

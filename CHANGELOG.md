@@ -3,6 +3,10 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Changed
+- Website and README: new full-resolution recordings cropped to the action, fresh Retina screenshots of every settings page (Try It added), and new README GIFs.
+
 ## [2.9.0] - 2026-12-18
 
 ### Added
