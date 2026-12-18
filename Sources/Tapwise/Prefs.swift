@@ -38,6 +38,21 @@ enum Prefs {
     static func load() {
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: all.map { ($0.key, true) }))
         for t in all { features[keyPath: t.path] = UserDefaults.standard.bool(forKey: t.key) }
+        features.finderSearch = UserDefaults.standard.bool(forKey: finderSearchKey)  // off unless turned on
+        finderFindHandler = { FinderSearchBar.shared.focus() }
+        FinderSearchBar.shared.setEnabled(features.finderSearch)
+    }
+
+    /// Tapwise search bar in Finder. Not in `all`: turning it on restarts
+    /// Finder, so it is switched only from the Finder page, after a warning.
+    static let finderSearchKey = "finderSearch"
+
+    static func setFinderSearch(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: finderSearchKey)
+        features.finderSearch = on
+        FinderToolbar.setSearchHidden(on)
+        FinderSearchBar.shared.setEnabled(on)
+        Engine.shared.restartPressGuard()  // Cmd+F needs the key events
     }
 
     static func set(_ t: Toggle_, _ on: Bool) {

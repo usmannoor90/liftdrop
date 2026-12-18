@@ -9,6 +9,7 @@ let KEY_RETURN: Int64 = 36
 let KEY_DELETE: Int64 = 51  // the Mac "delete" key = Backspace
 let KEY_DOWN_ARROW: Int64 = 125
 let KEY_LEFT_BRACKET: Int64 = 33
+let KEY_F: Int64 = 3  // ANSI position
 let FINDER_KEY_MAP: [Int64: Int64] = [KEY_RETURN: KEY_DOWN_ARROW, KEY_DELETE: KEY_LEFT_BRACKET]  // + Command
 let FINDER_FILE_VIEW_ROLES: Set<String> = ["AXList", "AXOutline", "AXBrowser", "AXTable"]
 // Every key press and click passes through our event tap before any app sees
@@ -36,6 +37,8 @@ let PRESS_GUARD_RETRY_SECONDS = 600.0
 final class FinderKeys {
     var active: [Int64: Int64] = [:]  // original keycode -> remapped keycode, while held
     var remapNow = false  // written by the poll thread, read by the tap
+    var findNow = false  // Finder frontmost and Tapwise's search bar is on: Cmd+F is ours
+    var findKey: Int64?  // keycode of the Cmd+F being swallowed, until its key-up
     private var stopped = false
     private var app: AXUIElement?
     private var nextLookup = 0.0
@@ -43,7 +46,10 @@ final class FinderKeys {
     func start() {
         let t = Thread { [self] in
             while !stopped {
-                remapNow = shouldRemap()
+                remapNow = features.finderKeys && !finderPanelHasKeyboard && shouldRemap()
+                findNow = features.finderSearch && !finderPanelHasKeyboard
+                    && NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder"
+                    && !FinderKeys.launcherOpen()
                 Thread.sleep(forTimeInterval: FINDER_POLL_SECONDS)
             }
         }
@@ -54,6 +60,7 @@ final class FinderKeys {
     func stop() {
         stopped = true
         remapNow = false
+        findNow = false
     }
 
     private func finder() -> AXUIElement? {
@@ -117,6 +124,26 @@ final class FinderKeys {
         return false
     }
 
+    /// Swallows Cmd+F (and its repeats and key-up) in Finder and asks the app
+    /// to show its search bar. Returns true when the event must be dropped.
+    /// The letter is read from the event, so it follows the keyboard layout.
+    func handleFind(_ type: CGEventType, _ event: CGEvent) -> Bool {
+        let keycode = event.getIntegerValueField(.keyboardEventKeycode)
+        if let held = findKey, held == keycode {
+            if type == .keyUp { findKey = nil }
+            return true
+        }
+        guard type == .keyDown, findNow, event.flags.intersection(MODIFIER_MASK) == .maskCommand else { return false }
+        var length = 0
+        var chars = [UniChar](repeating: 0, count: 4)
+        event.keyboardGetUnicodeString(maxStringLength: 4, actualStringLength: &length, unicodeString: &chars)
+        let letter = String(utf16CodeUnits: chars, count: length).lowercased()
+        guard letter == "f" || (letter.isEmpty && keycode == KEY_F) else { return false }  // no letter: the F key's position
+        findKey = keycode
+        DispatchQueue.main.async { finderFindHandler?() }
+        return true
+    }
+
     /// Remaps the event in place when appropriate. Runs inside the event tap:
     /// no I/O, no IPC, nothing that can wait.
     func handle(_ type: CGEventType, _ event: CGEvent) -> CGEvent {
@@ -165,7 +192,8 @@ final class PressGuard {
     @discardableResult
     func start() -> Bool {
         var mask = CGEventMask(1 << CGEventType.leftMouseDown.rawValue | 1 << CGEventType.leftMouseUp.rawValue)
-        if features.finderKeys {
+        let wantsKeys = features.finderKeys || features.finderSearch
+        if wantsKeys {
             mask |= CGEventMask(1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue)
         }
         guard let port = env.tapCreate(mask, Unmanaged.passUnretained(self).toOpaque()) else {
@@ -186,11 +214,11 @@ final class PressGuard {
         }
         t.qualityOfService = .userInteractive
         t.start()
-        if features.finderKeys {
+        if wantsKeys {
             finderKeys = FinderKeys()
             finderKeys?.start()
         }
-        log.info("press guard active\(features.finderKeys ? " (+ Finder keys)" : "", privacy: .public)")
+        log.info("press guard active\(wantsKeys ? " (+ Finder keys)" : "", privacy: .public)")
         return true
     }
 
@@ -209,7 +237,8 @@ final class PressGuard {
         if finderKeys != nil {
             stop()
             features.finderKeys = false
-            log.warning("macOS reported the event tap as too slow; Finder keys are off until Tapwise restarts so typing can't lag")
+            features.finderSearch = false
+            log.warning("macOS reported the event tap as too slow; Finder keys and Cmd+F are off until Tapwise restarts so typing can't lag")
         } else {
             stop()
             retryAt = env.monotonic() + PRESS_GUARD_RETRY_SECONDS
@@ -235,7 +264,8 @@ final class PressGuard {
             env.tapEnable(port, true)
             return event
         case .keyDown, .keyUp:
-            return finderKeys?.handle(type, event) ?? event
+            guard let fk = finderKeys else { return event }
+            return fk.handleFind(type, event) ? nil : fk.handle(type, event)
         default:
             break
         }

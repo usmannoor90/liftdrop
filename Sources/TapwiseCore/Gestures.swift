@@ -61,10 +61,16 @@ public struct Features {
     public var rightClick = true
     public var finderKeys = true
     public var raiseDoubleClick = true
+    public var finderSearch = false  // Tapwise's own search bar over Finder (off until the user turns it on)
     public init() {}
 }
 
 public var features = Features()
+/// Called on the main thread when Cmd+F is pressed in Finder while finderSearch is on.
+public var finderFindHandler: (() -> Void)?
+/// Set by the app while its Finder search bar has the keyboard: Finder stays
+/// frontmost then, so Return/Delete must not be remapped.
+public var finderPanelHasKeyboard = false
 
 /// Everything the engine reads from or sends to the system, swappable in tests.
 struct Env {

@@ -44,6 +44,21 @@ extension Engine_ {
             #expect(code(ev) == 0 && !hasCmd(ev), "letters untouched")
         }
 
+        @Test func finderFindOpensOurSearch() {
+            let fk = FinderKeys()
+            let kF: Int64 = 3  // ANSI F
+            #expect(!fk.handleFind(.keyDown, key(kF, flags: .maskCommand)), "Cmd+F passes while the bar is off")
+            fk.findNow = true
+            #expect(!fk.handleFind(.keyDown, key(kF)), "plain F is typing, not ours")
+            #expect(!fk.handleFind(.keyDown, key(kF, flags: [.maskCommand, .maskShift])), "Cmd+Shift+F untouched")
+            #expect(!fk.handleFind(.keyDown, key(0, flags: .maskCommand)), "Cmd+A untouched")
+            #expect(fk.handleFind(.keyDown, key(kF, flags: .maskCommand)), "Cmd+F in Finder swallowed")
+            fk.findNow = false  // focus moved mid-press: repeat and key-up still swallowed
+            #expect(fk.handleFind(.keyDown, key(kF, flags: .maskCommand)), "repeat swallowed")
+            #expect(fk.handleFind(.keyUp, key(kF, down: false)), "matching key-up swallowed")
+            #expect(!fk.handleFind(.keyUp, key(kF, down: false)) && fk.findKey == nil, "then released")
+        }
+
         @Test func spotlightOverFinder() {
             #expect(FinderKeys.decide(frontmost: { true }, launcherOpen: { false }, focusedRole: { "AXList" }),
                     "Finder file view focused -> remap")

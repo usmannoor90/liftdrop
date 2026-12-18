@@ -66,7 +66,7 @@ Open it from the menu bar (**Open Tapwise…**) or by opening the app again from
 |---|---|
 | **General** | Live status (on, paused, needs permission…), a setup checklist that ticks itself off as you fix each step, Start at Login, Pause/Resume |
 | **Gestures** | An animated demo of every gesture next to a plain explanation and an on/off switch: tap to click, double/triple tap, tap-tap-drag (and the "tap, pause, move = no drag" rule), two-finger right-click |
-| **Finder & System** | Finder keys (Return opens, Delete goes back) and the double-click speed fix |
+| **Finder & System** | Finder keys (Return opens, Delete goes back), the double-click speed fix, and the Tapwise search bar in Finder |
 | **Try It** | A small chess board: tap, double-tap, right-click, tap-tap-drag the knight. Tapwise lists what it understood and whether it came from a tap or a physical press |
 | **About** | Version, links, and **Diagnostics** (permission, press guard, click path check, trackpads found, double-click speed) with a Copy button for bug reports |
 
@@ -105,7 +105,15 @@ The menu-bar icon shows a warning triangle when something needs your attention. 
 
 In Finder, **Return opens** the selected folder or file (⌘↓) and **Delete / Backspace goes back** (⌘[), like Windows Explorer. Only when Finder is frontmost, no modifier key is held, and keyboard focus is on a Finder file view (not Spotlight, Raycast or another panel over Finder), so renaming (Return confirms), the search box, dialogs and ⌘Delete (Move to Trash) behave as normal. Untick it in the menu to turn it off.
 
-## Troubleshooting
+## Search bar in Finder
+
+Turn on **Tapwise search bar in Finder** on the Finder & System page. Tapwise removes Finder's own search field from its toolbar (the same change as View → Customize Toolbar), restarts Finder once, and shows its own search bar in the same spot at the top right of every Finder window.
+
+- Click the bar or press **⌘F** in Finder, then type part of a file name. It searches the folder the window shows, and the folders inside it.
+- **↑ ↓** pick a result, **Return** shows it in Finder, double-click opens it, **Esc** closes the bar.
+- The first search may ask to let Tapwise control Finder. Allow it so the bar knows which folder you're in.
+- Spotlight (⌘Space) is not changed. Turn the switch off and Finder's own field comes back where it was.
+
 
 **Taps do nothing.** The menu says "needs Accessibility permission": allow Tapwise in Privacy & Security → Accessibility. After an update, remove Tapwise there with **−** and allow it again.
 

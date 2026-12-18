@@ -6,6 +6,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 
 ### Added
+- Tapwise search bar in Finder (Finder & System page): one switch hides Finder's search field and puts Tapwise's own bar in its place; ⌘F opens it. Spotlight is left alone.
 - Demo of real taps in the README and on the website.
 - Install with Homebrew: `brew install --cask usmannoor90/tap/tapwise`.
 

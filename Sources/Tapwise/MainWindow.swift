@@ -327,6 +327,48 @@ struct FinderPage: View {
             } header: {
                 Text("Small Windows habits that make a Mac feel familiar.")
             }
+
+            Section {
+                Toggle(isOn: Binding(get: { search.value }, set: { setSearch($0) })) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("Tapwise search bar in Finder", systemImage: "magnifyingglass").font(.headline)
+                        Text("Hides Finder's own search field and puts Tapwise's search bar in its place, at the top right of every Finder window. It searches the folder the window shows, by file name.")
+                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .toggleStyle(.switch)
+                VStack(alignment: .leading, spacing: 6) {
+                    step("1", "Turn the switch on. Finder restarts once; your windows come back.")
+                    step("2", "Click the bar, or press \u{2318}F in Finder, and type part of a file name.")
+                    step("3", "\u{2191}\u{2193} pick a result, \u{23CE} shows it in Finder, double-click opens it, Esc closes.")
+                    step("4", "The first search may ask to let Tapwise control Finder: allow it, so the bar knows which folder you're in.")
+                }
+                .font(.callout)
+            } header: {
+                Text("Search")
+            } footer: {
+                Text("Spotlight (\u{2318}Space) is not changed. Turning this off puts Finder's search field back where it was.")
+            }
+        }
+    }
+
+    @StateObject private var search = Box(features.finderSearch)
+
+    private func setSearch(_ on: Bool) {
+        let alert = NSAlert()
+        alert.messageText = on ? "Replace Finder's search field?" : "Bring back Finder's search field?"
+        alert.informativeText = "Finder restarts to apply this. Its open windows come back; anything being copied in Finder is interrupted."
+        alert.addButton(withTitle: "Restart Finder")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        Prefs.setFinderSearch(on)
+        search.value = on
+    }
+
+    private func step(_ n: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(n).bold().foregroundStyle(Color.accentColor)
+            Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 
