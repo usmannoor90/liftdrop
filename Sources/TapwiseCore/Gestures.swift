@@ -2,7 +2,8 @@ import CoreGraphics
 import Foundation
 import os
 
-let log = Logger(subsystem: "io.github.usmannoor90.Tapwise", category: "engine")
+// The test runner has another bundle id, so its simulated failures stay out of the app's log.
+let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "io.github.usmannoor90.Tapwise.tests", category: "engine")
 
 // ---------------------------------------------------------------------------
 // Tuning (seconds / screen points / fraction of trackpad size). Every value was

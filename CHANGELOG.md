@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- Cut a file with ⌘X, then copy another with ⌘C and paste it right away: ⌘V now copies, as it should. Before, a quick ⌘V could still move instead, so no copy was made.
+
 ## [2.8.5] - 2026-12-18
 
 ### Fixed
