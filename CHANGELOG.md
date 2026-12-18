@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+- TouchSnap uses about half as much CPU when idle: the menu-bar icon is redrawn only when it changes, not every 2 seconds.
+
 ## [2.8.6] - 2026-12-18
 
 ### Changed
