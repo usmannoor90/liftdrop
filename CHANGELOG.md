@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.9.1] - 2026-12-18
 
 ### Changed
 - While files are cut, the pill stays on screen in every app, small, as a reminder; in Finder it opens full size.
