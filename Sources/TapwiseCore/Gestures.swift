@@ -99,6 +99,9 @@ struct Env {
     /// Whether a tap here should hold its press in case a drag follows: a
     /// screen-selection tool covers this point, or it is on the Desktop.
     var holdTapAt: (CGPoint) -> Bool = holdsTap
+    /// Asks, off the touch thread, whether what's at this point is already
+    /// selected; answers later on the state lock (see Selection.swift).
+    var askSelected: (CGPoint, @escaping (Bool) -> Void) -> Void = askSelectedAt
     /// Runs `fn` on the touch thread's lock after `seconds`.
     var after: (Double, @escaping () -> Void) -> Void = { seconds, fn in
         DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + seconds) {
@@ -279,6 +282,8 @@ final class Gestures {
     var physicalClick = false  // trackpad was pressed during this touch
     var typing = false  // touch began right after a key press
     var maxSize: Float = 0, maxDensity: Float = 0  // largest contact this touch (palm check)
+    var touchSerial = 0  // counts touches, so a late answer can't land on the next one
+    var selectedUnderTouch = false
 
     func resetTouch() {
         touching = false
@@ -294,6 +299,7 @@ final class Gestures {
         physicalClick = false
         typing = false
         maxSize = 0; maxDensity = 0
+        selectedUnderTouch = false
     }
 
     func forgetTaps() {
@@ -389,6 +395,15 @@ final class Gestures {
         touchStartTime = now
         touchStartPos = env.cursor()
         typing = env.secondsSinceKeypress() < TYPING_COOLDOWN
+        touchSerial += 1
+        if features.tapToClick && features.tapDrag && n == 1, let p = touchStartPos {
+            // Asked now so the answer is in before the finger lifts; a late one is ignored.
+            let serial = touchSerial
+            env.askSelected(p) { [weak self] sel in
+                guard let self, self.touching, self.touchSerial == serial else { return }
+                self.selectedUnderTouch = sel
+            }
+        }
         if features.tapToClick && features.tapDrag
             && n == 1
             && clickCount == 1  // no drag right after a double-click
@@ -473,11 +488,11 @@ final class Gestures {
                 pos = cur
             }
             env.post(.leftMouseDown, pos, .left, Int64(clickCount), nil)
-            if clickCount == 1 && features.tapDrag && env.holdTapAt(pos) {
-                // A selection tool acts on the click at once, and the Desktop drops the rest
-                // of a selection on the button-up: hold it in case a drag follows.
+            if clickCount == 1 && features.tapDrag && (selectedUnderTouch || env.holdTapAt(pos)) {
+                // A selection tool acts on the click at once, and a button-up on one
+                // selected item drops the rest of the selection: hold it in case a drag follows.
                 heldTapPos = pos
-                log.debug("tap held: selection tool or Desktop under the cursor")
+                log.debug("tap held: selection, selection tool or Desktop under the cursor")
                 // Just after the window, so a touch at its edge still counts.
                 env.after(HELD_ARM_WINDOW + 0.02) { [weak self] in
                     guard let self, self.heldTapPos != nil else { return }

@@ -14,6 +14,10 @@ final class Fake {
     var key = 99.0
     var ev: [String] = []
     var overlay = false
+    /// What macOS says is under the finger: something already selected.
+    var selected = false
+    /// When set, answers wait here instead of arriving at once (a slow app).
+    var pending: [(Bool) -> Void]?
     var timers: [() -> Void] = []
     /// Runs the timers the engine set (the held release of a tap).
     func fireTimers() { let t = timers; timers = []; t.forEach { $0() } }
@@ -26,6 +30,9 @@ final class Fake {
         env.physicalButtonDown = { [unowned self] in btn }
         env.secondsSinceKeypress = { [unowned self] in key }
         env.holdTapAt = { [unowned self] _ in overlay }
+        env.askSelected = { [unowned self] _, done in
+            if pending != nil { pending!.append(done) } else { done(selected) }
+        }
         env.after = { [unowned self] _, fn in timers.append(fn) }
         env.post = { [unowned self] type, _, _, clickState, _ in
             let names: [CGEventType: String] = [.leftMouseDown: "Ldown", .leftMouseUp: "Lup",
@@ -282,6 +289,32 @@ extension Engine_ {
                 f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16)
                 f.fireTimers()
             } == DRAG)
+        }
+        // A tap on something already selected (Desktop icons, list rows, selected
+        // text): its button-up would drop the rest of the selection, so it holds too.
+        @Test func tapOnSelectionHoldsAndTapDragMovesIt() {
+            #expect(run { f, g in f.selected = true; f.frames(g, 1, 0.08) } == ["Ldown1"])
+            #expect(run { f, g in f.selected = true; f.frames(g, 1, 0.08); f.gap(0.2); f.fireTimers() } == TAP)
+            #expect(run { f, g in
+                f.selected = true
+                f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16)
+                f.fireTimers()
+            } == DRAG)
+        }
+        @Test func lateSelectionAnswerNeverDelaysATap() {
+            #expect(run { f, g in
+                f.pending = []
+                f.frames(g, 1, 0.08)
+                f.pending!.forEach { $0(true) }  // the answer comes after the lift
+                f.gap(0.2); f.fireTimers()
+            } == TAP)
+            // ...nor the next tap: an answer belongs to the touch that asked.
+            #expect(run { f, g in
+                f.pending = []
+                f.frames(g, 1, 0.08); f.gap(0.5)
+                let first = f.pending![0]
+                f.frames(g, 1, 0.08) { first(true); return f.T }
+            } == TAP + TAP)
         }
         @Test func selectionToolHeldPressIsNotMistakenForAPhysicalOne() {
             // macOS reports our own held press as the button being down.
