@@ -490,7 +490,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <div class="seg vtabs" role="tablist" aria-label="Recordings">
       <button type="button" role="tab" aria-selected="true" aria-controls="vid" data-v="0">Taps and drags</button><button type="button" role="tab" aria-selected="false" aria-controls="vid" data-v="1">Cut and paste</button><button type="button" role="tab" aria-selected="false" aria-controls="vid" data-v="2">Right-click menu</button>
     </div>
-    <div class="screen rv"><video id="vid" poster="media/taps-poster.jpg" width="1920" height="1040" preload="none" loop muted playsinline aria-label="TouchSnap's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts"></video></div>
+    <div class="screen rv"><video id="vid" poster="media/taps-poster.jpg" width="1920" height="1206" preload="none" loop muted playsinline aria-label="TouchSnap's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts"></video></div>
     <p class="vcap" id="vcap" aria-live="polite">Single taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts, in TouchSnap's own Try It board.</p>
   </div>
 </section>
@@ -756,7 +756,7 @@ document.querySelectorAll('.bento').forEach(b=>b.addEventListener('pointermove',
 const counted=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;counted.unobserve(e.target);const el=e.target,to=+el.dataset.count,from=+(el.dataset.from||0),dec=+(el.dataset.dec||0),u=el.dataset.unit||'',t0=performance.now();
   (function f(now){const k=Math.min(1,(now-t0)/1100),v=from+(to-from)*(1-Math.pow(1-k,3));el.textContent=v.toFixed(dec)+u;if(k<1)requestAnimationFrame(f)})(t0)}),{threshold:.6});
 if(!reduce)document.querySelectorAll('[data-count]').forEach(el=>counted.observe(el));
-const clips=[['media/taps','media/taps-poster.jpg',"TouchSnap's Try It board: taps, a double-tap, a two-finger right-click and a tap-tap-drag of the knight that drops the moment the finger lifts","Taps click the instant you lift, two fingers right-click, and tap-tap-drag drops the knight the moment you let go, on TouchSnap's own Try It board."],
+const clips=[['media/taps','media/taps-poster.jpg',"TouchSnap's Try It board: taps, a double-tap, a two-finger right-click and a tap-tap-drag of the knight that drops the moment the finger lifts","Taps click the instant you lift, two fingers right-click, and tap-tap-drag drops the knight the moment you let go, on TouchSnap's own Try It board, which lists every gesture it saw."],
  ['media/cut-paste-v3','media/cut-paste-v3-poster.jpg','Three photos cut with ⌘X and pasted into Photos with ⌘V; then cut again, one card removed with ×, and the other two pasted back','⌘X three photos and a pill drops from the notch with a card for each. ⌘V moves them. Cut again, tap × to keep one where it is, and paste the rest; Finder does the move, so ⌘Z undoes it.'],
  ['media/right-click-v3','media/right-click-v3-poster.jpg','Two-finger tap on empty space, New File, Markdown makes untitled.md; then the right-click menu on a file with Open in','New File ▸ Markdown makes untitled.md right where you tapped. On a file you get Copy Path, Copy Name, Cut and Open in, on your Mac and on external drives.']];
 const av1=document.createElement('video').canPlayType('video/webm; codecs="av01.0.08M.08"');
