@@ -114,7 +114,7 @@ To set it up:
 2. Click an item for its options; **×** takes it off that menu.
 3. Add your own apps; pinned ones show on the main menu, the rest under **Open in**.
 
-Each app shows only on what it can open. Works in Finder windows on your Mac and external drives, and in other apps’ upload and save windows, but not on the Desktop.
+Each app shows only on what it can open. Works in Finder windows on your Mac and external drives,, in other apps’ upload and save windows, and on the Desktop on recent macOS.
 
 ## The TouchSnap window
 
@@ -161,7 +161,7 @@ Touch again quickly after the tap (within 0.14 s), a tap-*tap* rhythm. Or press 
 
 <details><summary><b>The right-click items don't show</b></summary>
 
-TouchSnap must be in Applications. On its **Right-Click Menu** page, click **Turn On in System Settings…** and switch TouchSnap on under Finder. The menu works in Finder windows and in other apps’ upload and save windows, not on the Desktop.
+TouchSnap must be in Applications. On its **Right-Click Menu** page, click **Turn On in System Settings…** and switch TouchSnap on under Finder. The menu works in Finder windows, in other apps’ upload and save windows, and on the Desktop on recent macOS.
 </details>
 
 <details><summary><b>Return, Delete or ⌘X stopped working in Finder</b></summary>
