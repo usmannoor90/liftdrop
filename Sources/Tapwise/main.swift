@@ -9,6 +9,7 @@ if CommandLine.arguments.contains("--ax-trusted") { exit(AXIsProcessTrusted() ? 
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private var iconSymbol = ""
     private let engine = Engine.shared
     private var window: NSWindow?
     private static let termSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
@@ -106,10 +107,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateIcon() {
         let symbol = engine.paused ? "hand.raised.slash" : StatusInfo.needsAttention ? "exclamationmark.triangle" : "hand.tap"
+        let tip = "TouchSnap: \(StatusInfo.current.title)"
+        if tip != statusItem.button?.toolTip { statusItem.button?.toolTip = tip }
+        // A new image makes macOS redraw the icon on every screen, so only set one when it changes.
+        guard symbol != iconSymbol else { return }
+        iconSymbol = symbol
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "TouchSnap")
         image?.isTemplate = true
         statusItem.button?.image = image
-        statusItem.button?.toolTip = "TouchSnap: \(StatusInfo.current.title)"
     }
 
     // MARK: Window
