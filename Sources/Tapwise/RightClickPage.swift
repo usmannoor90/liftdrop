@@ -119,7 +119,7 @@ struct RightClickPage: View {
                     }
                 }
             } footer: {
-                footerText("Works in Finder windows on every drive and in other apps\u{2019} upload and save windows, but not on the Desktop. If nothing shows, click Turn On in System Settings and switch TouchSnap on under Finder.")
+                footerText("Works in Finder windows on every drive, in other apps\u{2019} upload and save windows, and on the Desktop on recent macOS. If nothing shows, click Turn On in System Settings and switch TouchSnap on under Finder.")
             }
         }
         .onAppear(perform: syncWithSystem)

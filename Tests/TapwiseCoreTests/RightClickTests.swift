@@ -10,6 +10,13 @@ import Testing
 
     private func on() -> RCSettings { var s = RCSettings.default; s.enabled = true; return s }
 
+    @Test func desktopItemsAreNotShownInAWindow() {
+        #expect(!rcRevealInWindow(URL(fileURLWithPath: "/Users/a/Desktop"), home: "/Users/a"))
+        #expect(!rcRevealInWindow(URL(fileURLWithPath: "/Users/a/Desktop/"), home: "/Users/a"))
+        #expect(rcRevealInWindow(URL(fileURLWithPath: "/Users/a/Desktop/Folder"), home: "/Users/a"))
+        #expect(rcRevealInWindow(URL(fileURLWithPath: "/Users/a/Documents"), home: "/Users/a"))
+    }
+
     @Test func defaultsAreOffWithAllActions() {
         var s = RCSettings.default
         #expect(s.enabled == false)

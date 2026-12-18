@@ -613,6 +613,12 @@ public func rcWindowsPath(_ posix: String) -> String {
 /// Paste Here: moves items into `dir` the way Finder does. A taken name gets a
 /// free one ("x 2.txt"); nothing is ever replaced. Items already in `dir` stay
 /// put. One failure doesn't stop the rest.
+/// New and pasted items are shown in a Finder window, except on the Desktop,
+/// where they are already in view (a window would open the Desktop folder).
+public func rcRevealInWindow(_ dir: URL, home: String) -> Bool {
+    dir.standardizedFileURL.path != URL(fileURLWithPath: home).appendingPathComponent("Desktop").path
+}
+
 public func rcMove(_ items: [URL], into dir: URL, fm: FileManager = .default) -> (moved: [URL], failed: [(URL, Error)]) {
     var isDir: ObjCBool = false
     guard fm.fileExists(atPath: dir.path, isDirectory: &isDir), isDir.boolValue, !rcIsPackage(dir) else {

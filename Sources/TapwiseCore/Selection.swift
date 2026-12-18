@@ -1,0 +1,54 @@
+import ApplicationServices
+import Foundation
+
+// Is what's under the finger already selected? A tap there must hold its press:
+// on the button-up many views (the Desktop, Mail and Notes lists, text views)
+// keep only the item under the cursor, so a tap-tap-drag would move one file
+// or start a new text selection instead of moving the selection.
+
+private let selectionQueue = DispatchQueue(label: "touchsnap.selection", qos: .userInteractive)
+private let systemWide = AXUIElementCreateSystemWide()
+private var asking = false  // guarded by stateLock: one question at a time
+
+/// Called on the state lock; `done` runs later on the state lock.
+func askSelectedAt(_ p: CGPoint, _ done: @escaping (Bool) -> Void) {
+    if asking { return }  // a slow app is still answering the last one: no hold
+    asking = true
+    selectionQueue.async {
+        let sel = isSelected(at: p)
+        stateLock.lock(); defer { stateLock.unlock() }
+        asking = false
+        done(sel)
+    }
+}
+
+private func value(_ el: AXUIElement, _ name: String) -> CFTypeRef? {
+    var v: CFTypeRef?
+    return AXUIElementCopyAttributeValue(el, name as CFString, &v) == .success ? v : nil
+}
+
+private func isSelected(at p: CGPoint) -> Bool {
+    var hit: AXUIElement?
+    guard AXUIElementCopyElementAtPosition(systemWide, Float(p.x), Float(p.y), &hit) == .success,
+          var el = hit else { return false }
+    AXUIElementSetMessagingTimeout(el, 0.1)
+    // Selected text, and the finger is on it.
+    if let r = value(el, kAXSelectedTextRangeAttribute), CFGetTypeID(r) == AXValueGetTypeID() {
+        var range = CFRange()
+        if AXValueGetValue(r as! AXValue, .cfRange, &range), range.length > 0 {
+            var b: CFTypeRef?, rect = CGRect.zero
+            if AXUIElementCopyParameterizedAttributeValue(el, kAXBoundsForRangeParameterizedAttribute as CFString, r, &b) == .success,
+               let b, CFGetTypeID(b) == AXValueGetTypeID(), AXValueGetValue(b as! AXValue, .cgRect, &rect) {
+                return rect.contains(p)
+            }
+        }
+    }
+    // A selected file, row or cell, or a part of one (its name, its icon).
+    for _ in 0..<4 {
+        if (value(el, kAXSelectedAttribute) as? Bool) == true { return true }
+        guard let parent = value(el, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { return false }
+        el = parent as! AXUIElement
+        AXUIElementSetMessagingTimeout(el, 0.1)
+    }
+    return false
+}

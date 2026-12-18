@@ -96,9 +96,12 @@ struct Env {
             CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .scrollWheel))
     }
     var post: (CGEventType, CGPoint, CGMouseButton, Int64, CGPoint?) -> Void = postMouseEvent
-    /// Whether a screen-selection tool (screenshot, screen recording, an app's
-    /// "select an area") covers the screen at this point.
-    var selectionOverlayAt: (CGPoint) -> Bool = selectionOverlayCovers
+    /// Whether a tap here should hold its press in case a drag follows: a
+    /// screen-selection tool covers this point, or it is on the Desktop.
+    var holdTapAt: (CGPoint) -> Bool = holdsTap
+    /// Asks, off the touch thread, whether what's at this point is already
+    /// selected; answers later on the state lock (see Selection.swift).
+    var askSelected: (CGPoint, @escaping (Bool) -> Void) -> Void = askSelectedAt
     /// Runs `fn` on the touch thread's lock after `seconds`.
     var after: (Double, @escaping () -> Void) -> Void = { seconds, fn in
         DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + seconds) {
@@ -151,17 +154,30 @@ func isSelectionOverlay(layer: Int, owner: String, bounds: CGRect, at p: CGPoint
         && bounds.contains(p) && screens.contains { bounds.contains($0) }
 }
 
-func selectionOverlayCovers(_ p: CGPoint) -> Bool {
-    guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-            as? [[String: Any]] else { return false }
-    let screens = activeDisplayBounds()
-    return list.contains { w in
+/// The Desktop: Finder's icon window, under every normal window. There a click
+/// on one of several selected icons selects just that one as the button goes up,
+/// so a tap-tap-drag would carry one file instead of all of them.
+let DESKTOP_ICON_LAYER = Int(CGWindowLevelForKey(.desktopIconWindow))
+
+/// True if the frontmost ordinary window at `p` is the Desktop. `windows` runs
+/// front to back; panels, menus and see-through overlays (above layer 0) are skipped.
+func isDesktop(_ windows: [(layer: Int, owner: String, bounds: CGRect)], at p: CGPoint) -> Bool {
+    guard let w = windows.first(where: { $0.layer <= 0 && $0.bounds.contains(p) }) else { return false }
+    return w.layer == DESKTOP_ICON_LAYER && w.owner == "Finder"
+}
+
+func holdsTap(_ p: CGPoint) -> Bool {
+    guard let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]]
+    else { return false }
+    let windows = list.compactMap { w -> (layer: Int, owner: String, bounds: CGRect)? in
         guard let layer = w[kCGWindowLayer as String] as? Int,
               let d = w[kCGWindowBounds as String] as? NSDictionary,
-              let b = CGRect(dictionaryRepresentation: d) else { return false }
-        return isSelectionOverlay(layer: layer, owner: w[kCGWindowOwnerName as String] as? String ?? "",
-                                  bounds: b, at: p, screens: screens)
+              let b = CGRect(dictionaryRepresentation: d) else { return nil }
+        return (layer, w[kCGWindowOwnerName as String] as? String ?? "", b)
     }
+    let screens = activeDisplayBounds()
+    return windows.contains { isSelectionOverlay(layer: $0.layer, owner: $0.owner, bounds: $0.bounds, at: p, screens: screens) }
+        || isDesktop(windows, at: p)
 }
 
 private func activeDisplayBounds() -> [CGRect] {
@@ -266,6 +282,8 @@ final class Gestures {
     var physicalClick = false  // trackpad was pressed during this touch
     var typing = false  // touch began right after a key press
     var maxSize: Float = 0, maxDensity: Float = 0  // largest contact this touch (palm check)
+    var touchSerial = 0  // counts touches, so a late answer can't land on the next one
+    var selectedUnderTouch = false
 
     func resetTouch() {
         touching = false
@@ -281,6 +299,7 @@ final class Gestures {
         physicalClick = false
         typing = false
         maxSize = 0; maxDensity = 0
+        selectedUnderTouch = false
     }
 
     func forgetTaps() {
@@ -376,6 +395,15 @@ final class Gestures {
         touchStartTime = now
         touchStartPos = env.cursor()
         typing = env.secondsSinceKeypress() < TYPING_COOLDOWN
+        touchSerial += 1
+        if features.tapToClick && features.tapDrag && n == 1, let p = touchStartPos {
+            // Asked now so the answer is in before the finger lifts; a late one is ignored.
+            let serial = touchSerial
+            env.askSelected(p) { [weak self] sel in
+                guard let self, self.touching, self.touchSerial == serial else { return }
+                self.selectedUnderTouch = sel
+            }
+        }
         if features.tapToClick && features.tapDrag
             && n == 1
             && clickCount == 1  // no drag right after a double-click
@@ -460,10 +488,11 @@ final class Gestures {
                 pos = cur
             }
             env.post(.leftMouseDown, pos, .left, Int64(clickCount), nil)
-            if clickCount == 1 && features.tapDrag && env.selectionOverlayAt(pos) {
-                // A selection tool acts on the click at once: hold it in case a drag follows.
+            if clickCount == 1 && features.tapDrag && (selectedUnderTouch || env.holdTapAt(pos)) {
+                // A selection tool acts on the click at once, and a button-up on one
+                // selected item drops the rest of the selection: hold it in case a drag follows.
                 heldTapPos = pos
-                log.debug("tap held: selection tool under the cursor")
+                log.debug("tap held: selection, selection tool or Desktop under the cursor")
                 // Just after the window, so a touch at its edge still counts.
                 env.after(HELD_ARM_WINDOW + 0.02) { [weak self] in
                     guard let self, self.heldTapPos != nil else { return }
