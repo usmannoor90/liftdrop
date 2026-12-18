@@ -13,7 +13,7 @@ And Finder gets the right-click menu it always needed.</p>
 ## What it does
 
 - **Taps click instantly.** With “Use trackpad for dragging” on, macOS delays each tap to see if a drag is coming. TouchSnap doesn't.
-- **Drags drop when you lift.** No more file, window or slider still stuck to the cursor.
+- **Drags drop when you lift.** No more file, window or slider still stuck to the cursor. Hold fn for a long drag.
 - **Two-finger tap right-clicks**, without misfiring after a scroll.
 - **Cut and paste files in Finder** with ⌘X and ⌘V, on the Desktop too, with a pill under the notch that shows what’s cut.
 - **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more. It also works in upload and save windows.
@@ -73,6 +73,8 @@ Tap, then touch again and slide. It drops the moment you lift.
 2. Slide to move the item; lift to drop it.
 3. Just moving the cursor after a tap is safe: chess pieces, tabs and icons never get dragged by accident.
 
+**Long drags:** hold **fn** and lift, and the item stays with the cursor. Put your finger back down to carry on, and let go of fn to drop. It also drops by itself after 30 seconds with no finger down. You can pick ⇧, ⌥ or ⌘ instead on the **Dragging** page, or turn it off.
+
 It also draws in screen-selection tools, like screenshots and screen recording.
 
 ### Right-click
@@ -125,10 +127,12 @@ Open it from the menu-bar icon → **Open TouchSnap…** Each page does one job,
 
 | | Pages |
 |---|---|
-| | **General**: the setup steps (with a count in the sidebar until they're done), status, Pause and Start at Login |
+| | **General**: the setup steps (with a count in the sidebar until they're done), status, Pause, Start at Login and Reset to Defaults |
 | Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Try It** |
 | Finder | **Keys** · **Cut & Paste** · **Right-Click Menu** |
 | TouchSnap | **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
+
+**Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
 
 The window works with VoiceOver and the keyboard, and the demos hold still when Reduce Motion is on.
 
@@ -151,12 +155,12 @@ Restart Finder once so it picks up the new double-click speed: `killall Finder`
 
 <details><summary><b>A tap right after typing doesn't click</b></summary>
 
-That's the palm guard. Taps within 0.3 s of a key press are ignored.
+That's the palm guard. Taps within 0.3 s of a key press are ignored. Change or turn off **Ignore taps while typing** on the **Tapping** page.
 </details>
 
 <details><summary><b>Tap-drag only starts sometimes</b></summary>
 
-Touch again quickly after the tap (within 0.14 s), a tap-*tap* rhythm. Or press the trackpad down and drag.
+Touch again quickly after the tap (within 0.14 s), a tap-*tap* rhythm. Or choose a longer **Time to start a drag** on the **Dragging** page. Or press the trackpad down and drag.
 </details>
 
 <details><summary><b>The right-click items don't show</b></summary>
@@ -199,7 +203,7 @@ Yes for tapping, dragging, two-finger right-click and Finder's Return and Delete
 
 <details><summary><b>Is it an alternative to drag lock or three-finger drag?</b></summary>
 
-Yes. You drag with tap-tap-drag, and nothing stays locked after you lift.
+Yes. You drag with tap-tap-drag, and nothing stays locked after you lift. For a long drag, hold fn while you lift, put your finger back down to carry on, and let go of fn to drop.
 </details>
 
 <details><summary><b>Does it work with a Magic Trackpad?</b></summary>

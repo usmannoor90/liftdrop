@@ -49,6 +49,20 @@ enum Prefs {
     static func load() {
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: all.map { ($0.key, true) }))
         for t in all { features[keyPath: t.path] = UserDefaults.standard.bool(forKey: t.key) }
+        for c in Choice.all { c.apply(UserDefaults.standard.object(forKey: c.key) as? Double) }
+    }
+
+    static func set(_ c: Choice, _ value: Double) {
+        UserDefaults.standard.set(value, forKey: c.key)
+        c.apply(value)
+    }
+
+    /// Every switch and choice back to how TouchSnap came. The right-click menu has its own reset.
+    static func resetAll() {
+        for key in all.map(\.key) + Choice.all.map(\.key) { UserDefaults.standard.removeObject(forKey: key) }
+        load()
+        Engine.shared.restartPressGuard()
+        Engine.shared.raiseDoubleClickNow()
     }
 
     static func set(_ t: Toggle_, _ on: Bool) {
