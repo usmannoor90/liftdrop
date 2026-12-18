@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.9.2] - 2026-12-18
 ### Fixed
 - The small cut pill no longer shows over full-screen apps, such as a video.
 - A frozen app under the cursor no longer stops a tap on a selection from holding it, for up to 6 seconds.
