@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.10.0] - 2026-12-18
 ### Changed
 - New app icon: a hand tapping a trackpad, in TouchSnap green.
 - The website shows the icon in 3D beside the headline: drag to turn it, click to tap. When left alone it shows a tap, a double tap and a tap-tap-drag.
