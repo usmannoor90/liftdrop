@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>document.documentElement.classList.add("js")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TouchSnap for Mac: free macOS app for instant tap to click, no drag delay and a better Finder right-click menu</title>
@@ -27,7 +28,7 @@
   "applicationCategory": "UtilitiesApplication",
   "description": "Free macOS app. Fixes the MacBook trackpad drag delay: tap-and-drag releases the instant you lift your finger, taps click instantly, two-finger tap right-clicks, like a Windows Precision Touchpad.",
   "downloadUrl": "https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip",
-  "softwareVersion": "2.0.2",
+  "softwareVersion": "2.8.7",
   "license": "https://opensource.org/licenses/MIT",
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
   "codeRepository": "https://github.com/usmannoor90/touchsnap"
@@ -218,7 +219,147 @@ summary{cursor:pointer;font-weight:600;font-size:18px}details p{margin:10px 0 0;
 .final p{color:#d6dcc9}
 .final .btn:not(.ghost){background:var(--cream);color:var(--emerald)}.final .cta+p{margin-top:24px}
 footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;max-width:1240px;margin:0 auto}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+/* v3: shine, numbers strip, bento cards with live demos, recordings, screenshot row */
+.shine{background:linear-gradient(100deg,var(--ink) 42%,color-mix(in srgb,var(--ink) 30%,var(--bg)) 50%,var(--ink) 58%) 0 0/260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s ease-in-out infinite}
+@keyframes shine{0%,35%{background-position:100% 0}75%,100%{background-position:0 0}}
+.factstrip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.factstrip div{background:var(--bg);padding:clamp(18px,2.4vw,30px) 12px;text-align:center}
+.factstrip b{display:block;font:800 clamp(30px,3.6vw,48px)/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-bottom:6px}
+.factstrip span{font-size:14px;color:var(--mute)}
+@media(max-width:900px){.factstrip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.factstrip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.js .rv{opacity:0;transform:translateY(18px);filter:blur(6px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1),filter .7s ease;transition-delay:calc(var(--i,0)*70ms)}
+.js .rv.on{opacity:1;transform:none;filter:none}
+.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:clamp(28px,4vw,48px)}
+.bcard{grid-column:span 2;position:relative;border-radius:26px;padding:12px 12px 22px;background:var(--win);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;isolation:isolate}
+.bcard.w3{grid-column:span 3}.bcard.w4{grid-column:span 4}
+.bcard::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(460px circle at var(--mx,50%) var(--my,0),color-mix(in srgb,var(--ink) 8%,transparent),transparent 62%);opacity:0;transition:opacity .35s}
+.bcard::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:radial-gradient(280px circle at var(--mx,50%) var(--my,0),color-mix(in srgb,var(--ink) 55%,transparent),transparent 70%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .35s;pointer-events:none}
+.bcard:hover::before,.bcard:hover::after{opacity:1}
+.bcard h3{margin:18px 10px 0}.bcard h3 span{display:block;font:500 15px/1.4 "Instrument Sans",sans-serif;color:var(--mute);margin-top:6px;letter-spacing:0}
+.bcard ol{margin:12px 10px 0;padding-left:20px;font-size:15px;color:var(--mute)}.bcard ol li{margin:3px 0}
+@media(max-width:980px){.bcard,.bcard.w3,.bcard.w4{grid-column:span 3}.bento>.bcard:last-child:nth-child(odd){grid-column:span 6}}
+@media(max-width:640px){.bento{grid-template-columns:minmax(0,1fr)}.bcard,.bcard.w3,.bcard.w4,.bento>.bcard:last-child:nth-child(odd){grid-column:auto}}
+/* the live demos: drawn in HTML, looping, paused off screen */
+.demo{position:relative;height:210px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 95% at 50% 0%,#215238,#0b2219 72%);color:#f3ebd6;font-size:13px;--T:3s}
+.w3 .demo,.w4 .demo{height:240px}
+.demo *{animation-duration:var(--T);animation-iteration-count:infinite;animation-timing-function:cubic-bezier(.45,0,.2,1);animation-fill-mode:both}
+.bcard:not(.live) .demo *{animation-play-state:paused}
+.b-tp{position:absolute;inset:22px 20% 52px;border-radius:14px;background:linear-gradient(160deg,#2f6047,#173c2b);box-shadow:inset 0 1px 0 #ffffff26,inset 0 0 0 1px #ffffff14,0 14px 30px -14px #000a}
+.b-dot{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fffdf6,#f3ebd6 55%,#cfc29e);box-shadow:0 4px 14px #0007;opacity:0;z-index:3}
+.b-ring{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #f3ebd6;opacity:0}
+.b-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:#02110cb3;box-shadow:inset 0 0 0 1px #ffffff26;font-weight:600;white-space:nowrap;font-size:12.5px}
+.b-res{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 8px}
+.b-file,.b-fold{position:absolute;width:64px;margin-left:-32px;text-align:center;font-size:11px;color:#f3ebd6}
+.b-file i{display:block;width:30px;height:38px;margin:0 auto 4px;background:#fffdf6;border-radius:3px 10px 3px 3px;box-shadow:0 4px 10px #0006}
+.b-fold i{display:block;width:44px;height:33px;margin:7px auto 4px;background:linear-gradient(#8cc8ff,#3d93f5);border-radius:4px;position:relative;box-shadow:0 4px 10px #0005}
+.b-fold i::before{content:"";position:absolute;left:0;top:-6px;width:18px;height:8px;background:#8cc8ff;border-radius:3px 3px 0 0}
+.b-menu{position:absolute;min-width:132px;padding:4px;border-radius:9px;background:#f7f2e4f5;color:#02110c;box-shadow:0 12px 30px #000a,0 0 0 1px #0002;font-size:12px;transform-origin:0 0;z-index:4}
+.b-menu i{display:flex;align-items:center;gap:6px;font-style:normal;padding:3px 8px;border-radius:5px;white-space:nowrap}
+.b-menu i.off{opacity:.45}.b-menu hr{border:0;border-top:1px solid #0002;margin:3px 6px}
+.b-menu i.tw::before{content:"";width:5px;height:5px;border-radius:50%;background:#1a422f;flex:none}
+.b-menu i .k{margin-left:auto;opacity:.55}
+.b-key{display:inline-grid;place-items:center;min-width:32px;height:28px;padding:0 9px;border-radius:7px;background:#f3ebd6;color:#02110c;font-weight:700;font-size:12px;box-shadow:0 3px 0 #a99d7c}
+.b-win{position:absolute;inset:18px 14px 50px;border-radius:12px;background:#fbf6ea;color:#02110c;box-shadow:0 16px 34px -12px #000c;overflow:hidden}
+.b-win>header{height:26px;display:flex;align-items:center;gap:5px;padding:0 10px;border-bottom:1px solid #0001;font-size:11px;font-weight:600;position:relative}
+.b-win>header u{width:8px;height:8px;border-radius:50%;background:#ff5f57}.b-win>header u+u{background:#febc2e}.b-win>header u+u+u{background:#28c840;margin-right:6px}
+.b-win .b-file,.b-win .b-fold{color:#02110c}
+.b-keys{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:8px}
+/* tap: TouchSnap clicks on lift, macOS 0.3 s later */
+.d-tap .b-dot{animation-name:tapdot}.d-tap .b-ring{animation-name:tapring}
+.d-tap .tw{animation-name:tapA}.d-tap .mac{animation-name:tapB}
+@keyframes tapdot{0%,8%{opacity:0;transform:scale(1.7)}18%,26%{opacity:1;transform:scale(1)}33%,100%{opacity:0;transform:scale(1.3)}}
+@keyframes tapring{0%,26%{opacity:0;transform:scale(.4)}27%{opacity:1}46%,100%{opacity:0;transform:scale(2.4)}}
+@keyframes tapA{0%,25%{opacity:.3}27%{opacity:1;transform:scale(1.08)}33%,82%{opacity:1;transform:none}92%,100%{opacity:.3}}
+@keyframes tapB{0%,36%{opacity:.3}38%{opacity:1;transform:scale(1.08)}44%,82%{opacity:1;transform:none}92%,100%{opacity:.3}}
+/* drag: tap, tap and hold, slide, lift: dropped at once */
+.d-drag .b-fold{left:74%;top:30%;animation-name:dfold}
+.d-drag .mv{position:absolute;top:30%;left:24%;animation-name:dmove;z-index:2}
+.d-drag .mv .b-file{position:relative;left:0}.d-drag .mv .b-dot{top:22px;left:0}
+.d-drag .mv .b-dot{animation-name:ddot}.d-drag .b-chip{animation-name:dchip}
+@keyframes dmove{0%,24%{left:24%;opacity:1;transform:none}28%,56%{transform:scale(1.08) rotate(-3deg);opacity:1}58%{left:74%;transform:scale(1.08)}61%{left:74%;transform:scale(.3);opacity:0}62%,92%{left:24%;opacity:0;transform:none}100%{left:24%;opacity:1}}
+@keyframes ddot{0%,5%{opacity:0;transform:scale(1.7)}10%{opacity:1;transform:scale(1)}13%{opacity:0;transform:scale(1.2)}16%{opacity:0;transform:scale(1.7)}21%,57%{opacity:1;transform:scale(1)}60%,100%{opacity:0;transform:scale(1.3)}}
+@keyframes dfold{0%,58%,70%,100%{transform:none}63%{transform:scale(1.16)}}
+@keyframes dchip{0%,59%{opacity:0;transform:translateY(6px)}63%,88%{opacity:1;transform:none}95%,100%{opacity:0}}
+/* right-click: two fingers, the menu opens */
+.d-rc .b-dot{animation-name:rcdot}.d-rc .b-dot+.b-dot{left:62%}.d-rc .b-dot:first-child{left:42%}
+.d-rc .b-menu{left:52%;top:44%;animation-name:rcmenu}
+@keyframes rcdot{0%,10%{opacity:0;transform:scale(1.7)}20%,27%{opacity:1;transform:scale(1)}34%,100%{opacity:0;transform:scale(1.3)}}
+@keyframes rcmenu{0%,29%{opacity:0;transform:scale(.85)}35%,84%{opacity:1;transform:none}92%,100%{opacity:0;transform:scale(.96)}}
+/* drawing and screenshot tools: tap, tap and drag draws the selection */
+.d-draw{background:linear-gradient(135deg,#0b2219,#1a422f)}
+.d-draw::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,#ffffff08 0 1px,transparent 1px 22px)}
+.d-draw .sel{position:absolute;left:18%;top:20%;border:1.5px dashed #f3ebd6;background:#f3ebd614;animation-name:drect}
+.d-draw .b-dot{animation-name:ddraw}.d-draw .b-chip{position:absolute;right:12px;top:12px;animation-name:dsize}
+@keyframes drect{0%,19%{width:0;height:0;opacity:0}20%{opacity:1;width:0;height:0}60%,88%{width:58%;height:50%;opacity:1}96%,100%{width:58%;height:50%;opacity:0}}
+@keyframes ddraw{0%,4%{opacity:0;left:18%;top:20%;transform:scale(1.7)}8%{opacity:1;transform:scale(1)}11%{opacity:0;transform:scale(1.2)}14%{opacity:0;left:18%;top:20%;transform:scale(1.7)}19%{opacity:1;left:18%;top:20%;transform:scale(1)}60%{opacity:1;left:76%;top:70%;transform:scale(1)}64%,100%{opacity:0;left:76%;top:70%;transform:scale(1.3)}}
+@keyframes dsize{0%,60%{opacity:0}64%,88%{opacity:1}96%,100%{opacity:0}}
+/* palm guard: typing with a palm on the pad never clicks */
+.d-palm .b-keys{top:18px;bottom:auto}
+.d-palm .b-key{animation-name:khit}
+.d-palm .b-key:nth-child(2){animation-delay:.25s}.d-palm .b-key:nth-child(3){animation-delay:.5s}.d-palm .b-key:nth-child(4){animation-delay:.75s}.d-palm .b-key:nth-child(5){animation-delay:1s}
+.d-palm .b-tp{inset:70px 14% 44px}
+.d-palm .palm{position:absolute;left:8%;bottom:-30px;width:46%;height:70px;border-radius:50%;background:#f3ebd6;opacity:.5;filter:blur(10px);animation-name:prest}
+@keyframes khit{0%,12%,100%{transform:none;box-shadow:0 3px 0 #a99d7c}5%{transform:translateY(3px);box-shadow:0 0 0 #a99d7c}}
+@keyframes prest{0%,100%{opacity:.42}50%{opacity:.62}}
+/* Finder keys: Return opens, Delete goes back */
+.d-keys .b-win{inset:16px 16px 52px}
+.d-keys .va,.d-keys .vb{position:absolute;inset:26px 0 0;display:flex;gap:6px;padding:14px 10px}
+.d-keys .va{animation-name:ka}.d-keys .vb{animation-name:kb}
+.d-keys .va>*,.d-keys .vb>*{position:relative;margin:0;left:0}
+.d-keys .va .b-fold{background:#1a422f2b;border-radius:8px}
+.d-keys header span{position:absolute;left:70px}.d-keys header .pa{animation-name:ka}.d-keys header .pb{animation-name:kb}
+.d-keys .b-keys .b-key:first-child{animation-name:kret}.d-keys .b-keys .b-key:last-child{animation-name:kdel}
+@keyframes ka{0%,22%{opacity:1;transform:none}26%,66%{opacity:0;transform:translateX(-14px)}70%,100%{opacity:1;transform:none}}
+@keyframes kb{0%,22%{opacity:0;transform:translateX(14px)}26%,66%{opacity:1;transform:none}70%,100%{opacity:0;transform:translateX(14px)}}
+@keyframes kret{0%,17%,25%,100%{transform:none;box-shadow:0 3px 0 #a99d7c}20%{transform:translateY(3px);box-shadow:0 0 0 #a99d7c}}
+@keyframes kdel{0%,61%,69%,100%{transform:none;box-shadow:0 3px 0 #a99d7c}64%{transform:translateY(3px);box-shadow:0 0 0 #a99d7c}}
+/* cut and paste: ⌘X greys them, the pill drops, ⌘V moves them */
+.d-cut .b-win{inset:16px 16px 52px}
+.d-cut .b-file{top:58px;animation-name:cfile}.d-cut .b-file:nth-of-type(1){left:16%}.d-cut .b-file:nth-of-type(2){left:31%}.d-cut .b-file:nth-of-type(3){left:46%}
+.d-cut .b-fold{left:80%;top:58px;animation-name:cfold}
+.d-cut .pill2{position:absolute;left:50%;top:0;width:min(300px,86%);padding:8px 12px 10px;border-radius:0 0 18px 18px;background:#000;color:#fff;font-size:11.5px;box-shadow:0 10px 24px #0007;animation-name:cpill;z-index:3}
+.d-cut .pill2 .pa{animation-name:cpa}.d-cut .pill2 .pb{position:absolute;left:12px;top:8px;animation-name:cpb;font-weight:600}
+.d-cut .pill2 .cards{display:flex;gap:5px;margin-top:6px}.d-cut .pill2 .cards s{flex:1;height:26px;border-radius:7px;background:#ffffff1c;text-decoration:none}
+.d-cut .b-keys .b-key:first-child{animation-name:kx}.d-cut .b-keys .b-key:last-child{animation-name:kv}
+@keyframes cfile{0%,12%{opacity:1;transform:none}15%,55%{opacity:.38;transform:none}59%,92%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:none}}
+@keyframes cfold{0%,57%,68%,100%{transform:none}61%{transform:scale(1.16)}}
+@keyframes cpill{0%,13%{transform:translate(-50%,-115%)}18%,84%{transform:translate(-50%,0)}90%,100%{transform:translate(-50%,-115%)}}
+@keyframes cpa{0%,56%{opacity:1}58%,100%{opacity:0}}
+@keyframes cpb{0%,56%{opacity:0}58%,100%{opacity:1}}
+@keyframes kx{0%,9%,16%,100%{transform:none;box-shadow:0 3px 0 #a99d7c}12%{transform:translateY(3px);box-shadow:0 0 0 #a99d7c}}
+@keyframes kv{0%,52%,59%,100%{transform:none;box-shadow:0 3px 0 #a99d7c}55%{transform:translateY(3px);box-shadow:0 0 0 #a99d7c}}
+/* right-click menu: New File ▸ Markdown makes untitled.md */
+.d-menu{--T:4.8s}.d-menu .b-win{inset:16px 16px 16px}
+.d-menu .m1{left:16%;top:44px;animation-name:mm}.d-menu .m2{left:calc(16% + 136px);top:96px;min-width:96px;animation-name:ms}
+.d-menu .m1 .nf{animation-name:mhi1}.d-menu .m2 .md{animation-name:mhi2}
+.d-menu .made{left:22%;top:70px;animation-name:mmade}
+@keyframes mm{0%,10%{opacity:0;transform:scale(.88)}15%,52%{opacity:1;transform:none}56%,100%{opacity:0;transform:scale(.96)}}
+@keyframes ms{0%,31%{opacity:0;transform:translateX(-6px)}35%,52%{opacity:1;transform:none}56%,100%{opacity:0}}
+@keyframes mhi1{0%,26%,53%,100%{background:transparent;color:inherit}29%,52%{background:#1a422f;color:#f3ebd6}}
+@keyframes mhi2{0%,41%,53%,100%{background:transparent;color:inherit}44%,52%{background:#1a422f;color:#f3ebd6}}
+@keyframes mmade{0%,55%{opacity:0;transform:scale(.5)}60%,90%{opacity:1;transform:none}96%,100%{opacity:0}}
+/* upload and save windows: the same menu inside an Open panel */
+.d-up .b-win{inset:16px 16px 16px}
+.d-up .row{display:flex;align-items:center;gap:8px;padding:5px 12px;font-size:11.5px;border-bottom:1px solid #0000000d}
+.d-up .row b{width:12px;height:15px;border-radius:2px 5px 2px 2px;background:#c9bfa3;flex:none}.d-up .row.on{background:#1a422f22}
+.d-up .b-menu{left:38%;top:62px;animation-name:um}.d-up .b-menu .cp{animation-name:uhi}
+.d-up .b-chip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);animation-name:uchip}
+@keyframes um{0%,14%{opacity:0;transform:scale(.88)}19%,50%{opacity:1;transform:none}54%,100%{opacity:0}}
+@keyframes uhi{0%,34%,51%,100%{background:transparent;color:inherit}38%,50%{background:#1a422f;color:#f3ebd6}}
+@keyframes uchip{0%,52%{opacity:0;transform:translate(-50%,6px)}56%,88%{opacity:1;transform:translate(-50%,0)}95%,100%{opacity:0}}
+/* recordings */
+.vtabs{margin-top:22px}.seg button[aria-selected="true"]{background:var(--blue);color:var(--on)}
+.screen{margin-top:18px;padding:clamp(8px,1.2vw,14px);border-radius:clamp(18px,2.4vw,30px);background:linear-gradient(#202421,#0a0c0b);box-shadow:inset 0 0 0 1px #ffffff1a,0 50px 90px -40px #02110c99}
+.screen video{display:block;width:100%;height:auto;background:#000;border-radius:clamp(10px,1.4vw,18px)}
+.vcap{margin:14px 4px 0;color:var(--mute);max-width:none}
+/* screenshot row */
+.shotrow{display:flex;gap:clamp(14px,2vw,28px);overflow-x:auto;scroll-snap-type:x mandatory;padding:28px max(5vw,16px) 36px;margin:0 calc(-1*max(5vw,16px));scrollbar-width:thin}
+.shotrow figure{flex:0 0 min(80vw,620px);margin:0;scroll-snap-align:center}
+.shotrow img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 30px 60px -28px #02110c80,0 0 0 1px var(--line)}
+.shotrow figcaption{font-size:14px;color:var(--mute);margin:12px 4px 0}
+@supports (animation-timeline:view()){.shotrow figure{animation:tilt linear both;animation-timeline:view(inline)}@keyframes tilt{0%{transform:perspective(1400px) rotateY(16deg) scale(.9);opacity:.6}50%{transform:none;opacity:1}100%{transform:perspective(1400px) rotateY(-16deg) scale(.9);opacity:.6}}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}:not(.demo *){animation:none!important}.demo *{animation-play-state:paused!important;animation-delay:calc(var(--T)*-.7)!important}} /* demos hold still on their result */
 </style>
 </head>
 <body>
@@ -230,7 +371,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 
 <header class="band hero" id="top">
   <div class="in">
-    <h1>Your trackpad, without the wait.</h1>
+    <h1>Your trackpad, <span class="shine">without the wait.</span></h1>
     <div class="top">
       <p class="lead">TouchSnap is a free Mac app. Taps click the instant you lift, drags drop the moment you let go, and Finder gets the right-click menu it always needed.</p>
       <div>
@@ -252,6 +393,15 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <p class="hint">Drag the file into the folder on either pad, then move on. On macOS the file keeps following you for half a second after you let go.</p>
   </div>
 </header>
+
+<section class="factstrip rv" aria-label="TouchSnap in numbers">
+  <div><b data-count="0" data-from="0.5" data-dec="1" data-unit=" s">0 s</b><span>drag hold after you lift</span></div>
+  <div><b data-count="0.2" data-dec="1" data-unit="%">0.2%</b><span>CPU when idle</span></div>
+  <div><b data-count="18" data-unit=" MB">18 MB</b><span>memory when idle</span></div>
+  <div><b data-count="2" data-unit=" MB">2 MB</b><span>download</span></div>
+  <div><b>13+</b><span>macOS, Apple silicon &amp; Intel</span></div>
+  <div><b>$0</b><span>free and open source</span></div>
+</section>
 
 <section class="band" id="play">
   <div class="in">
@@ -283,14 +433,13 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
       <p class="meterline" id="meterline">Every tap on macOS waits about 0.3 s to see if another is coming, and every drag is held about 0.5 s after you lift.</p>
     </div>
   </div>
-  <div class="in">
-    <ul class="steps plain" aria-label="How to use each gesture">
-      <li><h3>Tapping<span>A light touch clicks right away.</span></h3><ol><li>Tap once with one finger to click.</li><li>Tap twice to open a folder, three times to select a line.</li><li>Hold ⌘ or ⇧ while tapping for ⌘-click or ⇧-click. A resting palm never clicks.</li></ol></li>
-      <li><h3>Dragging<span>It drops the moment you lift.</span></h3><ol><li>Tap once, then put your finger straight back down.</li><li>Slide to move the item; lift to drop it.</li><li>Just moving the cursor after a tap never drags. It also draws in screenshot and screen-recording selections.</li></ol></li>
-      <li><h3>Right-click<span>Two fingers, anywhere.</span></h3><ol><li>Rest two fingers lightly and lift them together.</li><li>The menu opens where the cursor is.</li><li>Scrolling, pinching and swiping stay as macOS does them.</li></ol></li>
-    </ul>
+  <div class="in bento" aria-label="How to use each gesture">
+    <article class="bcard rv w3" style="--i:0"><div class="demo d-tap" aria-hidden="true"><div class="b-tp"><i class="b-dot"></i><i class="b-ring"></i></div><div class="b-res"><span class="b-chip tw">TouchSnap: click on lift</span><span class="b-chip mac">macOS: click 0.3 s later</span></div></div><h3>Tapping<span>A light touch clicks the instant you lift.</span></h3><ol><li>Tap once with one finger to click.</li><li>Tap twice to open a folder, three times to select a line.</li><li>Hold ⌘ or ⇧ while tapping for ⌘-click or ⇧-click.</li></ol></article>
+    <article class="bcard rv w3" style="--i:1"><div class="demo d-drag" aria-hidden="true"><div class="b-tp"></div><div class="b-fold"><i></i>Projects</div><div class="mv"><div class="b-file"><i></i>notes.txt</div><i class="b-dot"></i></div><div class="b-res"><span class="b-chip">Dropped the instant you lift</span></div></div><h3>Dragging<span>It drops the moment you lift.</span></h3><ol><li>Tap once, then put your finger straight back down.</li><li>Slide to move the item; lift to drop it.</li><li>Just moving the cursor after a tap never drags.</li></ol></article>
+    <article class="bcard rv " style="--i:2"><div class="demo d-rc" aria-hidden="true"><div class="b-tp"><i class="b-dot"></i><i class="b-dot"></i></div><div class="b-menu"><i class="off">Open</i><i class="off">Get Info</i><hr><i class="tw">Copy Path</i><i class="tw">Open in Terminal</i></div></div><h3>Right-click<span>Two fingers, anywhere.</span></h3><ol><li>Rest two fingers lightly and lift them together.</li><li>The menu opens where the cursor is.</li></ol></article>
+    <article class="bcard rv " style="--i:3"><div class="demo d-draw" aria-hidden="true"><div class="sel"></div><i class="b-dot"></i><span class="b-chip">580 × 310</span></div><h3>Drawing and screenshots<span>Tap, tap and drag to draw a selection.</span></h3><ol><li>Works in ⌘⇧5, screen recorders and drawing apps.</li><li>Lift to finish the selection.</li></ol></article>
+    <article class="bcard rv " style="--i:4"><div class="demo d-palm" aria-hidden="true"><div class="b-keys"><span class="b-key">T</span><span class="b-key">y</span><span class="b-key">p</span><span class="b-key">e</span><span class="b-key">s</span></div><div class="b-tp"></div><i class="palm"></i><div class="b-res"><span class="b-chip">Palm on the pad: no click</span></div></div><h3>Palm guard<span>A resting palm never clicks.</span></h3><ol><li>Taps right after a key press are ignored.</li><li>Scroll, pinch and swipe stay as macOS does them.</li></ol></article>
   </div>
-  <div class="in"><p class="facts">A click the instant your finger lifts, <b>no half-second drag hold</b>, about <b>13 MB of memory</b> as a native menu-bar app, and <b>nothing sent over the network</b>.</p></div>
 </section>
 
 <section class="band finderband" id="finder">
@@ -313,12 +462,11 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
       </div>
     </div>
   </div>
-  <div class="in">
-    <ul class="steps plain" aria-label="How to use each Finder feature">
-      <li><h3>Keys<span>Like Windows Explorer.</span></h3><ol><li>Select a file or folder and press Return to open it.</li><li>Press Delete to go back to the previous folder.</li><li>Renaming, search and ⌘Delete work as usual.</li></ol></li>
-      <li><h3>Cut &amp; Paste<span>Move files with ⌘X and ⌘V.</span></h3><ol><li>Select files and press ⌘X. They get a scissors badge.</li><li>Open another folder and press ⌘V. ⌘Z undoes it.</li><li>Esc cancels; × on a card keeps that one file.</li></ol></li>
-      <li><h3>Right-Click Menu<span>New File, Copy Path, Open in…</span></h3><ol><li>Switch it on in TouchSnap → Right-Click Menu.</li><li>Pick what shows on folders, files and empty space.</li><li>Add your own apps; pin the ones you use most.</li></ol></li>
-    </ul>
+  <div class="in bento" aria-label="How to use each Finder feature">
+    <article class="bcard rv w4" style="--i:0"><div class="demo d-cut" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u>Desktop</header><div class="b-file"><i></i>01.jpg</div><div class="b-file"><i></i>02.jpg</div><div class="b-file"><i></i>03.jpg</div><div class="b-fold"><i></i>Photos</div></div><div class="pill2"><div class="pa">✂ 3 items cut · ⌘V to move<div class="cards"><s></s><s></s><s></s></div></div><span class="pb">✓ Moved 3 items</span></div><div class="b-keys"><span class="b-key">⌘X</span><span class="b-key">⌘V</span></div></div><h3>Cut &amp; Paste<span>Move files with ⌘X and ⌘V.</span></h3><ol><li>Select files and press ⌘X. A pill drops from the notch with a card for each.</li><li>Open another folder and press ⌘V. ⌘Z undoes it.</li><li>Esc cancels; × on a card keeps that one file.</li></ol></article>
+    <article class="bcard rv " style="--i:1"><div class="demo d-menu" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u>Desktop</header><div class="b-file made"><i></i>untitled.md</div></div><div class="b-menu m1"><i class="off">Get Info</i><hr><i class="tw nf">New File<span class="k">▸</span></i><i class="tw">New Folder</i><i class="tw">Copy Path</i></div><div class="b-menu m2"><i>Text</i><i class="md">Markdown</i><i>Python</i></div></div><h3>Right-Click Menu<span>New File, Copy Path, Open in…</span></h3><ol><li>Switch it on in TouchSnap → Right-Click Menu.</li><li>Pick what shows on folders, files and empty space.</li></ol></article>
+    <article class="bcard rv w3" style="--i:2"><div class="demo d-keys" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u><span class="pa">Desktop</span><span class="pb">Desktop ▸ Projects</span></header><div class="va"><div class="b-fold"><i></i>Projects</div><div class="b-file"><i></i>notes.txt</div><div class="b-file"><i></i>photo.jpg</div></div><div class="vb"><div class="b-file"><i></i>app.py</div><div class="b-file"><i></i>README.md</div><div class="b-fold"><i></i>assets</div></div></div><div class="b-keys"><span class="b-key">Return</span><span class="b-key">Delete</span></div></div><h3>Keys<span>Like Windows Explorer.</span></h3><ol><li>Select a folder and press Return to open it.</li><li>Press Delete to go back.</li><li>Renaming, search and ⌘Delete work as usual.</li></ol></article>
+    <article class="bcard rv w3" style="--i:3"><div class="demo d-up" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u>Choose files to upload</header><div class="row"><b></b>notes.txt</div><div class="row on"><b></b>report.pdf</div><div class="row"><b></b>photo.jpg</div><div class="row"><b></b>todo.md</div></div><div class="b-menu"><i class="off">Quick Look</i><hr><i class="tw">New Folder</i><i class="tw cp">Copy Path</i><i class="tw">Open in Terminal</i></div><span class="b-chip">Copied /Users/you/report.pdf</span></div><h3>Upload and save windows<span>The same menu in every Open and Save panel.</span></h3><ol><li>Right-click in another app’s upload or save window.</li><li>New Folder, Copy Path and Open in are there too.</li></ol></article>
   </div>
   <div class="in builder" id="builder">
     <div>
@@ -334,33 +482,16 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <div class="menu" id="menu" role="menu" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<section class="band">
-  <div class="in split">
-    <div class="video"><video src="tapwise-demo.mp4" poster="media/try-poster.jpg" preload="none" loop muted playsinline aria-label="TouchSnap's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts"></video></div>
-    <div>
-      <h2>Real taps, recorded</h2>
-      <p class="lead">Single taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts. Recorded on a MacBook in TouchSnap's own Try It board.</p>
-      <p>TouchSnap checks your setup live, walks you through the two macOS settings to turn off, and lets you test every gesture before you rely on it.</p>
-    </div>
-  </div>
-</section>
-
 <section class="band" id="recorded">
-  <div class="in split">
-    <div>
-      <h2>Cut and paste, recorded in Finder</h2>
-      <p class="lead">⌘X three photos and a pill drops from the notch with a card for each. × leaves one behind. ⌘V in another folder moves the rest, and the pill says how many moved.</p>
-      <p>Finder does the move itself, so you get its progress bar and ⌘Z undo. Esc cancels the cut.</p>
+  <div class="in">
+    <p class="kicker">Recorded on a MacBook</p>
+    <h2>See it in the real app</h2>
+    <p class="lead">No mock-ups here: real taps on a real trackpad, real files in Finder.</p>
+    <div class="seg vtabs" role="tablist" aria-label="Recordings">
+      <button type="button" role="tab" aria-selected="true" aria-controls="vid" data-v="0">Taps and drags</button><button type="button" role="tab" aria-selected="false" aria-controls="vid" data-v="1">Cut and paste</button><button type="button" role="tab" aria-selected="false" aria-controls="vid" data-v="2">Right-click menu</button>
     </div>
-    <div class="video"><video src="media/cut-paste.mp4" poster="media/cut-paste-poster.jpg" preload="none" loop muted playsinline aria-label="Three photos cut with ⌘X; the pill shows a card for each; × removes one; ⌘V in Photos moves the other two and the pill says Moved 2 items"></video></div>
-  </div>
-  <div class="in split">
-    <div class="video"><video src="media/right-click.mp4" poster="media/right-click-poster.jpg" preload="none" loop muted playsinline aria-label="Right-click on empty space, New File, Markdown makes untitled.md; then the right-click menu on a photo"></video></div>
-    <div>
-      <h2>The right-click menu, recorded</h2>
-      <p class="lead">New File ▸ Markdown makes untitled.md right where you clicked. On a file you get Copy Path, Copy Name, Cut and Open in.</p>
-      <p>Items sit below Finder's own, on your Mac's disk and on external drives. They're also there when you right-click in another app's upload or save window.</p>
-    </div>
+    <div class="screen rv"><video id="vid" poster="media/taps-poster.jpg" width="1920" height="1206" preload="none" loop muted playsinline aria-label="TouchSnap's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts"></video></div>
+    <p class="vcap" id="vcap" aria-live="polite">Single taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts, in TouchSnap's own Try It board.</p>
   </div>
 </section>
 
@@ -369,12 +500,14 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <p class="kicker">The TouchSnap window</p>
     <h2>One job per page, with how to use it</h2>
     <p class="lead">General walks you through setup, counts down what's left, and shows whether TouchSnap is working. Then Trackpad (Tapping, Dragging, Right-Click, Try It), Finder (Keys, Cut &amp; Paste, Right-Click Menu) and TouchSnap (About &amp; Help). Every page says what it's for and how to use it, and it all works with VoiceOver and the keyboard.</p>
-    <div class="shots">
-      <img src="media/settings-general.png" alt="General page: status, Pause and Start at Login, and the three setup steps, each ticked off" loading="lazy">
-      <img src="media/settings-tapping.png" alt="Tapping page: how to use it, then a live demo and switch for each tap" loading="lazy">
-      <img src="media/settings-cut-paste.png" alt="Cut and Paste page: three steps, then the two switches and what's cut now" loading="lazy">
-      <img src="media/settings-right-click-menu.png" alt="Right-Click Menu page: a sample Finder window and the menu you build" loading="lazy">
-    </div>
+  </div>
+  <div class="shotrow" tabindex="0" aria-label="Screenshots of the TouchSnap window, scroll sideways">
+    <figure><img src="media/settings-general.png" width="1280" height="965" alt="General page: status, Pause and Start at Login, and the three setup steps, each ticked off" loading="lazy" decoding="async"><figcaption>General: status, Pause, Start at Login and the setup steps</figcaption></figure>
+    <figure><img src="media/settings-tapping.png" width="1280" height="999" alt="Tapping page: how to use it, then a live demo and switch for each tap" loading="lazy" decoding="async"><figcaption>Tapping: a live demo and a switch for each tap</figcaption></figure>
+    <figure><img src="media/settings-cut-paste.png" width="1280" height="999" alt="Cut and Paste page: three steps, then the two switches and what's cut now" loading="lazy" decoding="async"><figcaption>Cut &amp; Paste: the steps, the switches and what’s cut now</figcaption></figure>
+    <figure><img src="media/settings-right-click-menu.png" width="1280" height="965" alt="Right-Click Menu page: a sample Finder window and the menu you build" loading="lazy" decoding="async"><figcaption>Right-Click Menu: build your menu in a sample Finder window</figcaption></figure>
+  </div>
+  <div>
   </div>
 </section>
 
@@ -406,7 +539,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="band final">
   <div class="in">
     <h2>Stop waiting on your trackpad.</h2>
-    <p class="lead">Free, open source, and about 4 MB.</p>
+    <p class="lead">Free, open source, a 2 MB download, and nothing is ever sent over the network.</p>
     <div class="cta"><a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download TouchSnap</a><a class="btn ghost" href="https://github.com/usmannoor90/touchsnap">View on GitHub</a></div>
     <p class="lead">Free forever. If it saves you time, <a href="https://www.patreon.com/TouchSnap">buy it a coffee on Patreon</a> ☕</p>
   </div>
@@ -613,6 +746,25 @@ document.addEventListener('click',e=>{if(!menu.contains(e.target))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 addEventListener('scroll',close,{passive:true});
 draw();
+
+/* v3: reveal on scroll, live demos only on screen, card spotlight, count-up, recording tabs */
+const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');seen.unobserve(e.target)}}),{threshold:.15,rootMargin:'0px 0px -8% 0px'});
+document.querySelectorAll('.rv').forEach(el=>reduce?el.classList.add('on'):seen.observe(el));
+const live=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('live',e.isIntersecting)),{threshold:.2});
+document.querySelectorAll('.bcard').forEach(c=>live.observe(c));
+document.querySelectorAll('.bento').forEach(b=>b.addEventListener('pointermove',e=>{const c=e.target.closest('.bcard');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')}));
+const counted=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;counted.unobserve(e.target);const el=e.target,to=+el.dataset.count,from=+(el.dataset.from||0),dec=+(el.dataset.dec||0),u=el.dataset.unit||'',t0=performance.now();
+  (function f(now){const k=Math.min(1,(now-t0)/1100),v=from+(to-from)*(1-Math.pow(1-k,3));el.textContent=v.toFixed(dec)+u;if(k<1)requestAnimationFrame(f)})(t0)}),{threshold:.6});
+if(!reduce)document.querySelectorAll('[data-count]').forEach(el=>counted.observe(el));
+const clips=[['media/taps','media/taps-poster.jpg',"TouchSnap's Try It board: taps, a double-tap, a two-finger right-click and a tap-tap-drag of the knight that drops the moment the finger lifts","Taps click the instant you lift, two fingers right-click, and tap-tap-drag drops the knight the moment you let go, on TouchSnap's own Try It board, which lists every gesture it saw."],
+ ['media/cut-paste-v3','media/cut-paste-v3-poster.jpg','Three photos cut with ⌘X and pasted into Photos with ⌘V; then cut again, one card removed with ×, and the other two pasted back','⌘X three photos and a pill drops from the notch with a card for each. ⌘V moves them. Cut again, tap × to keep one where it is, and paste the rest; Finder does the move, so ⌘Z undoes it.'],
+ ['media/right-click-v3','media/right-click-v3-poster.jpg','Two-finger tap on empty space, New File, Markdown makes untitled.md; then the right-click menu on a file with Open in','New File ▸ Markdown makes untitled.md right where you tapped. On a file you get Copy Path, Copy Name, Cut and Open in, on your Mac and on external drives.']];
+const av1=document.createElement('video').canPlayType('video/webm; codecs="av01.0.08M.08"');
+const vid=$('#vid'),tabs=[...document.querySelectorAll('.vtabs [role=tab]')];
+function showClip(b){const c=clips[+b.dataset.v];tabs.forEach(o=>{o.setAttribute('aria-selected',o===b);o.tabIndex=o===b?0:-1});
+  vid.poster=c[1];vid.src=c[0]+(av1?'.webm':'.mp4');vid.setAttribute('aria-label',c[2]);$('#vcap').textContent=c[3];if(!reduce&&vid.getBoundingClientRect().top<innerHeight)vid.play().catch(()=>{})}
+showClip(tabs[0]);
+tabs.forEach((b,i)=>{b.tabIndex=i?-1:0;b.addEventListener('click',()=>showClip(b));b.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();showClip(n)})});
 }
 </script>
 </body>
