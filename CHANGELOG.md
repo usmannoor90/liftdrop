@@ -5,6 +5,9 @@ All notable changes. Each version's section becomes its GitHub release notes
 
 ## [Unreleased]
 
+### Changed
+- Get Started and General are now one page, **General**, at the top of the sidebar: the setup steps, whether TouchSnap is working, Pause and Start at Login. While setup isn't finished its steps come first.
+
 ### Fixed
 - Cut a file with ⌘X, then copy another with ⌘C and paste it right away: ⌘V now copies, as it should. Before, a quick ⌘V could still move instead, so no copy was made.
 

@@ -30,7 +30,7 @@ brew tap usmannoor90/tap && brew trust --cask usmannoor90/tap/touchsnap && brew 
 
 **2. Open it.** The first time, macOS warns you because TouchSnap isn't paid-signed by Apple. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
-**3. Follow Get Started.** TouchSnap's window opens on its **Get Started** page, with a button for each step that ticks off by itself:
+**3. Follow the setup steps.** TouchSnap's window opens on its **General** page, with a button for each step that ticks off by itself:
 - allow TouchSnap in **Accessibility** (on macOS 27.3 and later it's called **System & App Protection Override**)
 - turn **off** macOS **Tap to click**
 - turn **off** macOS **Use trackpad for dragging**
@@ -120,15 +120,15 @@ Each app shows only on what it can open. Works in Finder windows on your Mac and
 
 Open it from the menu-bar icon → **Open TouchSnap…** Each page does one job, and starts with what it's for and how to use it.
 
-<p align="center"><img src="docs/media/settings-get-started.png" width="400" alt="Get Started page: the three setup steps, each ticked off"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: how to use it, then a live demo and switch for each tap"><br>
+<p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: status, Pause and Start at Login, and the three setup steps, each ticked off"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: how to use it, then a live demo and switch for each tap"><br>
 <img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: three steps, then the two switches and what's cut now"> <img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"></p>
 
 | | Pages |
 |---|---|
-| | **Get Started**: the setup steps, with a count in the sidebar until they're done |
+| | **General**: the setup steps (with a count in the sidebar until they're done), status, Pause and Start at Login |
 | Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Try It** |
 | Finder | **Keys** · **Cut & Paste** · **Right-Click Menu** |
-| TouchSnap | **General** (status, Pause, Start at Login) · **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
+| TouchSnap | **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
 
 The window works with VoiceOver and the keyboard, and the demos hold still when Reduce Motion is on.
 

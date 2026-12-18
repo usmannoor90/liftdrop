@@ -10,9 +10,14 @@ struct SettingsLogicTests {
         #expect(SettingsPage(stored: "Finder & System", setupDone: true) == .rightClickMenu)
         #expect(SettingsPage(stored: "LiftDrop", setupDone: true) == .general)
         #expect(SettingsPage(stored: "About", setupDone: true) == .about)
-        #expect(SettingsPage(stored: nil, setupDone: false) == .getStarted)
-        #expect(SettingsPage(stored: "garbage", setupDone: false) == .getStarted)
+        #expect(SettingsPage(stored: "Get Started", setupDone: true) == .general, "2.4-2.8: merged into General")
+        #expect(SettingsPage(stored: nil, setupDone: false) == .general)
+        #expect(SettingsPage(stored: "garbage", setupDone: false) == .general)
         #expect(SettingsPage(stored: nil, setupDone: true) == .tapping)
+    }
+
+    @Test func generalIsFirst() {
+        #expect(SettingsGroup.allCases.first?.pages == [.general])
     }
 
     @Test func groupsCoverEveryPageOnce() {

@@ -14,7 +14,7 @@ extension SettingsPage: Identifiable {
     public var id: String { rawValue }
     var symbol: String {
         switch self {
-        case .getStarted: return "checklist"
+        case .general: return "gearshape"
         case .tapping: return "hand.tap"
         case .dragging: return "hand.draw"
         case .rightClick: return "cursorarrow.click.2"
@@ -22,7 +22,6 @@ extension SettingsPage: Identifiable {
         case .keys: return "keyboard"
         case .cutPaste: return "scissors"
         case .rightClickMenu: return "contextualmenu.and.cursorarrow"
-        case .general: return "gearshape"
         case .about: return "questionmark.circle"
         }
     }
@@ -73,7 +72,7 @@ struct RootView: View {
             // sections, so they follow light/dark, accent color and Liquid Glass.
             Group {
                 switch page {
-                case .getStarted: GetStartedPage(setup: setup) { nav.value = .tryIt }
+                case .general: GeneralPage(setup: setup) { nav.value = .tryIt }
                 case .tapping: TappingPage()
                 case .dragging: DraggingPage()
                 case .rightClick: RightClickGesturePage()
@@ -81,7 +80,6 @@ struct RootView: View {
                 case .keys: KeysPage()
                 case .cutPaste: CutPastePage()
                 case .rightClickMenu: RightClickPage()
-                case .general: GeneralPage()
                 case .about: AboutPage()
                 }
             }
@@ -100,10 +98,10 @@ struct RootView: View {
 
     @ViewBuilder private func row(_ p: SettingsPage) -> some View {
         let left = setup.issues.count
-        if p == .getStarted, left > 0 {
+        if p == .general, left > 0 {
             Label(p.rawValue, systemImage: p.symbol).tag(p)
                 .badge(left)
-                .accessibilityLabel("Get Started, \(left) setup \(left == 1 ? "step" : "steps") left")
+                .accessibilityLabel("General, \(left) setup \(left == 1 ? "step" : "steps") left")
         } else {
             Label(p.rawValue, systemImage: p.symbol).tag(p)
         }
@@ -152,23 +150,37 @@ struct PageScaffold<Content: View>: View {
     }
 }
 
-// MARK: Get Started
+// MARK: General
 
-/// The three things macOS needs from you, in order, each with the button that fixes it.
-struct GetStartedPage: View {
+/// TouchSnap's state for the General page, refreshed once a second while it's open.
+final class AppStatusModel: ObservableObject {
+    @Published var status = StatusInfo.current
+    @Published var login = Prefs.startAtLogin
+    @Published var paused = Engine.shared.paused
+    func refresh() {
+        status = StatusInfo.current
+        login = Prefs.startAtLogin
+        paused = Engine.shared.paused
+    }
+}
+
+/// Setup, status, pause and login on one page. While setup is unfinished its
+/// steps come first; once done, the status leads and the steps sit below as ticks.
+struct GeneralPage: View {
     @ObservedObject var setup: SetupState
+    @StateObject private var m = AppStatusModel()
     let tryIt: () -> Void
 
     var body: some View {
         let left = setup.issues.count
-        PageScaffold(page: .getStarted,
-                     summary: left == 0 ? "TouchSnap is set up. Everything below is done."
-                                        : "\(left) of 3 steps left. Each one has a button that opens the right place in System Settings; this page updates by itself.") {
-            Section("Setup") {
-                ForEach(Array(SetupIssue.allCases.enumerated()), id: \.offset) { i, issue in
-                    step(i + 1, issue, done: !setup.issues.contains(issue))
-                }
-            }
+        PageScaffold(page: .general,
+                     summary: left == 0 ? "TouchSnap is set up. Check that it\u{2019}s working, pause it, or start it at login."
+                                        : "\(left) of 3 setup steps left. Each one has a button that opens the right place in System Settings; this page updates by itself.",
+                     tips: left > 0 ? [] : ["Pause stops TouchSnap\u{2019}s taps until you resume; the trackpad works the macOS way meanwhile.",
+                                            "Leave Start at Login on, so tapping works right after you sign in."]) {
+            if left > 0 { setupSection }
+            statusSection
+            if left == 0 { setupSection }
             if left == 0 {
                 Section {
                     HStack {
@@ -179,6 +191,42 @@ struct GetStartedPage: View {
                     }
                 }
             }
+        }
+        .onReceive(SetupState.tick) { _ in m.refresh() }
+    }
+
+    private var setupSection: some View {
+        Section("Setup") {
+            ForEach(Array(SetupIssue.allCases.enumerated()), id: \.offset) { i, issue in
+                step(i + 1, issue, done: !setup.issues.contains(issue))
+            }
+        }
+    }
+
+    private var statusSection: some View {
+        Section("Status") {
+            HStack(spacing: 10) {
+                Circle().fill(Color(nsColor: m.status.color)).frame(width: 12, height: 12)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(m.status.title).font(.headline)
+                    Text(m.status.detail).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                Spacer()
+                Button(m.paused ? "Resume" : "Pause") {
+                    Engine.shared.paused.toggle()
+                    m.paused = Engine.shared.paused
+                }
+            }
+            Toggle(isOn: Binding(get: { m.login }, set: { Prefs.setStartAtLogin($0); m.login = Prefs.startAtLogin })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Start TouchSnap at login")
+                    Text("Recommended, so tapping works right after you sign in.").font(.callout).foregroundStyle(.secondary)
+                }
+            }
+            .toggleStyle(.switch)
+            .accessibilityHint("Recommended, so tapping works right after you sign in.")
         }
     }
 
@@ -530,55 +578,6 @@ final class PlaygroundView: NSView {
 }
 
 // MARK: TouchSnap
-
-/// TouchSnap's state for the General page, refreshed once a second while it's open.
-final class AppStatusModel: ObservableObject {
-    @Published var status = StatusInfo.current
-    @Published var login = Prefs.startAtLogin
-    @Published var paused = Engine.shared.paused
-    func refresh() {
-        status = StatusInfo.current
-        login = Prefs.startAtLogin
-        paused = Engine.shared.paused
-    }
-}
-
-struct GeneralPage: View {
-    @StateObject private var m = AppStatusModel()
-
-    var body: some View {
-        PageScaffold(page: .general,
-                     summary: "Whether TouchSnap is working, and starting it at login.",
-                     tips: ["Pause stops TouchSnap\u{2019}s taps until you resume; the trackpad works the macOS way meanwhile.",
-                            "Leave Start at Login on, so tapping works right after you sign in."]) {
-            Section("Status") {
-                HStack(spacing: 10) {
-                    Circle().fill(Color(nsColor: m.status.color)).frame(width: 12, height: 12)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(m.status.title).font(.headline)
-                        Text(m.status.detail).foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                    Spacer()
-                    Button(m.paused ? "Resume" : "Pause") {
-                        Engine.shared.paused.toggle()
-                        m.paused = Engine.shared.paused
-                    }
-                }
-                Toggle(isOn: Binding(get: { m.login }, set: { Prefs.setStartAtLogin($0); m.login = Prefs.startAtLogin })) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Start TouchSnap at login")
-                        Text("Recommended, so tapping works right after you sign in.").font(.callout).foregroundStyle(.secondary)
-                    }
-                }
-                .toggleStyle(.switch)
-                .accessibilityHint("Recommended, so tapping works right after you sign in.")
-            }
-        }
-        .onReceive(SetupState.tick) { _ in m.refresh() }
-    }
-}
 
 struct AboutPage: View {
     @StateObject private var diagnostics = Box(Engine.shared.diagnostics())
