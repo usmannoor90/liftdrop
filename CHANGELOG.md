@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.8.6] - 2026-12-18
 
 ### Changed
 - Get Started and General are now one page, **General**, at the top of the sidebar: the setup steps, whether TouchSnap is working, Pause and Start at Login. While setup isn't finished its steps come first.
