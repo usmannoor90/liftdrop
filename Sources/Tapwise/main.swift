@@ -181,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
         menu.addItem(sectionHeader("Quick Switches"))
-        for t in Prefs.all where t.key != "cutPill" {
+        for t in Prefs.all where !t.key.hasPrefix("cutPill") {
             let it = item(t.title, nil, t.symbol) { Prefs.set(t, !UserDefaults.standard.bool(forKey: t.key)) }
             it.state = UserDefaults.standard.bool(forKey: t.key) ? .on : .off
             it.isEnabled = !engine.paused

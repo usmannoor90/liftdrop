@@ -191,6 +191,8 @@ final class CutPill {
 
     func show(_ urls: [URL]) {
         hideLater?.cancel()
+        // A new cut opens at the size chosen in settings; changes to this cut keep the user's size.
+        if model.urls.isEmpty || model.moved != nil { model.small = !features.cutPillFull }
         model.moved = nil
         model.urls = urls
         if urls.count <= PillModel.shown { model.expanded = false }
@@ -234,7 +236,9 @@ final class CutPill {
     private func present(_ visible: Bool) {
         guard let screen = NSScreen.main else { return }
         let notch = screen.safeAreaInsets.top
-        let size = NSSize(width: 460, height: notch + (model.moved != nil ? 60 : model.expanded ? 330 : 118))
+        let size = model.moved == nil && model.small
+            ? NSSize(width: 280, height: notch + 42)
+            : NSSize(width: 460, height: notch + (model.moved != nil ? 60 : model.expanded ? 330 : 118))
         let top = notch > 0 ? screen.frame.maxY : screen.visibleFrame.maxY - 6
         let shown = NSRect(x: screen.frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
         let tucked = shown.offsetBy(dx: 0, dy: size.height * 0.6)
@@ -266,10 +270,13 @@ final class CutPill {
         p.hasShadow = true
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
         p.hidesOnDeactivate = false
-        p.contentView = NSHostingView(rootView: CutPillView(model: model) { [weak self] open in
+        p.contentView = NSHostingView(rootView: CutPillView(model: model, onExpand: { [weak self] open in
             self?.model.expanded = open
             self?.present(true)
-        })
+        }, onSmall: { [weak self] small in
+            self?.model.small = small
+            self?.present(true)
+        }))
         return p
     }
 }
@@ -280,12 +287,14 @@ final class PillModel: ObservableObject {
     @Published var previews: [URL: NSImage] = [:]
     @Published var moved: Int?
     @Published var expanded = false  // "+N" clicked: every cut file in a list
+    @Published var small = false  // just the count, so it hides less of the window below
     @Published var notch: CGFloat = 0  // the top edge meets the notch when > 0
 }
 
 struct CutPillView: View {
     @ObservedObject var model: PillModel
     var onExpand: (Bool) -> Void = { _ in }
+    var onSmall: (Bool) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -298,6 +307,18 @@ struct CutPillView: View {
                     Text("\u{2318}Z in Finder to undo").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                 }
                 .transition(.opacity)
+            } else if model.small {
+                HStack(spacing: 8) {
+                    Image(systemName: "scissors").font(.system(size: 12, weight: .bold)).foregroundStyle(.orange)
+                    Text(model.urls.count == 1 ? "1 item cut" : "\(model.urls.count) items cut")
+                        .font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    sizeButton
+                    cancelButton
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { onSmall(false) }
+                .transition(.opacity)
             } else {
                 HStack(spacing: 8) {
                     Image(systemName: "scissors").font(.system(size: 12, weight: .bold)).foregroundStyle(.orange)
@@ -305,10 +326,8 @@ struct CutPillView: View {
                         .font(.system(size: 13, weight: .semibold))
                     Spacer()
                     Text("\u{2318}V to move here \u{00B7} esc to cancel").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
-                    Button { CutBoard.shared.clear() } label: {
-                        Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(.white.opacity(0.5))
-                    }
-                    .buttonStyle(.plain).help("Cancel the cut").accessibilityLabel("Cancel the cut")
+                    sizeButton
+                    cancelButton
                 }
                 HStack(spacing: 8) {
                     ForEach(model.urls.prefix(PillModel.shown), id: \.self) { FileCard(url: $0, preview: model.previews[$0]) }
@@ -353,6 +372,24 @@ struct CutPillView: View {
                 .fill(.black))
         .animation(.spring(duration: 0.3), value: model.urls)
         .animation(.spring(duration: 0.3), value: model.moved)
+        .animation(.spring(duration: 0.3), value: model.small)
+    }
+
+    /// Makes the pill small, or full size again.
+    private var sizeButton: some View {
+        let label = model.small ? "Show the cut files" : "Make the pill small"
+        return Button { onSmall(!model.small) } label: {
+            Image(systemName: model.small ? "chevron.down.circle.fill" : "chevron.up.circle.fill")
+                .font(.system(size: 15)).foregroundStyle(.white.opacity(0.5))
+        }
+        .buttonStyle(.plain).help(label).accessibilityLabel(label)
+    }
+
+    private var cancelButton: some View {
+        Button { CutBoard.shared.clear() } label: {
+            Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(.white.opacity(0.5))
+        }
+        .buttonStyle(.plain).help("Cancel the cut").accessibilityLabel("Cancel the cut")
     }
 }
 

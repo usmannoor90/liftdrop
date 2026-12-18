@@ -40,6 +40,9 @@ enum Prefs {
         Toggle_(key: "cutPill", title: "Show what\u{2019}s cut at the top of the screen",
                 detail: "A small pill under the notch names what\u{2019}s waiting to be pasted. Its \u{00D7} cancels the cut. Cut files also get a scissors badge in Finder.",
                 symbol: "rectangle.topthird.inset.filled", path: \.cutPill),
+        Toggle_(key: "cutPillFull", title: "Open the pill full size",
+                detail: "Turn off to start it small, showing just how many items are cut, so it hides less of the window below. Click the small pill or its arrow to see every file, and the arrow again to make it small.",
+                symbol: "arrow.up.left.and.arrow.down.right", path: \.cutPillFull),
     ]
     static let all = gestures + system + cut
 

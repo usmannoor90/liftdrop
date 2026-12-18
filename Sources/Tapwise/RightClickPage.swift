@@ -606,6 +606,7 @@ struct CutSection: View {
         Section {
             FeatureRow(Prefs.cut[0]) { EmptyView() }
             FeatureRow(Prefs.cut[1]) { EmptyView() }
+            FeatureRow(Prefs.cut[2]) { EmptyView() }
             HStack(spacing: 10) {
                 Image(systemName: board.items.isEmpty ? "scissors" : "scissors.circle.fill")
                     .foregroundStyle(board.items.isEmpty ? Color.secondary : Color.orange)
