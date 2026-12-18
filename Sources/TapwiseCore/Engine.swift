@@ -150,7 +150,7 @@ func endStaleTouches() {
     let now = env.monotonic()
     stateLock.lock()
     defer { stateLock.unlock() }
-    for g in gestures.values where (g.touching || g.isDragging) && now - g.lastFrameMono > STALE_TOUCH_SECONDS {
+    for g in gestures.values where (g.touching || g.isDragging && g.carriedSince == nil) && now - g.lastFrameMono > STALE_TOUCH_SECONDS {
         log.warning("trackpad frames stopped mid-touch; ending the touch\(g.isDragging ? " and releasing the drag" : "", privacy: .public)")
         g.reset()
         g.forgetTaps()
@@ -273,6 +273,9 @@ public final class Engine {
             rows.append(("Device", "\(d.isMouse ? "mouse (ignored)" : d.builtIn ? "built-in trackpad" : "external trackpad"), family \(d.family)"))
         }
         if devices.allSatisfy(\.isMouse) { rows.append(("Device", "no trackpad found")) }
+        for c in Choice.all where c.current != c.standard {
+            rows.append((c.title, c.options.first { $0.value == c.current }?.label ?? "\(c.current)"))
+        }
         if let dct = hidClickTime() {
             rows.append(("Double-click speed", String(format: "%.2f s%@", dct,
                 dct < MIN_DOUBLE_CLICK_TIME - 0.001 ? " (too fast for double-taps)" : "")))

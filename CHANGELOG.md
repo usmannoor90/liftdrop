@@ -3,6 +3,12 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.11.0] - 2026-12-19
+### Added
+- Long drags: hold fn while you tap-tap-drag and lifting your finger no longer drops the item. Put your finger back down to carry on, and let go of fn to drop. Pick another key or turn it off on the Dragging page.
+- Choices on the Tapping and Dragging pages: double-tap speed, how long taps are ignored after typing, and how quickly a drag must follow the tap.
+- Reset to Defaults on the General page puts every switch and choice back. Start at Login and your right-click menu stay as they are.
+
 ## [2.10.0] - 2026-12-18
 ### Changed
 - New app icon: a hand tapping a trackpad, in TouchSnap green.

@@ -14,6 +14,8 @@ final class Fake {
     var key = 99.0
     var ev: [String] = []
     var overlay = false
+    /// The keep-dragging key is held.
+    var dragKey = false
     /// What macOS says is under the finger: something already selected.
     var selected = false
     /// When set, answers wait here instead of arriving at once (a slow app).
@@ -30,6 +32,8 @@ final class Fake {
         env.physicalButtonDown = { [unowned self] in btn }
         env.secondsSinceKeypress = { [unowned self] in key }
         env.holdTapAt = { [unowned self] _ in overlay }
+        env.keepDragKeyDown = { [unowned self] in dragKey }
+        env.monotonic = { [unowned self] in T }
         env.askSelected = { [unowned self] _, done in
             if pending != nil { pending!.append(done) } else { done(selected) }
         }

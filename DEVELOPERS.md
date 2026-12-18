@@ -53,6 +53,7 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 | `TAP_MAX_FINGER_TRAVEL` | 0.08 | How far a finger may slide during a tap (fraction of the pad). The cursor must not move either, which is the stricter test |
 | `DOUBLE_TAP_MAX_GAP` | 0.38 s | Longest gap between the two taps of a double-click |
 | `DRAG_ARM_WINDOW` | 0.14 s | How soon after a tap the finger must come back down to start a drag. Measured: quick tap-tap-drags land within 0.06–0.11 s, cursor moves after a click land after 0.17 s |
+| `KEEP_DRAG_MAX_SECONDS` | 30 s | Longest a drag is kept going by its key with no finger on the trackpad |
 | `MULTITOUCH_COOLDOWN` | 0.35 s | Taps are ignored this long after a scroll or other two-finger gesture |
 | `TYPING_COOLDOWN` | 0.30 s | Taps are ignored this long after a key press (palm guard) |
 | `PALM_MIN_SIZE` | 1.5 | A touch whose largest contact is bigger than this is a palm and never clicks. Measured: fingertips 0.5–1.3, palms 1.6–10.5 |
@@ -61,6 +62,8 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 | `MULTI_MIN_FRAMES` | 3 | Frames (8 ms each) with two contacts before a touch counts as two-finger |
 | `RIGHT_TAP_MAX_DURATION` | 0.25 s | Longest two-finger touch that still right-clicks |
 | `RIGHT_TAP_MAX_CENTROID_TRAVEL` | 0.03 | How far the midpoint between the two fingers may move during a two-finger tap |
+
+`DOUBLE_TAP_MAX_GAP`, `DRAG_ARM_WINDOW` and `TYPING_COOLDOWN` are the standard values of settings the user can change: see [Sources/TapwiseCore/Choice.swift](Sources/TapwiseCore/Choice.swift). Diagnostics lists the ones that were changed.
 
 ## How it works
 
@@ -93,6 +96,7 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 - **Phantom contacts ignored:** the trackpad sometimes reports a second contact for a frame or two as a finger lands. A touch only counts as two-finger after 3 frames (24 ms), so a tap never turns into a right-click.
 - **Magic Mouse is skipped.** Only trackpads are used.
 - **No stuck button:** a drag interrupted by sleep, quitting (also a force quit with `killall`) or a second finger always releases the button. If the trackpad stops reporting mid-touch, the touch is ended and the button released after 1 s.
+- **Long drags:** if the keep-dragging key is down when the finger lifts, the button stays down (`Gestures.carriedSince`) and the key is checked every 20 ms. Releasing it, a second finger, pausing, sleep or `KEEP_DRAG_MAX_SECONDS` drops the item.
 - **Press guard:** a real press during a tap-drag is intercepted, so it can't end or restart the drag.
 - **Selection tools:** they cover the whole screen with a window above every app (macOS screenshots: layer 1498; Claude: 1000). A tap there sends the press at once but holds the release until `HELD_ARM_WINDOW` (0.25 s) passes, so a tap-tap-drag reaches the tool as one press and drag (`selectionOverlayCovers`, about 1.6 ms per tap). Our own held press reads as the button being down, so it must not count as a physical click.
 - **Load-proof timing:** gestures are timed with the trackpad's own hardware timestamps at user-interactive priority, so a busy Mac can't turn a quick tap into an ignored long press.

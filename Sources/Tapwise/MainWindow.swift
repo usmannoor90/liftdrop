@@ -169,6 +169,7 @@ final class AppStatusModel: ObservableObject {
 struct GeneralPage: View {
     @ObservedObject var setup: SetupState
     @StateObject private var m = AppStatusModel()
+    @StateObject private var askReset = Box(false)
     let tryIt: () -> Void
 
     var body: some View {
@@ -191,8 +192,29 @@ struct GeneralPage: View {
                     }
                 }
             }
+            resetSection
         }
         .onReceive(SetupState.tick) { _ in m.refresh() }
+    }
+
+    private var resetSection: some View {
+        Section("Defaults") {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Reset all settings")
+                    Text("Puts every switch and choice back to how TouchSnap came. Start at Login and your right-click menu stay as they are.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                Spacer()
+                Button("Reset to Defaults\u{2026}") { askReset.value = true }
+            }
+            .confirmationDialog("Reset all settings to their defaults?", isPresented: $askReset.value) {
+                Button("Reset to Defaults", role: .destructive) { Prefs.resetAll() }
+            } message: {
+                Text("Switches you turned off come back on. You can\u{2019}t undo this.")
+            }
+        }
     }
 
     private var setupSection: some View {
@@ -296,6 +318,34 @@ struct FeatureRow<Demo: View>: View {
     }
 }
 
+/// A choice row: what it does and a pop-up menu. Dimmed while the feature it tunes is off.
+struct ChoiceRow: View {
+    let choice: Choice
+    @AppStorage private var value: Double
+    @AppStorage private var on: Bool
+
+    init(_ choice: Choice, tunes toggle: Toggle_) {
+        self.choice = choice
+        _value = AppStorage(wrappedValue: choice.standard, choice.key)
+        _on = AppStorage(wrappedValue: true, toggle.key)
+    }
+
+    var body: some View {
+        Picker(selection: Binding(get: { choice.valid(value) }, set: { Prefs.set(choice, $0) })) {
+            ForEach(choice.options, id: \.value) { Text($0.label).tag($0.value) }
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(choice.title, systemImage: choice.symbol).font(.headline)
+                Text(choice.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .pickerStyle(.menu)
+        .accessibilityLabel(choice.title)
+        .accessibilityHint(choice.detail)
+        .disabled(!on)
+        .padding(.vertical, 4)
+    }
+}
 
 // MARK: Trackpad
 
@@ -318,6 +368,10 @@ struct TappingPage: View {
                     .frame(width: 180)
                 }
             }
+            Section("Customize") {
+                ChoiceRow(.doubleTap, tunes: Prefs.gestures[1])
+                ChoiceRow(.typing, tunes: Prefs.gestures[0])
+            }
         }
     }
 }
@@ -336,6 +390,10 @@ struct DraggingPage: View {
                         GestureDemo(kind: .safeMove)
                     }
                 }
+            }
+            Section("Customize") {
+                ChoiceRow(.keepDragKey, tunes: Prefs.gestures[2])
+                ChoiceRow(.dragTiming, tunes: Prefs.gestures[2])
             }
         }
     }

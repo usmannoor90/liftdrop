@@ -30,6 +30,10 @@ let DRAG_ARM_WINDOW = 0.14
 // While a tap is held in a selection tool, people take a moment
 // before drawing, and a late touch can't drag anything by accident: allow more.
 let HELD_ARM_WINDOW = 0.25
+// A drag kept going by the keep-dragging key with no finger on the trackpad:
+// how often the key is checked, and the longest such wait before it drops anyway.
+let KEEP_DRAG_POLL_SECONDS = 0.02
+let KEEP_DRAG_MAX_SECONDS = 30.0
 let DRAG_START_MOVE = 6.0  // px of cursor movement that presses the button down (= tap wobble limit)
 let MULTITOUCH_COOLDOWN = 0.35  // ignore 1-finger taps this long after 2+ fingers
 let RIGHT_TAP_MAX_DURATION = 0.25  // longest 2-finger tap that right-clicks
@@ -60,9 +64,12 @@ let MISSED_POSTS_BEFORE_RESTART = 2
 
 let SYNTHETIC_TAG: Int64 = 0x1E57A9  // marks events we post, so the press guard ignores them
 let MODIFIER_MASK: CGEventFlags = [.maskShift, .maskControl, .maskAlternate, .maskCommand]
+// Held keys copied onto the events we post. macOS takes the modifier state from the
+// last event, so a held key left out here would read as released (seen with fn).
+let POSTED_FLAGS = MODIFIER_MASK.union(.maskSecondaryFn)
 
-/// Per-feature switches from the menu. Written on the main thread, read by the
-/// touch thread (plain Bools: a stale read for one frame is harmless).
+/// Switches and choices from the settings. Written on the main thread, read by the
+/// touch thread (plain Bools and Doubles: a stale read for one frame is harmless).
 public struct Features {
     public var tapToClick = true
     public var multiTap = true
@@ -76,6 +83,12 @@ public struct Features {
     /// The pill opens full size; off, it opens small and the user can enlarge it.
     public var cutPillFull = true
     public var raiseDoubleClick = true
+    // The user's choices (see Choice); the defaults are the measured values above.
+    var dragWindow = DRAG_ARM_WINDOW
+    var doubleTapGap = DOUBLE_TAP_MAX_GAP
+    var typingGuard = TYPING_COOLDOWN
+    /// CGEventFlags of the key that keeps a drag going after a lift; 0 = off.
+    var keepDragKey = Double(CGEventFlags.maskSecondaryFn.rawValue)
     public init() {}
 }
 
@@ -91,6 +104,10 @@ struct Env {
     }
     var secondsSinceKeypress: () -> Double = {
         CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .keyDown)
+    }
+    var keepDragKeyDown: () -> Bool = {
+        let key = CGEventFlags(rawValue: UInt64(features.keepDragKey))
+        return !key.isEmpty && CGEventSource.flagsState(.hidSystemState).contains(key)
     }
     /// Seconds since real (hardware) cursor movement or scrolling.
     var secondsSincePointerInput: () -> Double = {
@@ -130,7 +147,7 @@ func postMouseEvent(_ type: CGEventType, _ loc: CGPoint, _ button: CGMouseButton
     ev.setIntegerValueField(.mouseEventClickState, value: clickState)
     ev.setIntegerValueField(.eventSourceUserData, value: SYNTHETIC_TAG)
     // Carry held modifier keys so Cmd/Shift/Option/Ctrl + tap work like a click.
-    ev.flags = CGEventSource.flagsState(.hidSystemState).intersection(MODIFIER_MASK)
+    ev.flags = CGEventSource.flagsState(.hidSystemState).intersection(POSTED_FLAGS)
     if let delta {
         ev.setIntegerValueField(.mouseEventDeltaX, value: Int64(delta.x.rounded()))
         ev.setIntegerValueField(.mouseEventDeltaY, value: Int64(delta.y.rounded()))
@@ -282,6 +299,8 @@ final class Gestures {
     var clickCount = 0
     var lastMultitouchTime = 0.0
     var isDragging = false
+    /// When the finger lifted from a drag the keep-dragging key holds; nil while a finger is down.
+    var carriedSince: Double?
     /// A tap in a selection tool: the button is down, its release waits until
     /// it's clear no drag follows (see heldTap tests).
     var heldTapPos: CGPoint?
@@ -342,8 +361,21 @@ final class Gestures {
         if isDragging {
             env.post(.leftMouseUp, env.cursor(), .left, 1, nil)
             isDragging = false
+            carriedSince = nil
             dragFrameMono = 0
             log.debug("drag released")
+        }
+    }
+
+    /// Drops a carried drag once its key is released (or held for too long).
+    private func checkCarried() {
+        guard let since = carriedSince else { return }  // a finger is back, or already dropped
+        if env.keepDragKeyDown() && env.monotonic() - since < KEEP_DRAG_MAX_SECONDS {
+            env.after(KEEP_DRAG_POLL_SECONDS) { [weak self] in self?.checkCarried() }
+        } else {
+            releaseDrag()
+            forgetTaps()
+            recordGesture(.drag)
         }
     }
 
@@ -413,8 +445,12 @@ final class Gestures {
         maxFingers = n
         touchStartTime = now
         touchStartPos = env.cursor()
-        typing = env.secondsSinceKeypress() < TYPING_COOLDOWN
+        typing = env.secondsSinceKeypress() < features.typingGuard
         touchSerial += 1
+        if isDragging {  // the next stroke of a carried drag
+            carriedSince = nil
+            return
+        }
         if features.tapToClick && features.tapDrag && n == 1, let p = touchStartPos {
             // Asked now so the answer is in before the finger lifts; a late one is ignored.
             let serial = touchSerial
@@ -427,7 +463,7 @@ final class Gestures {
             && n == 1
             && clickCount == 1  // no drag right after a double-click
             && !typing
-            && (now - lastTapUpTime) < (heldTapPos != nil ? HELD_ARM_WINDOW : DRAG_ARM_WINDOW)
+            && (now - lastTapUpTime) < (heldTapPos != nil ? max(HELD_ARM_WINDOW, features.dragWindow) : features.dragWindow)
             && (now - lastMultitouchTime) > MULTITOUCH_COOLDOWN {
             dragStartPos = touchStartPos
         }
@@ -470,7 +506,7 @@ final class Gestures {
     /// True if this touch is a candidate 2nd/3rd tap of a multi-click.
     private func followsTap(_ now: Double, _ cur: CGPoint) -> Bool {
         guard features.multiTap, let last = lastTapPos else { return false }
-        return now - lastTapUpTime < DOUBLE_TAP_MAX_GAP && distance(cur, last) < DOUBLE_TAP_MAX_SHIFT
+        return now - lastTapUpTime < features.doubleTapGap && distance(cur, last) < DOUBLE_TAP_MAX_SHIFT
     }
 
     private func touchEnded(_ now: Double) {
@@ -480,7 +516,11 @@ final class Gestures {
         let travelLimit = followsTap(now, cur) ? DOUBLE_TAP_MAX_FINGER_TRAVEL : TAP_MAX_FINGER_TRAVEL
 
         if !isDragging { releaseHeldTap() }  // a second tap or anything else: not a drag
-        if isDragging {
+        if isDragging && env.keepDragKeyDown() {
+            carriedSince = env.monotonic()
+            log.debug("drag kept going by its key")
+            checkCarried()
+        } else if isDragging {
             // The whole point: release the instant the last finger lifts.
             env.post(.leftMouseUp, cur, .left, 1, nil)
             isDragging = false
