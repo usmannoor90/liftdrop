@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- Tap-tap-drag on the Desktop drags every selected file, not just the one under your finger.
+
 ## [2.8.7] - 2026-12-18
 
 ### Changed

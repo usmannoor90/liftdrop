@@ -25,7 +25,7 @@ final class Fake {
         env.cursor = { [unowned self] in cur }
         env.physicalButtonDown = { [unowned self] in btn }
         env.secondsSinceKeypress = { [unowned self] in key }
-        env.selectionOverlayAt = { [unowned self] _ in overlay }
+        env.holdTapAt = { [unowned self] _ in overlay }
         env.after = { [unowned self] _, fn in timers.append(fn) }
         env.post = { [unowned self] type, _, _, clickState, _ in
             let names: [CGEventType: String] = [.leftMouseDown: "Ldown", .leftMouseUp: "Lup",
@@ -341,6 +341,22 @@ extension Engine_ {
             #expect(!isSelectionOverlay(layer: 19, owner: "WindowManager", bounds: full, at: p, screens: screen))
             #expect(!isSelectionOverlay(layer: 25, owner: "Sapphire", bounds: CGRect(x: 0, y: 0, width: 1512, height: 964), at: p, screens: screen))
             #expect(!isSelectionOverlay(layer: 0, owner: "Edge", bounds: full, at: p, screens: screen))
+        }
+        // Windows seen on a real Mac, front to back: taps on the Desktop hold too.
+        @Test func desktopUnderTheCursorHoldsTaps() {
+            let full = CGRect(x: 0, y: 0, width: 1512, height: 982)
+            let desktop = (layer: -2147483603, owner: "Finder", bounds: full)
+            let backstop = (layer: -2147483624, owner: "WindowManager", bounds: full)
+            let sapphire = (layer: 25, owner: "Sapphire", bounds: CGRect(x: 0, y: 0, width: 1512, height: 964))
+            let panel = (layer: 8, owner: "Vorssaint", bounds: CGRect(x: 316, y: 159, width: 880, height: 448))
+            let finder = (layer: 0, owner: "Finder", bounds: CGRect(x: 266, y: 110, width: 980, height: 630))
+            let p = CGPoint(x: 100, y: 900), inFinder = CGPoint(x: 700, y: 500)
+            #expect(isDesktop([sapphire, desktop, backstop], at: p))
+            #expect(isDesktop([panel, sapphire, finder, desktop], at: p))
+            // A Finder window or any app window in front keeps taps instant.
+            #expect(!isDesktop([sapphire, finder, desktop], at: inFinder))
+            #expect(!isDesktop([(layer: 0, owner: "Code", bounds: full), desktop], at: p))
+            #expect(!isDesktop([backstop], at: p))
         }
         @Test func fingerRecordLayoutMatchesMultitouchSupport() {
             #expect(MemoryLayout<MTFinger>.stride == 96)
