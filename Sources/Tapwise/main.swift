@@ -32,10 +32,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Self.termSource.resume()
         RightClickActions.shared.start()
         CutBoard.shared.start()
-        // First launch, or something still needs doing: open Get Started.
+        // First launch, or something still needs doing: open General (setup).
         if !UserDefaults.standard.bool(forKey: "welcomed") || !SetupCheck.allGood {
             UserDefaults.standard.set(true, forKey: "welcomed")
-            open(SetupCheck.allGood ? nil : .getStarted)
+            open(SetupCheck.allGood ? nil : .general)
         }
     }
 
