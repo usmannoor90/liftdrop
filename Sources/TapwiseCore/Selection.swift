@@ -7,7 +7,11 @@ import Foundation
 // or start a new text selection instead of moving the selection.
 
 private let selectionQueue = DispatchQueue(label: "touchsnap.selection", qos: .userInteractive)
-private let systemWide = AXUIElementCreateSystemWide()
+private let systemWide: AXUIElement = {
+    let e = AXUIElementCreateSystemWide()
+    AXUIElementSetMessagingTimeout(e, 0.1)  // a frozen app under the finger answers in 0.1 s, not 6
+    return e
+}()
 private var asking = false  // guarded by stateLock: one question at a time
 
 /// Called on the state lock; `done` runs later on the state lock.

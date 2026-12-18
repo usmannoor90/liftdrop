@@ -168,6 +168,23 @@ func isDesktop(_ windows: [(layer: Int, owner: String, bounds: CGRect)], at p: C
     return w.layer == DESKTOP_ICON_LAYER && w.owner == "Finder"
 }
 
+/// True if app `pid` has an ordinary window exactly the size of `display`: it's full screen.
+func isFullScreen(_ windows: [(layer: Int, pid: Int32, bounds: CGRect)], pid: Int32, display: CGRect) -> Bool {
+    windows.contains { $0.layer == 0 && $0.pid == pid && $0.bounds == display }
+}
+
+/// Is app `pid` full screen on the main display, on the desktop now on screen?
+public func appIsFullScreen(_ pid: Int32) -> Bool {
+    guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+    else { return false }
+    let windows = list.compactMap { w -> (layer: Int, pid: Int32, bounds: CGRect)? in
+        guard let layer = w[kCGWindowLayer as String] as? Int, let owner = w[kCGWindowOwnerPID as String] as? Int32,
+              let d = w[kCGWindowBounds as String] as? NSDictionary, let b = CGRect(dictionaryRepresentation: d) else { return nil }
+        return (layer, owner, b)
+    }
+    return isFullScreen(windows, pid: pid, display: CGDisplayBounds(CGMainDisplayID()))
+}
+
 func holdsTap(_ p: CGPoint) -> Bool {
     guard let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]]
     else { return false }
