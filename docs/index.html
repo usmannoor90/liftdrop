@@ -13,7 +13,10 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="TouchSnap for Mac: Windows-style tapping and a better Finder right-click menu">
 <meta property="og:description" content="Tap-and-drag that lets go the instant you lift, instant tap to click, two-finger right-click. Free and open source.">
-<meta property="og:image" content="https://usmannoor90.github.io/touchsnap/logo.png">
+<meta property="og:image" content="https://usmannoor90.github.io/touchsnap/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://usmannoor90.github.io/touchsnap/">
 <script type="application/ld+json">
 {
@@ -379,8 +382,8 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
         <a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download for Mac, free</a>
         <a class="btn ghost" href="#try">Feel the difference</a>
       </div>
-      <div class="brew"><code id="brew">brew install --cask usmannoor90/tap/touchsnap</code><button type="button" id="copybrew">Copy</button></div>
-      <p class="meta">For macOS 13 or later, on Apple silicon and Intel. Open source (MIT), formerly LiftDrop.</p>
+      <div class="brew"><code id="brew">brew tap usmannoor90/tap &amp;&amp; brew trust --cask usmannoor90/tap/touchsnap &amp;&amp; brew install --cask touchsnap</code><button type="button" id="copybrew">Copy</button></div>
+      <p class="meta">For macOS 13 or later, on Apple silicon and Intel. Open source (MIT).</p>
       <a class="news" id="news" href="https://github.com/usmannoor90/touchsnap/releases/latest" hidden><b id="newsv"></b><span id="newst"></span><i aria-hidden="true">→</i></a>
       </div>
     </div>
@@ -534,6 +537,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <details><summary>How do I add “New File”, “Cut” or “Open in Terminal” to the Finder right-click menu?</summary><p>Open TouchSnap, go to the Right-Click Menu page and switch it on. You get New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, and you choose which ones show on folders, files and empty space. It also works in other apps’ upload and save windows.</p></details>
     <details><summary>Does it work with a Magic Trackpad?</summary><p>Yes. Built-in trackpads and Magic Trackpads are supported; a Magic Mouse is ignored.</p></details>
     <details><summary>Do I have to allow Accessibility again after an update?</summary><p>No, since 2.0.2: every release is signed with the same certificate, so macOS keeps the permission.</p></details>
+    <details><summary>Is TouchSnap the same app as LiftDrop or Tapwise?</summary><p>Yes, it is the same app under its new name. Updating from LiftDrop or Tapwise keeps your settings, permission and Start at Login.</p></details>
   </div>
 </section>
 
