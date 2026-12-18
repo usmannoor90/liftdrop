@@ -4,8 +4,13 @@ All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
 ## [Unreleased]
+
 ### Changed
+- While files are cut, the pill stays on screen in every app, small, as a reminder; in Finder it opens full size.
 - Website and README: new full-resolution recordings cropped to the action, fresh Retina screenshots of every settings page (Try It added), and new README GIFs.
+
+### Fixed
+- The cut pill shows on the desktop you're on. Before, it could stay on the desktop where you cut the files.
 
 ## [2.9.0] - 2026-12-18
 

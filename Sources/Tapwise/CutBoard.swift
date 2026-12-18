@@ -176,8 +176,8 @@ final class CutBoard: ObservableObject {
 }
 
 /// The pill at the top of the screen, hanging from the notch on Macs that have
-/// one. It shows only while Finder is in front: each cut file with its preview
-/// and its own ×.
+/// one. In Finder it shows each cut file with its preview and its own ×; in other
+/// apps it stays small, as a reminder.
 final class CutPill {
     private let model = PillModel()
     private var panel: NSPanel?
@@ -188,6 +188,16 @@ final class CutPill {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.update() }
+        // The pill lives on one desktop at a time (macOS left an "every desktop" window behind):
+        // once a switch has ended, bring it to the desktop now on screen.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                if let p = self?.panel, self?.model.open == true { p.orderOut(nil); p.orderFrontRegardless() }
+                self?.update()
+            }
+        }
     }
 
     func show(_ urls: [URL]) {
@@ -229,8 +239,9 @@ final class CutPill {
     }
 
     private func update() {
-        let finder = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder"
-        present(model.moved != nil || (finder && !model.urls.isEmpty))
+        // Shown in every app while something is cut; outside Finder only small, as a reminder.
+        let away = NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.finder"
+        present(model.moved != nil || !model.urls.isEmpty) { self.model.away = away }
     }
 
     /// Grows out of the notch on a spring, and shrinks back into it, like the
@@ -244,10 +255,12 @@ final class CutPill {
         func frame(_ s: CGSize) -> NSRect {
             NSRect(x: screen.frame.midX - s.width / 2 - m, y: top - s.height - m, width: s.width + 2 * m, height: s.height + m)
         }
-        let p = panel ?? makePanel()
+        let p = panel ?? makePanel(frame(model.size))
         panel = p
         model.notch = notch
-        if visible && !p.isVisible { p.orderFrontRegardless() }
+        if let l = screen.auxiliaryTopLeftArea, let r = screen.auxiliaryTopRightArea {
+            model.notchWidth = screen.frame.width - l.width - r.width
+        }
         let before = model.size
         let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         withAnimation(reduce ? .easeInOut(duration: 0.2)
@@ -258,27 +271,29 @@ final class CutPill {
         }
         let after = model.size
         p.setFrame(frame(CGSize(width: max(before.width, after.width), height: max(before.height, after.height))), display: true)
+        if visible && !p.isVisible { p.orderFrontRegardless() }
+        p.ignoresMouseEvents = !visible
         settle?.cancel()
         let w = DispatchWorkItem { [weak self, weak p] in
             guard let self, let p else { return }
-            if self.model.open { p.setFrame(frame(self.model.size), display: true) } else { p.orderOut(nil) }
+            p.setFrame(frame(self.model.size), display: true)
         }
         settle = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: w)
     }
 
-    private func makePanel() -> NSPanel {
-        let p = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    private func makePanel(_ frame: NSRect) -> NSPanel {
+        let p = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = .statusBar
         p.isOpaque = false
         p.backgroundColor = .clear
         p.hasShadow = false  // the shape draws its own, so it follows the animation
-        p.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
+        p.collectionBehavior = [.moveToActiveSpace, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         p.hidesOnDeactivate = false
         p.contentView = NSHostingView(rootView: CutPillView(model: model, onExpand: { [weak self] open in
             self?.present(true) { self?.model.expanded = open }
         }, onSmall: { [weak self] small in
-            self?.present(true) { self?.model.small = small }
+            self?.present(true) { self?.model.small = small; self?.model.away = false }
         }))
         return p
     }
@@ -291,17 +306,20 @@ final class PillModel: ObservableObject {
     @Published var moved: Int?
     @Published var expanded = false  // "+N" clicked: every cut file in a list
     @Published var small = false  // just the count, so it hides less of the window below
+    @Published var away = false  // another app is in front: small, as a reminder
+    var isSmall: Bool { small || away }
     @Published var notch: CGFloat = 0  // the top edge meets the notch when > 0
     @Published var open = false  // false: tucked into the notch (or gone, without one)
 
     /// The shape's size when open, for what it shows now.
     var openSize: CGSize {
         if moved != nil { return CGSize(width: 460, height: notch + 60) }
-        if small { return CGSize(width: 280, height: notch + 42) }
+        if isSmall { return CGSize(width: 280, height: notch + 42) }
         return CGSize(width: 460, height: notch + (expanded ? 330 : 118))
     }
-    var size: CGSize { open ? openSize : CGSize(width: notch > 0 ? 190 : 160, height: notch) }
-    var radius: CGFloat { !open ? min(10, notch / 2) : small && moved == nil ? 18 : 24 }
+    @Published var notchWidth: CGFloat = 190
+    var size: CGSize { open ? openSize : CGSize(width: notch > 0 ? notchWidth : 160, height: notch) }
+    var radius: CGFloat { !open ? min(10, notch / 2) : isSmall && moved == nil ? 18 : 24 }
 }
 
 struct CutPillView: View {
@@ -334,7 +352,7 @@ struct CutPillView: View {
                     Text("\u{2318}Z in Finder to undo").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                 }
                 .transition(.blurFade)
-            } else if model.small {
+            } else if model.isSmall {
                 HStack(spacing: 8) {
                     Image(systemName: "scissors").font(.system(size: 12, weight: .bold)).foregroundStyle(.orange)
                     Text(model.urls.count == 1 ? "1 item cut" : "\(model.urls.count) items cut")
@@ -398,9 +416,9 @@ struct CutPillView: View {
 
     /// Makes the pill small, or full size again.
     private var sizeButton: some View {
-        let label = model.small ? "Show the cut files" : "Make the pill small"
-        return Button { onSmall(!model.small) } label: {
-            Image(systemName: model.small ? "chevron.down.circle.fill" : "chevron.up.circle.fill")
+        let label = model.isSmall ? "Show the cut files" : "Make the pill small"
+        return Button { onSmall(!model.isSmall) } label: {
+            Image(systemName: model.isSmall ? "chevron.down.circle.fill" : "chevron.up.circle.fill")
                 .font(.system(size: 15)).foregroundStyle(.white.opacity(0.5))
         }
         .buttonStyle(.plain).help(label).accessibilityLabel(label)
