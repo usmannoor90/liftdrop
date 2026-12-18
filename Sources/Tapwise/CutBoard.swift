@@ -239,9 +239,12 @@ final class CutPill {
     }
 
     private func update() {
-        // Shown in every app while something is cut; outside Finder only small, as a reminder.
-        let away = NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.finder"
-        present(model.moved != nil || !model.urls.isEmpty) { self.model.away = away }
+        // Shown in every app while something is cut; outside Finder only small, as a
+        // reminder, and not over a full-screen app such as a video.
+        let front = NSWorkspace.shared.frontmostApplication
+        let away = front?.bundleIdentifier != "com.apple.finder"
+        let hidden = away && front.map { appIsFullScreen($0.processIdentifier) } == true
+        present(model.moved != nil || (!model.urls.isEmpty && !hidden)) { self.model.away = away }
     }
 
     /// Grows out of the notch on a spring, and shrinks back into it, like the
