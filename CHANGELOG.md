@@ -6,6 +6,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 
 ### Fixed
+- New File, New Folder and Paste on the Desktop no longer open a Finder window of the Desktop folder.
 - ⌘X, ⌘V and Esc work on the Desktop too: the pill drops from the notch and files move like in Finder windows.
 - Tap-tap-drag on a selection moves all of it: several files on the Desktop, rows in lists like Mail and Notes, and selected text. Before, the first tap kept only the item under your finger.
 

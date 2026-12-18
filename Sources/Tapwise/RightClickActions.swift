@@ -77,7 +77,7 @@ final class RightClickActions {
                 DispatchQueue.main.async {
                     switch result {
                     // A file picker shows the new item itself: don't pull Finder forward.
-                    case .success(let url): if inFinder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                    case .success(let url): if inFinder && rcRevealInWindow(url.deletingLastPathComponent(), home: home) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                     case .failure(let e): Self.alert("Couldn't create the item", e.localizedDescription)
                     }
                 }
@@ -175,7 +175,7 @@ final class RightClickActions {
             // Across drives this copies then deletes, so it can take a while: off the main thread.
             let r = rcMove(items, into: dir)
             DispatchQueue.main.async {
-                if !r.moved.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(r.moved) }
+                if !r.moved.isEmpty && rcRevealInWindow(dir, home: String(cString: getpwuid(getuid())!.pointee.pw_dir)) { NSWorkspace.shared.activateFileViewerSelecting(r.moved) }
                 CutBoard.shared.movedByPasteHere(r.moved.count)
                 guard !r.failed.isEmpty else { return }
                 let lines = r.failed.prefix(5).map { "\u{2022} \($0.0.lastPathComponent): \($0.1.localizedDescription)" }
