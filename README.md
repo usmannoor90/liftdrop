@@ -94,7 +94,7 @@ The **Try It** page in the TouchSnap window is a practice board that shows what 
 2. Open another folder and press **⌘V** (or right-click → Paste Here). Finder moves them, and **⌘Z** undoes it.
 3. Changed your mind? **×** on a card leaves that file where it is; **Esc** cancels the whole cut.
 
-With more than four files, click **+N** to see them all. If the pill covers something, its **⌃ arrow** makes it small, just the count; click it to open it again. To always start small, turn off **Open the pill full size** on the Right-Click Menu page. While renaming or searching, ⌘X and ⌘V work on text as usual. Nothing is ever replaced without Finder asking first.
+With more than four files, click **+N** to see them all. In other apps the pill stays small, as a reminder, on whichever desktop you’re on. If it covers something in Finder, its **⌃ arrow** makes it small, just the count; click it to open it again. To always start small, turn off **Open the pill full size** on the Cut & Paste page. While renaming or searching, ⌘X and ⌘V work on text as usual. Nothing is ever replaced without Finder asking first.
 
 ### Right-Click Menu
 
