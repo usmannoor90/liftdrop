@@ -50,7 +50,7 @@
     {"@type": "Question", "name": "How do I stop my MacBook trackpad from still dragging after I lift my finger?",
      "acceptedAnswer": {"@type": "Answer", "text": "That is the macOS drag release delay of \"Use trackpad for dragging\". Install TouchSnap, turn that option off, and tap-tap-drag with TouchSnap: the item drops the instant you lift."}},
     {"@type": "Question", "name": "How do I get rid of the tap-to-click delay on a Mac?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Turn off macOS \"Tap to click\" and let TouchSnap handle taps. A tap clicks as soon as your finger lifts, with no wait for a possible double-tap."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "The delay comes with macOS \"Use trackpad for dragging\". Turn that and \"Tap to click\" off and let TouchSnap handle taps. A tap clicks as soon as your finger lifts, with no wait for a possible double-tap."}},
     {"@type": "Question", "name": "Can a Mac trackpad work like a Windows Precision Touchpad?",
      "acceptedAnswer": {"@type": "Answer", "text": "Yes for tapping: TouchSnap gives instant tap to click, double-tap, tap-and-drag released on lift and two-finger tap to right-click. Scrolling and swipes stay as macOS does them."}},
     {"@type": "Question", "name": "Is TouchSnap an alternative to drag lock or three-finger drag?",
@@ -421,7 +421,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <div>
       <p class="kicker">Trackpad</p>
       <h2>Every tap waits. Every drag lingers.</h2>
-      <p class="lead">With Tap to click on, macOS holds back each tap to see if a second one is coming. With “Use trackpad for dragging” on, it keeps holding whatever you dragged after your finger is gone.</p>
+      <p class="lead">With “Use trackpad for dragging” on, macOS holds back each tap to see if a drag is coming, and keeps holding whatever you dragged after your finger is gone.</p>
       <p>TouchSnap takes over tapping and does it the Windows Precision Touchpad way: a tap clicks when your finger lifts, tap-tap-drag drops the instant you lift, and two-finger tap right-clicks. Try every gesture on the pad, then switch to macOS and feel the wait.</p>
     </div>
   </div>
@@ -443,11 +443,11 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
         <div><span>macOS</span><i><em id="barmac"></em></i><b id="waitmac">0.0 s</b></div>
         <div><span>TouchSnap</span><i><em id="bartw"></em></i><b id="waittw">0.0 s</b></div>
       </div>
-      <p class="meterline" id="meterline">Every tap on macOS waits about 0.3 s to see if another is coming, and every drag is held about 0.5 s after you lift.</p>
+      <p class="meterline" id="meterline">This demo imitates macOS with “Use trackpad for dragging” on: taps wait 0.3 s and drags hold for 0.5 s. Real times can differ.</p>
     </div>
   </div>
   <div class="in bento" aria-label="How to use each gesture">
-    <article class="bcard rv w3" style="--i:0"><div class="demo d-tap" aria-hidden="true"><div class="b-tp"><i class="b-dot"></i><i class="b-ring"></i></div><div class="b-res"><span class="b-chip tw">TouchSnap: click on lift</span><span class="b-chip mac">macOS: click 0.3 s later</span></div></div><h3>Tapping<span>A light touch clicks the instant you lift.</span></h3><ol><li>Tap once with one finger to click.</li><li>Tap twice to open a folder, three times to select a line.</li><li>Hold ⌘ or ⇧ while tapping for ⌘-click or ⇧-click.</li></ol></article>
+    <article class="bcard rv w3" style="--i:0"><div class="demo d-tap" aria-hidden="true"><div class="b-tp"><i class="b-dot"></i><i class="b-ring"></i></div><div class="b-res"><span class="b-chip tw">TouchSnap: click on lift</span><span class="b-chip mac">macOS: click comes later</span></div></div><h3>Tapping<span>A light touch clicks the instant you lift.</span></h3><ol><li>Tap once with one finger to click.</li><li>Tap twice to open a folder, three times to select a line.</li><li>Hold ⌘ or ⇧ while tapping for ⌘-click or ⇧-click.</li></ol></article>
     <article class="bcard rv w3" style="--i:1"><div class="demo d-drag" aria-hidden="true"><div class="b-tp"></div><div class="b-fold"><i></i>Projects</div><div class="mv"><div class="b-file"><i></i>notes.txt</div><i class="b-dot"></i></div><div class="b-res"><span class="b-chip">Dropped the instant you lift</span></div></div><h3>Dragging<span>It drops the moment you lift.</span></h3><ol><li>Tap once, then put your finger straight back down.</li><li>Slide to move the item; lift to drop it.</li><li>Just moving the cursor after a tap never drags.</li></ol></article>
     <article class="bcard rv " style="--i:2"><div class="demo d-rc" aria-hidden="true"><div class="b-tp"><i class="b-dot"></i><i class="b-dot"></i></div><div class="b-menu"><i class="off">Open</i><i class="off">Get Info</i><hr><i class="tw">Copy Path</i><i class="tw">Open in Terminal</i></div></div><h3>Right-click<span>Two fingers, anywhere.</span></h3><ol><li>Rest two fingers lightly and lift them together.</li><li>The menu opens where the cursor is.</li></ol></article>
     <article class="bcard rv " style="--i:3"><div class="demo d-draw" aria-hidden="true"><div class="sel"></div><i class="b-dot"></i><span class="b-chip">580 × 310</span></div><h3>Drawing and screenshots<span>Tap, tap and drag to draw a selection.</span></h3><ol><li>Works in ⌘⇧5, screen recorders and drawing apps.</li><li>Lift to finish the selection.</li></ol></article>
@@ -531,7 +531,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <h2>Up and running in a minute</h2>
     <ol class="steps">
       <li><h3>Download</h3>Unzip TouchSnap and move it to Applications, or run the Homebrew command above.</li>
-      <li><h3>Open it</h3>The first time, macOS asks you to confirm: right-click → Open, or Privacy &amp; Security → Open Anyway.</li>
+      <li><h3>Open it</h3>macOS blocks it the first time, because TouchSnap isn’t notarized by Apple. Go to System Settings → Privacy &amp; Security and click Open Anyway. On macOS 13 or 14, right-click the app → Open instead.</li>
       <li><h3>Follow the setup steps</h3>TouchSnap opens on its General page: allow it in Accessibility (System &amp; App Protection Override on macOS 27.3 and later) and turn off macOS “Tap to click” and “Use trackpad for dragging”, each with a button that takes you there.</li>
     </ol>
   </div>
@@ -542,7 +542,8 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <h2>Questions</h2>
     <details><summary>Is TouchSnap a Mac app?</summary><p>Yes. A free, open-source native macOS menu-bar app for MacBook trackpads and the Magic Trackpad, for macOS 13 or later on Apple silicon and Intel.</p></details>
     <details><summary>How do I stop my MacBook trackpad from still dragging after I lift my finger?</summary><p>That is the macOS drag release delay. Install TouchSnap, turn off “Use trackpad for dragging”, and tap-tap-drag with TouchSnap: the item drops the instant you lift.</p></details>
-    <details><summary>How do I get rid of the tap-to-click delay on a Mac?</summary><p>Turn off macOS “Tap to click” and let TouchSnap handle taps. A tap clicks as soon as your finger lifts.</p></details>
+    <details><summary>Why does macOS warn me when I first open TouchSnap?</summary><p>Apple checks apps from developers who pay for its $99-a-year program. TouchSnap is free and not part of it, so macOS can’t confirm who made it. The code is <a href="https://github.com/usmannoor90/touchsnap">public on GitHub</a> if you’d like to read it or build it yourself.</p></details>
+    <details><summary>How do I get rid of the tap-to-click delay on a Mac?</summary><p>The delay comes with macOS “Use trackpad for dragging”. Turn that and “Tap to click” off and let TouchSnap handle taps. A tap clicks as soon as your finger lifts.</p></details>
     <details><summary>Can a Mac trackpad work like a Windows Precision Touchpad?</summary><p>Yes for tapping, dragging and two-finger right-click. Scrolling, pinch and swipes stay as macOS does them.</p></details>
     <details><summary>How do I add “New File”, “Cut” or “Open in Terminal” to the Finder right-click menu?</summary><p>Open TouchSnap, go to the Right-Click Menu page and switch it on. You get New File, New Folder, Cut and Paste Here, Copy Path, Copy Name and Open in any app, and you choose which ones show on folders, files and empty space. It also works in other apps’ upload and save windows.</p></details>
     <details><summary>Does it work with a Magic Trackpad?</summary><p>Yes. Built-in trackpads and Magic Trackpads are supported; a Magic Mouse is ignored.</p></details>
@@ -554,7 +555,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="band final">
   <div class="in">
     <h2>Stop waiting on your trackpad.</h2>
-    <p class="lead">Free, open source, a 2 MB download, and nothing is ever sent over the network.</p>
+    <p class="lead">Free, open source, a 2 MB download and no analytics: it only contacts GitHub when you check for updates.</p>
     <div class="cta"><a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download TouchSnap</a><a class="btn ghost" href="https://github.com/usmannoor90/touchsnap">View on GitHub</a></div>
     <p class="lead">Free forever. If it saves you time, <a href="https://www.patreon.com/TouchSnap">buy it a coffee on Patreon</a> ☕</p>
   </div>
@@ -645,8 +646,7 @@ const waited={mac:0,tw:0};let gestures=0;
 function count(sec){gestures++;waited.mac+=sec;const mx=Math.max(waited.mac,.001);
   $('#barmac').style.width=(waited.mac/mx*100)+'%';$('#bartw').style.width='0%';
   $('#waitmac').textContent=waited.mac.toFixed(1)+' s';
-  const day=TAPWAIT*1000/1000/60;// 1,000 taps a day, each held back TAPWAIT ms
-  $('#meterline').textContent=gestures+(gestures>1?' gestures':' gesture')+': macOS would have made you wait '+waited.mac.toFixed(1)+' s, TouchSnap 0 s. At 1,000 taps a day, that is '+day+' minutes a day, about '+Math.round(day*365/60)+' hours a year.'}
+  $('#meterline').textContent=gestures+(gestures>1?' gestures':' gesture')+': '+waited.mac.toFixed(1)+' s of waiting on the demo’s macOS side, none with TouchSnap. Real times can differ.'}
 function rip(x,y,right){const g=document.createElement('span');g.className='rip'+(right?' r':'');g.style.left=x+'px';g.style.top=y+'px';pad.append(g);setTimeout(()=>g.remove(),520)}
 const mods=e=>(e.metaKey?'⌘':'')+(e.ctrlKey&&e.type!=='contextmenu'?'⌃':'')+(e.altKey?'⌥':'')+(e.shiftKey?'⇧':'');
 const names=['','Tap: click','Double tap: double-click','Triple tap: triple-click'];
