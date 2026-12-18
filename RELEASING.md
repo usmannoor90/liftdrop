@@ -56,4 +56,7 @@ Accessibility once. Back up that folder. Local signed build:
 ## Logo
 
 The icon is drawn by `scripts/make-icon.swift`. After editing it run
-`scripts/make-icns.sh`, which rewrites `App/AppIcon.icns` and `docs/logo.png`.
+`scripts/make-icns.sh`, which rewrites `App/AppIcon.icns`, `docs/logo.png`,
+`docs/apple-touch-icon.png` and `docs/brand/icon-1024.png`. The share image
+(`docs/og.png`), banners and store images in `docs/brand/` are made from that icon:
+redo them when it changes (see `docs/brand/README.md`).

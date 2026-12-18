@@ -3,10 +3,17 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.10.0] - 2026-12-18
+### Changed
+- New app icon: a hand tapping a trackpad, in TouchSnap green.
+- The website shows the icon in 3D beside the headline: drag to turn it, click to tap. When left alone it shows a tap, a double tap and a tap-tap-drag.
+
 ### Fixed
+- Right-click New File, New Folder and Paste Here in a system folder (such as /tmp) now say why nothing happened, instead of doing nothing.
 - The Homebrew command on the website works again: it now trusts the tap before installing, as newer Homebrew requires.
 - Links to the website now show a large preview picture when shared.
+- The website's drag demo starts playing again by itself 3 seconds after you stop using it.
+- The website and README say exactly when TouchSnap goes online (only when you check for updates), which macOS setting delays taps, and why macOS warns you on first open.
 
 ## [2.9.2] - 2026-12-18
 ### Fixed

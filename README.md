@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/logo.png" width="112" alt="TouchSnap app icon: a trackpad with a tap ripple"></p>
+<p align="center"><img src="docs/brand/readme-banner-1280x400.png" width="840" alt="TouchSnap: Your trackpad, without the wait. The app icon: a hand tapping a cream trackpad on a green squircle"></p>
 
 <h1 align="center">TouchSnap</h1>
 
@@ -12,13 +12,13 @@ And Finder gets the right-click menu it always needed.</p>
 
 ## What it does
 
-- **Taps click instantly.** macOS no longer waits to see if a second tap is coming.
+- **Taps click instantly.** With “Use trackpad for dragging” on, macOS delays each tap to see if a drag is coming. TouchSnap doesn't.
 - **Drags drop when you lift.** No more file, window or slider still stuck to the cursor.
 - **Two-finger tap right-clicks**, without misfiring after a scroll.
 - **Cut and paste files in Finder** with ⌘X and ⌘V, on the Desktop too, with a pill under the notch that shows what’s cut.
 - **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more. It also works in upload and save windows.
 
-It's a tiny native menu-bar app (a 2 MB download). No Dock icon, nothing sent over the network. Formerly LiftDrop, and Tapwise before that.
+It's a tiny native menu-bar app (a 2 MB download). No Dock icon and no analytics: it only contacts GitHub when you check for updates. Formerly LiftDrop, and Tapwise before that.
 
 ## Install
 
@@ -189,7 +189,7 @@ That's the drag delay of macOS "Use trackpad for dragging". Turn it off and tap-
 
 <details><summary><b>How do I get rid of the tap-to-click delay on a Mac?</b></summary>
 
-Turn off macOS "Tap to click" and let TouchSnap handle taps. A tap clicks as soon as your finger lifts.
+The delay comes with macOS "Use trackpad for dragging". Turn that and "Tap to click" off and let TouchSnap handle taps. A tap clicks as soon as your finger lifts.
 </details>
 
 <details><summary><b>Can a Mac trackpad work like a Windows Precision Touchpad?</b></summary>
@@ -209,7 +209,7 @@ Yes, built-in trackpads and Magic Trackpads. A Magic Mouse is ignored.
 
 <details><summary><b>Is it safe and free?</b></summary>
 
-Free and open source (MIT); if it helps you, you can [buy it a coffee on Patreon](https://www.patreon.com/TouchSnap). It needs Accessibility (System & App Protection Override on macOS 27.3) to send clicks, sends nothing over the network and has no analytics.
+Free and open source (MIT); if it helps you, you can [buy it a coffee on Patreon](https://www.patreon.com/TouchSnap). It needs Accessibility (System & App Protection Override on macOS 27.3) to send clicks. It has no analytics: it only contacts GitHub when you check for updates.
 </details>
 
 <details><summary><b>Will a macOS update break it?</b></summary>

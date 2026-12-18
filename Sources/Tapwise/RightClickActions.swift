@@ -68,7 +68,13 @@ final class RightClickActions {
         // Clicks come from Finder or from another app's file picker (an upload or
         // save window). Signed by the extension, and never in system or Library folders.
         let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
-        guard rcRequestAllowed(req, home: home) else { return }
+        guard rcRequestAllowed(req, home: home) else {
+            // Say so: /tmp is really /private/tmp, so a silent refusal there looks like a broken menu.
+            if [.newFile, .newFolder, .paste].contains(req.action) {
+                Self.alert("TouchSnap can\u{2019}t do that here", "TouchSnap doesn\u{2019}t create or move files in system folders like Library or /tmp.")
+            }
+            return
+        }
         let inFinder = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder"
         switch req.action {
         case .newFile, .newFolder:

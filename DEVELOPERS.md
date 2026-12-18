@@ -14,7 +14,7 @@ TouchSnap was called LiftDrop from 2.2.0 to 2.7.0, and Tapwise before that. The 
 | `Tests/TapwiseCoreTests/` | Swift Testing suites for gestures, the event tap, right-click rules, cut keys and updates |
 | `App/` | `Info.plist` files for the app and the extension |
 | `scripts/` | `build-app.sh` builds and signs `dist/TouchSnap.app` and `TouchSnap.zip`; `make-icon.swift` / `make-icns.sh` draw the logo |
-| `docs/` | The website (GitHub Pages from `main:/docs`), logo and demo media |
+| `docs/` | The website (GitHub Pages from `main:/docs`), logo, the 3D icon (`icon3d.js`, with Three.js in `vendor/`) and demo media; `brand/` holds the icon, banners and store images |
 
 ## How the pieces talk
 
