@@ -73,6 +73,8 @@ public struct Features {
     public var finderCut = true
     /// The "items cut" pill at the top of the screen.
     public var cutPill = true
+    /// The pill opens full size; off, it opens small and the user can enlarge it.
+    public var cutPillFull = true
     public var raiseDoubleClick = true
     public init() {}
 }

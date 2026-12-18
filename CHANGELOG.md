@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.9.0] - 2026-12-18
+
+### Added
+- The cut pill grows out of the notch and shrinks back into it on a spring, like the Dynamic Island, and can be made small, showing just how many items are cut, so it hides less of the window below. Click it to open it again. A new setting, **Open the pill full size**, picks how it starts (full size by default).
+
 ## [2.8.8] - 2026-12-18
 
 ### Changed

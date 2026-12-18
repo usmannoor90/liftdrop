@@ -182,6 +182,7 @@ final class CutPill {
     private let model = PillModel()
     private var panel: NSPanel?
     private var hideLater: DispatchWorkItem?
+    private var settle: DispatchWorkItem?
 
     init() {
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -191,6 +192,8 @@ final class CutPill {
 
     func show(_ urls: [URL]) {
         hideLater?.cancel()
+        // A new cut opens at the size chosen in settings; changes to this cut keep the user's size.
+        if !model.open || model.moved != nil { model.small = !features.cutPillFull }
         model.moved = nil
         model.urls = urls
         if urls.count <= PillModel.shown { model.expanded = false }
@@ -209,8 +212,7 @@ final class CutPill {
 
     /// The paste finished: a green check, then the pill tucks away.
     func moved(_ count: Int) {
-        model.moved = count
-        present(true)
+        present(true) { self.model.moved = count }
         let w = DispatchWorkItem { [weak self] in self?.hide() }
         hideLater = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: w)
@@ -218,11 +220,12 @@ final class CutPill {
 
     func hide() {
         hideLater?.cancel()
-        model.urls = []
+        present(false) {
+            self.model.urls = []
+            self.model.moved = nil
+            self.model.expanded = false
+        }
         model.previews = [:]
-        model.moved = nil
-        model.expanded = false
-        present(false)
     }
 
     private func update() {
@@ -230,46 +233,53 @@ final class CutPill {
         present(model.moved != nil || (finder && !model.urls.isEmpty))
     }
 
-    /// Slides down out of the top of the screen, and back up.
-    private func present(_ visible: Bool) {
+    /// Grows out of the notch on a spring, and shrinks back into it, like the
+    /// Dynamic Island. SwiftUI animates the shape; the clear window around it is
+    /// made big enough at once and trimmed once the spring has settled.
+    private func present(_ visible: Bool, _ change: () -> Void = {}) {
         guard let screen = NSScreen.main else { return }
         let notch = screen.safeAreaInsets.top
-        let size = NSSize(width: 460, height: notch + (model.moved != nil ? 60 : model.expanded ? 330 : 118))
         let top = notch > 0 ? screen.frame.maxY : screen.visibleFrame.maxY - 6
-        let shown = NSRect(x: screen.frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
-        let tucked = shown.offsetBy(dx: 0, dy: size.height * 0.6)
-        let p = panel ?? makePanel(shown)
+        let m: CGFloat = 30  // room for the shadow
+        func frame(_ s: CGSize) -> NSRect {
+            NSRect(x: screen.frame.midX - s.width / 2 - m, y: top - s.height - m, width: s.width + 2 * m, height: s.height + m)
+        }
+        let p = panel ?? makePanel()
         panel = p
         model.notch = notch
-        if visible {
-            if !p.isVisible { p.setFrame(tucked, display: false); p.alphaValue = 0; p.orderFrontRegardless() }
-            NSAnimationContext.runAnimationGroup { c in
-                c.duration = 0.28
-                c.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.3, 1.1)  // a little spring
-                p.animator().setFrame(shown, display: true)
-                p.animator().alphaValue = 1
-            }
-        } else if p.isVisible {
-            NSAnimationContext.runAnimationGroup({ c in
-                c.duration = 0.2
-                p.animator().setFrame(tucked, display: true)
-                p.animator().alphaValue = 0
-            }) { p.orderOut(nil) }
+        if visible && !p.isVisible { p.orderFrontRegardless() }
+        let before = model.size
+        let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        withAnimation(reduce ? .easeInOut(duration: 0.2)
+                      : visible ? .spring(response: 0.45, dampingFraction: 0.74)
+                      : .spring(response: 0.34, dampingFraction: 0.9)) {
+            change()
+            model.open = visible
         }
+        let after = model.size
+        p.setFrame(frame(CGSize(width: max(before.width, after.width), height: max(before.height, after.height))), display: true)
+        settle?.cancel()
+        let w = DispatchWorkItem { [weak self, weak p] in
+            guard let self, let p else { return }
+            if self.model.open { p.setFrame(frame(self.model.size), display: true) } else { p.orderOut(nil) }
+        }
+        settle = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: w)
     }
 
-    private func makePanel(_ frame: NSRect) -> NSPanel {
-        let p = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    private func makePanel() -> NSPanel {
+        let p = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = .statusBar
         p.isOpaque = false
         p.backgroundColor = .clear
-        p.hasShadow = true
+        p.hasShadow = false  // the shape draws its own, so it follows the animation
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
         p.hidesOnDeactivate = false
-        p.contentView = NSHostingView(rootView: CutPillView(model: model) { [weak self] open in
-            self?.model.expanded = open
-            self?.present(true)
-        })
+        p.contentView = NSHostingView(rootView: CutPillView(model: model, onExpand: { [weak self] open in
+            self?.present(true) { self?.model.expanded = open }
+        }, onSmall: { [weak self] small in
+            self?.present(true) { self?.model.small = small }
+        }))
         return p
     }
 }
@@ -280,14 +290,40 @@ final class PillModel: ObservableObject {
     @Published var previews: [URL: NSImage] = [:]
     @Published var moved: Int?
     @Published var expanded = false  // "+N" clicked: every cut file in a list
+    @Published var small = false  // just the count, so it hides less of the window below
     @Published var notch: CGFloat = 0  // the top edge meets the notch when > 0
+    @Published var open = false  // false: tucked into the notch (or gone, without one)
+
+    /// The shape's size when open, for what it shows now.
+    var openSize: CGSize {
+        if moved != nil { return CGSize(width: 460, height: notch + 60) }
+        if small { return CGSize(width: 280, height: notch + 42) }
+        return CGSize(width: 460, height: notch + (expanded ? 330 : 118))
+    }
+    var size: CGSize { open ? openSize : CGSize(width: notch > 0 ? 190 : 160, height: notch) }
+    var radius: CGFloat { !open ? min(10, notch / 2) : small && moved == nil ? 18 : 24 }
 }
 
 struct CutPillView: View {
     @ObservedObject var model: PillModel
     var onExpand: (Bool) -> Void = { _ in }
+    var onSmall: (Bool) -> Void = { _ in }
 
     var body: some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: model.notch > 0 ? 0 : model.radius, bottomLeadingRadius: model.radius,
+                                           bottomTrailingRadius: model.radius, topTrailingRadius: model.notch > 0 ? 0 : model.radius)
+        // The content keeps its open layout and fades; only the black shape changes size.
+        content
+            .frame(width: model.openSize.width, height: model.openSize.height, alignment: .top)
+            .modifier(BlurFade(on: model.open))
+            .frame(width: model.size.width, height: model.size.height, alignment: .top)
+            .clipShape(shape)
+            .background(shape.fill(.black).shadow(color: .black.opacity(model.open ? 0.35 : 0), radius: 14, y: 6))
+            .opacity(model.notch > 0 || model.open ? 1 : 0)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let n = model.moved {
                 HStack(spacing: 10) {
@@ -297,7 +333,19 @@ struct CutPillView: View {
                     Spacer()
                     Text("\u{2318}Z in Finder to undo").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                 }
-                .transition(.opacity)
+                .transition(.blurFade)
+            } else if model.small {
+                HStack(spacing: 8) {
+                    Image(systemName: "scissors").font(.system(size: 12, weight: .bold)).foregroundStyle(.orange)
+                    Text(model.urls.count == 1 ? "1 item cut" : "\(model.urls.count) items cut")
+                        .font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    sizeButton
+                    cancelButton
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { onSmall(false) }
+                .transition(.blurFade)
             } else {
                 HStack(spacing: 8) {
                     Image(systemName: "scissors").font(.system(size: 12, weight: .bold)).foregroundStyle(.orange)
@@ -305,10 +353,8 @@ struct CutPillView: View {
                         .font(.system(size: 13, weight: .semibold))
                     Spacer()
                     Text("\u{2318}V to move here \u{00B7} esc to cancel").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
-                    Button { CutBoard.shared.clear() } label: {
-                        Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(.white.opacity(0.5))
-                    }
-                    .buttonStyle(.plain).help("Cancel the cut").accessibilityLabel("Cancel the cut")
+                    sizeButton
+                    cancelButton
                 }
                 HStack(spacing: 8) {
                     ForEach(model.urls.prefix(PillModel.shown), id: \.self) { FileCard(url: $0, preview: model.previews[$0]) }
@@ -329,7 +375,7 @@ struct CutPillView: View {
                         .accessibilityLabel(model.expanded ? "Show less" : "Show all \(model.urls.count) cut items")
                     }
                 }
-                .transition(.opacity)
+                .transition(.blurFade)
                 if model.expanded {
                     // Lazy: only the rows on screen are drawn, so thousands of files stay quick.
                     ScrollView {
@@ -338,7 +384,7 @@ struct CutPillView: View {
                         }
                     }
                     .frame(maxHeight: .infinity)
-                    .transition(.opacity)
+                    .transition(.blurFade)
                 }
             }
         }
@@ -347,13 +393,37 @@ struct CutPillView: View {
         .padding(.top, model.notch + 8)
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(
-            UnevenRoundedRectangle(topLeadingRadius: model.notch > 0 ? 0 : 22, bottomLeadingRadius: 22,
-                                   bottomTrailingRadius: 22, topTrailingRadius: model.notch > 0 ? 0 : 22)
-                .fill(.black))
-        .animation(.spring(duration: 0.3), value: model.urls)
-        .animation(.spring(duration: 0.3), value: model.moved)
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: model.urls)
     }
+
+    /// Makes the pill small, or full size again.
+    private var sizeButton: some View {
+        let label = model.small ? "Show the cut files" : "Make the pill small"
+        return Button { onSmall(!model.small) } label: {
+            Image(systemName: model.small ? "chevron.down.circle.fill" : "chevron.up.circle.fill")
+                .font(.system(size: 15)).foregroundStyle(.white.opacity(0.5))
+        }
+        .buttonStyle(.plain).help(label).accessibilityLabel(label)
+    }
+
+    private var cancelButton: some View {
+        Button { CutBoard.shared.clear() } label: {
+            Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(.white.opacity(0.5))
+        }
+        .buttonStyle(.plain).help("Cancel the cut").accessibilityLabel("Cancel the cut")
+    }
+}
+
+/// Apple's soft hand-off: content blurs, fades and settles in as the shape changes.
+private struct BlurFade: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        content.blur(radius: on ? 0 : 8).opacity(on ? 1 : 0).scaleEffect(on ? 1 : 0.94, anchor: .top)
+    }
+}
+
+extension AnyTransition {
+    static let blurFade = AnyTransition.modifier(active: BlurFade(on: false), identity: BlurFade(on: true))
 }
 
 /// One cut file: its preview, its name, and an × that takes it out of the cut.
