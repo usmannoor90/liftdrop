@@ -26,6 +26,9 @@ let DOUBLE_TAP_MAX_SHIFT = 10.0  // px the cursor may move between those taps
 // tapping something and moving the cursor never drags it. (Dragging without
 // the quick rhythm: press the trackpad and drag, which is native and instant.)
 let DRAG_ARM_WINDOW = 0.14
+// While a tap is held in a selection tool, people take a moment
+// before drawing, and a late touch can't drag anything by accident: allow more.
+let HELD_ARM_WINDOW = 0.25
 let DRAG_START_MOVE = 6.0  // px of cursor movement that presses the button down (= tap wobble limit)
 let MULTITOUCH_COOLDOWN = 0.35  // ignore 1-finger taps this long after 2+ fingers
 let RIGHT_TAP_MAX_DURATION = 0.25  // longest 2-finger tap that right-clicks
@@ -92,6 +95,16 @@ struct Env {
             CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .scrollWheel))
     }
     var post: (CGEventType, CGPoint, CGMouseButton, Int64, CGPoint?) -> Void = postMouseEvent
+    /// Whether a screen-selection tool (screenshot, screen recording, an app's
+    /// "select an area") covers the screen at this point.
+    var selectionOverlayAt: (CGPoint) -> Bool = selectionOverlayCovers
+    /// Runs `fn` on the touch thread's lock after `seconds`.
+    var after: (Double, @escaping () -> Void) -> Void = { seconds, fn in
+        DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + seconds) {
+            stateLock.lock(); defer { stateLock.unlock() }
+            fn()
+        }
+    }
     var cgPost: (CGEvent) -> Void = { $0.post(tap: .cghidEventTap) }
     var tapCreate: (CGEventMask, UnsafeMutableRawPointer) -> CFMachPort? = { mask, refcon in
         CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
@@ -121,6 +134,39 @@ func postMouseEvent(_ type: CGEventType, _ loc: CGPoint, _ button: CGMouseButton
         postCheck.posted = env.monotonic()
     }
     env.cgPost(ev)
+}
+
+/// Selection tools put a see-through window over the whole screen, in front of
+/// everything, far above normal windows (macOS screenshots: layer 1498, Claude:
+/// 1000). The Dock (20) and the window manager (19) also keep full-screen
+/// windows on screen, so only windows above pop-up menus (101) count.
+let SELECTION_MIN_LAYER = 102
+// shortcut: an app that keeps a full-screen window above layer 101 on screen all
+// the time would make taps there finish 0.25 s later; add owners here if one turns up.
+let SYSTEM_OWNERS: Set<String> = ["Dock", "WindowManager", "Window Server"]
+
+func isSelectionOverlay(layer: Int, owner: String, bounds: CGRect, at p: CGPoint, screens: [CGRect]) -> Bool {
+    layer >= SELECTION_MIN_LAYER && !SYSTEM_OWNERS.contains(owner)
+        && bounds.contains(p) && screens.contains { bounds.contains($0) }
+}
+
+func selectionOverlayCovers(_ p: CGPoint) -> Bool {
+    guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] else { return false }
+    let screens = activeDisplayBounds()
+    return list.contains { w in
+        guard let layer = w[kCGWindowLayer as String] as? Int,
+              let d = w[kCGWindowBounds as String] as? NSDictionary,
+              let b = CGRect(dictionaryRepresentation: d) else { return false }
+        return isSelectionOverlay(layer: layer, owner: w[kCGWindowOwnerName as String] as? String ?? "",
+                                  bounds: b, at: p, screens: screens)
+    }
+}
+
+private func activeDisplayBounds() -> [CGRect] {
+    var ids = [CGDirectDisplayID](repeating: 0, count: 16), n: UInt32 = 0
+    guard CGGetActiveDisplayList(16, &ids, &n) == .success else { return [] }
+    return ids.prefix(Int(n)).map { CGDisplayBounds($0) }
 }
 
 /// Dropped-click self-check: did our last left-down reach the press guard tap?
@@ -200,6 +246,9 @@ final class Gestures {
     var clickCount = 0
     var lastMultitouchTime = 0.0
     var isDragging = false
+    /// A tap in a selection tool: the button is down, its release waits until
+    /// it's clear no drag follows (see heldTap tests).
+    var heldTapPos: CGPoint?
     var lastDragPos = CGPoint.zero
     var lastFrameMono = 0.0  // monotonic time of the latest frame
 
@@ -239,8 +288,18 @@ final class Gestures {
         clickCount = 0
     }
 
+    /// Sends the held tap's release, if any.
+    func releaseHeldTap() {
+        if let pos = heldTapPos {
+            heldTapPos = nil
+            if !isDragging { dragFrameMono = 0 }
+            env.post(.leftMouseUp, pos, .left, 1, nil)
+        }
+    }
+
     /// Never leave the left button stuck down.
     func releaseDrag() {
+        releaseHeldTap()
         if isDragging {
             env.post(.leftMouseUp, env.cursor(), .left, 1, nil)
             isDragging = false
@@ -268,7 +327,8 @@ final class Gestures {
             if !touching { touchBegan(effective, now) } else { touchMoved(effective, now) }
             // A real press is handled entirely by macOS; we must not add a
             // second click (that would toggle checkboxes twice, etc.).
-            if !isDragging && !physicalClick && env.physicalButtonDown() {
+            // Our own held or dragging press also reads as the button being down.
+            if !isDragging && heldTapPos == nil && !physicalClick && env.physicalButtonDown() {
                 physicalClick = true
                 dragStartPos = nil
                 log.debug("physical click, leaving it to macOS")
@@ -276,7 +336,8 @@ final class Gestures {
         } else if touching {
             touchEnded(now)
         }
-        if isDragging { dragFrameMono = lastFrameMono }
+        // A held tap is a drag waiting to start: the press guard covers it too.
+        if isDragging || heldTapPos != nil { dragFrameMono = lastFrameMono }
     }
 
     private func trackTravel(_ fingers: UnsafeBufferPointer<MTFinger>) {
@@ -318,7 +379,7 @@ final class Gestures {
             && n == 1
             && clickCount == 1  // no drag right after a double-click
             && !typing
-            && (now - lastTapUpTime) < DRAG_ARM_WINDOW
+            && (now - lastTapUpTime) < (heldTapPos != nil ? HELD_ARM_WINDOW : DRAG_ARM_WINDOW)
             && (now - lastMultitouchTime) > MULTITOUCH_COOLDOWN {
             dragStartPos = touchStartPos
         }
@@ -341,7 +402,11 @@ final class Gestures {
                 if distance(env.cursor(), start) > DRAG_START_MOVE || elapsed > TAP_MAX_DURATION {
                     isDragging = true
                     lastDragPos = start
-                    env.post(.leftMouseDown, start, .left, 1, nil)
+                    if heldTapPos != nil {
+                        heldTapPos = nil  // the tap's press becomes the drag's
+                    } else {
+                        env.post(.leftMouseDown, start, .left, 1, nil)
+                    }
                     log.debug("drag started (\(Int(elapsed * 1000)) ms after landing)")
                 }
             }
@@ -366,6 +431,7 @@ final class Gestures {
         let cursorMove = touchStartPos.map { distance(cur, $0) } ?? 0
         let travelLimit = followsTap(now, cur) ? DOUBLE_TAP_MAX_FINGER_TRAVEL : TAP_MAX_FINGER_TRAVEL
 
+        if !isDragging { releaseHeldTap() }  // a second tap or anything else: not a drag
         if isDragging {
             // The whole point: release the instant the last finger lifts.
             env.post(.leftMouseUp, cur, .left, 1, nil)
@@ -393,7 +459,18 @@ final class Gestures {
                 pos = cur
             }
             env.post(.leftMouseDown, pos, .left, Int64(clickCount), nil)
-            env.post(.leftMouseUp, pos, .left, Int64(clickCount), nil)
+            if clickCount == 1 && features.tapDrag && env.selectionOverlayAt(pos) {
+                // A selection tool acts on the click at once: hold it in case a drag follows.
+                heldTapPos = pos
+                log.debug("tap held: selection tool under the cursor")
+                // Just after the window, so a touch at its edge still counts.
+                env.after(HELD_ARM_WINDOW + 0.02) { [weak self] in
+                    guard let self, self.heldTapPos != nil else { return }
+                    if !(self.touching && self.dragStartPos != nil) { self.releaseHeldTap() }
+                }
+            } else {
+                env.post(.leftMouseUp, pos, .left, Int64(clickCount), nil)
+            }
             lastTapUpTime = now
             lastTapPos = pos
             recordGesture(clickCount == 1 ? .click : clickCount == 2 ? .doubleClick : .tripleClick)

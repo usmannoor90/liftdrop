@@ -87,6 +87,31 @@ extension Engine_ {
             #expect(pg.createFailures == TAP_RECREATE_FAILURES_BEFORE_RESTART && pg.everWorked)
         }
 
+        // A selection tool holds the tap's press; a firm press right after landing
+        // again must not add a second button-down (users press 80-150 ms in).
+        @Test func pressGuardDuringHeldTap() {
+            let f = Fake()
+            let g = f.install()
+            f.overlay = true
+            f.frames(g, 1, 0.08); f.btn = true; f.gap(0.1)
+            f.raw(g, [ONE, ONE])  // finger back down, not moved yet
+            #expect(g.heldTapPos != nil)
+            let pg = PressGuard()
+            let realDown = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown,
+                                   mouseCursorPosition: .zero, mouseButton: .left)!
+            #expect(anyDragActive(), "press guard active while a tap is held")
+            #expect(pg.handle(.leftMouseDown, realDown) == nil, "physical press during a held tap swallowed")
+            g.reset()
+            #expect(!anyDragActive(), "clicks pass again once the hold ends")
+        }
+        @Test func heldTapReleasedByTimerFreesThePressGuard() {
+            let f = Fake()
+            let g = f.install()
+            f.overlay = true
+            f.frames(g, 1, 0.08); f.gap(0.3); f.fireTimers()
+            #expect(f.ev == ["Ldown1", "Lup1"])
+            #expect(!anyDragActive(), "a real click right after must pass")
+        }
         @Test func pressGuardDuringDrag() {
             let f = Fake()
             let g = f.install()

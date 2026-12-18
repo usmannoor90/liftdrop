@@ -77,6 +77,7 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 | Two / three quick taps in the same spot | Double-click (selects a word) / triple-click (selects a line or paragraph) |
 | Hold ⌘ / ⇧ / ⌥ / ⌃ while tapping | Same as ⌘-click, ⇧-click, and so on (for example, ⌘-tap opens a link in a new tab) |
 | Tap, then put your finger back down **right away** (within 0.14 s, a quick tap-tap rhythm) and slide | Drag. Lifting your finger drops it immediately |
+| Tap-tap-drag in a screen-selection tool (screenshots, screen recording, an app’s “select an area”) | Draws the selection. These tools act on a click straight away, so there a tap holds the button for up to 0.25 s in case a drag follows |
 | Press the trackpad down and move | Drag, handled by macOS, also released instantly |
 | Tap, then touch again a little later (0.17 s or more) and move | Just moves the cursor. Nothing is dragged, so tapping a chess piece or a tab and then moving the cursor is always safe |
 | Two-finger quick tap | Right-click |
@@ -93,6 +94,7 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 - **Magic Mouse is skipped.** Only trackpads are used.
 - **No stuck button:** a drag interrupted by sleep, quitting (also a force quit with `killall`) or a second finger always releases the button. If the trackpad stops reporting mid-touch, the touch is ended and the button released after 1 s.
 - **Press guard:** a real press during a tap-drag is intercepted, so it can't end or restart the drag.
+- **Selection tools:** they cover the whole screen with a window above every app (macOS screenshots: layer 1498; Claude: 1000). A tap there sends the press at once but holds the release until `HELD_ARM_WINDOW` (0.25 s) passes, so a tap-tap-drag reaches the tool as one press and drag (`selectionOverlayCovers`, about 1.6 ms per tap). Our own held press reads as the button being down, so it must not count as a physical click.
 - **Load-proof timing:** gestures are timed with the trackpad's own hardware timestamps at user-interactive priority, so a busy Mac can't turn a quick tap into an ignored long press.
 - **Never slows your keyboard or clicks:** the event tap does no waiting and takes no locks; Finder checks run on a background thread. If macOS reports the tap as too slow twice within two minutes, TouchSnap turns the Finder keys off, and if it happens again it pauses the press guard for 10 minutes.
 - **Self-healing:** after wake, or when the cursor moves but the trackpad sends no data, TouchSnap reconnects to the trackpad. If macOS silently drops the clicks TouchSnap posts, can't recreate its event tap, or keeps a stale "no Accessibility" answer, TouchSnap relaunches itself.
