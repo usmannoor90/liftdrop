@@ -1,5 +1,6 @@
 #!/bin/bash
-# Regenerates App/AppIcon.icns and docs/logo.png from scripts/make-icon.swift.
+# Regenerates App/AppIcon.icns, docs/logo.png, docs/apple-touch-icon.png and docs/brand/icon-1024.png
+# from scripts/make-icon.swift.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp="$(mktemp -d)"
@@ -11,5 +12,8 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns "$tmp/AppIcon.iconset" -o App/AppIcon.icns
 sips -z 256 256 "$tmp/icon.png" --out docs/logo.png >/dev/null
+# iPhone/iPad home-screen icon for the website.
+sips -z 180 180 "$tmp/icon.png" --out docs/apple-touch-icon.png >/dev/null
+mkdir -p docs/brand && cp "$tmp/icon.png" docs/brand/icon-1024.png
 rm -rf "$tmp"
-echo "Wrote App/AppIcon.icns and docs/logo.png"
+echo "Wrote App/AppIcon.icns, docs/logo.png, docs/apple-touch-icon.png and docs/brand/icon-1024.png"

@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/logo.png" width="112" alt="TouchSnap app icon: a trackpad with a tap ripple"></p>
+<p align="center"><img src="docs/brand/readme-banner-1280x400.png" width="840" alt="TouchSnap: Your trackpad, without the wait. The app icon: a hand tapping a cream trackpad on a green squircle"></p>
 
 <h1 align="center">TouchSnap</h1>
 
