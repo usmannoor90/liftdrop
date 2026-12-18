@@ -11,7 +11,8 @@ let KEY_DOWN_ARROW: Int64 = 125
 let KEY_LEFT_BRACKET: Int64 = 33
 let FINDER_KEY_MAP: [Int64: Int64] = [KEY_RETURN: KEY_DOWN_ARROW, KEY_DELETE: KEY_LEFT_BRACKET]  // + Command
 let KEY_X: Int64 = 7, KEY_C: Int64 = 8, KEY_V: Int64 = 9  // ANSI positions
-let FINDER_FILE_VIEW_ROLES: Set<String> = ["AXList", "AXOutline", "AXBrowser", "AXTable"]
+// AXDesktop: the Desktop, an AXGroup told apart by its subrole.
+let FINDER_FILE_VIEW_ROLES: Set<String> = ["AXList", "AXOutline", "AXBrowser", "AXTable", "AXDesktop"]
 // Every key press and click passes through our event tap before any app sees
 // it, so the tap callback must never wait on anything. Whether Finder is
 // frontmost with a file view focused is polled on a background thread this
@@ -117,7 +118,10 @@ final class FinderKeys {
             focusedRole: {
                 let (err, focused) = attr(app, "AXFocusedUIElement")
                 guard err == .success, let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
-                return attr(focused as! AXUIElement, "AXRole").1 as? String
+                let f = focused as! AXUIElement
+                let role = attr(f, "AXRole").1 as? String
+                if role == "AXGroup", attr(f, "AXSubrole").1 as? String == "AXDesktop" { return "AXDesktop" }
+                return role
             })
     }
 

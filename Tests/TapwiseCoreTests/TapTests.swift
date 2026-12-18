@@ -67,6 +67,11 @@ extension Engine_ {
                     "Spotlight over Finder -> no remap")
             #expect(!FinderKeys.decide(frontmost: { true }, launcherOpen: { false }, focusedRole: { "AXTextField" }),
                     "renaming / search box -> no remap")
+            // The Desktop is an AXGroup whose subrole is AXDesktop (seen on macOS 27).
+            #expect(FinderKeys.decide(frontmost: { true }, launcherOpen: { false }, focusedRole: { "AXDesktop" }),
+                    "Desktop focused -> remap")
+            #expect(!FinderKeys.decide(frontmost: { true }, launcherOpen: { false }, focusedRole: { "AXGroup" }),
+                    "any other group -> no remap")
             // The real window-list check runs and, with no launcher open, says so quickly.
             let start = DispatchTime.now().uptimeNanoseconds
             #expect(FinderKeys.launcherOpen() == false, "launcher check: nothing open")

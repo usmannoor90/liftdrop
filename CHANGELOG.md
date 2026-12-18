@@ -6,6 +6,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 
 ### Fixed
+- ⌘X, ⌘V and Esc work on the Desktop too: the pill drops from the notch and files move like in Finder windows.
 - Tap-tap-drag on a selection moves all of it: several files on the Desktop, rows in lists like Mail and Notes, and selected text. Before, the first tap kept only the item under your finger.
 
 ## [2.8.7] - 2026-12-18
