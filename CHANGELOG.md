@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.8.8] - 2026-12-18
 
 ### Changed
 - The website shows each feature as a live demo, with new Retina recordings of taps, Cut & Paste and the right-click menu.
