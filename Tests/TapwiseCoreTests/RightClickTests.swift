@@ -1,4 +1,5 @@
 // Finder right-click menu: settings, requests, naming and path rules.
+import AppKit
 import Foundation
 import Testing
 @testable import TapwiseCore
@@ -301,6 +302,16 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: a.appendingPathComponent("x.txt").path))
     }
 
+    @Test func packagesKeepTheirExtensionWhenTheNameIsTaken() throws {
+        let d = try tempDir(), fm = FileManager.default
+        for name in ["Notes.app", "v1.2"] { for sub in ["a", "b"] {
+            try fm.createDirectory(at: d.appendingPathComponent("\(sub)/\(name)"), withIntermediateDirectories: true)
+        } }
+        let a = d.appendingPathComponent("a")
+        let r = rcMove([a.appendingPathComponent("Notes.app"), a.appendingPathComponent("v1.2")], into: d.appendingPathComponent("b"))
+        #expect(r.moved.map(\.lastPathComponent) == ["Notes 2.app", "v1.2 2"], "an app keeps .app; a plain folder has no extension")
+    }
+
     @Test func moveIntoSameFolderLeavesItAlone() throws {
         let a = try tempDir()
         let f = a.appendingPathComponent("x.txt")
@@ -421,6 +432,59 @@ import Testing
         }
         let fromContainer = RCRequest(action: .cut, target: "/Users/me", items: ["/Users/me/Library/Containers/x/Data/evil.plist"], option: nil)
         #expect(!rcRequestAllowed(fromContainer, home: home), "items are checked too")
+    }
+
+    @Test func cloudFoldersInLibraryAreAllowed() {
+        let lib = "/Users/me/Library"
+        let allowed = { (p: String) in rcRequestAllowed(RCRequest(action: .newFile, target: p, items: [], option: "txt"), home: "/Users/me") }
+        for ok in ["/Mobile Documents/com~apple~CloudDocs", "/Mobile Documents/com~apple~Preview/Documents/x", "/CloudStorage/Dropbox/x"] {
+            #expect(allowed(lib + ok), "\(ok)")
+        }
+        for bad in ["", "/Mobile Documents", "/CloudStorage", "/Mobile Documents Evil/x", "/Mobile Documents/../LaunchAgents", "/CloudStorage/../Containers/x"] {
+            #expect(!allowed(lib + bad), "\(bad)")
+        }
+    }
+
+    @Test func cloudFolderComesFromAnItemInIt() {
+        let root = "/Users/me/Library/Mobile Documents/", drive = root + "com~apple~CloudDocs"
+        let folder = { (p: String) in rcCloudFolder(ofItem: p, home: "/Users/me") }
+        #expect(folder(drive + "/Work") == drive)
+        #expect(folder(drive + "/Work/a.txt") == drive + "/Work")
+        #expect(folder(root + "com~apple~TextEdit/Documents") == drive)  // an app's folder, shown at the top
+        #expect(folder(root + "com~apple~TextEdit/Documents/a.rtf") == root + "com~apple~TextEdit/Documents")
+        #expect(folder("/Users/me/Documents/a.txt") == nil)
+        #expect(folder("/Users/me/Library/Mobile Documents Evil/x") == nil)
+    }
+
+    /// The app would lose its files if its iCloud folder moved away.
+    @Test func appFoldersInICloudCannotBeCut() {
+        let root = "/Users/me/Library/Mobile Documents/"
+        let cut = { (p: String) in rcRequestAllowed(RCRequest(action: .cut, target: root + "com~apple~CloudDocs", items: [p], option: nil), home: "/Users/me") }
+        #expect(!cut(root + "com~apple~TextEdit/Documents"))
+        #expect(!cut(root + "com~apple~TextEdit"))
+        #expect(!cut(root + "com~apple~CloudDocs"))
+        #expect(cut(root + "com~apple~TextEdit/Documents/a.rtf"))
+        #expect(cut(root + "com~apple~CloudDocs/Documents"))
+    }
+
+    @MainActor @Test func menuItemsCallTheirTarget() {
+        final class Handler: NSObject, RCMenuHandler {
+            func newFile(_ s: AnyObject?) {}; func newFolder(_ s: AnyObject?) {}; func copyPath(_ s: AnyObject?) {}
+            func copyName(_ s: AnyObject?) {}; func cut(_ s: AnyObject?) {}; func paste(_ s: AnyObject?) {}
+            func hiddenFiles(_ s: AnyObject?) {}; func openIn(_ s: AnyObject?) {}; func chooseApp(_ s: AnyObject?) {}
+        }
+        var s = RCSettings.default
+        s.enabled = true
+        s.addCustomType("yml")
+        let h = Handler()
+        func all(_ m: NSMenu?) -> [NSMenuItem] { (m?.items ?? []).flatMap { [$0] + all($0.submenu) } }
+        let items = all(rcBuildMenu(s, selected: [], cutCount: 2, showingHidden: true, openCheck: RCOpenCheck(), target: h))
+        #expect(items.filter { $0.action != nil && $0.submenu == nil }.allSatisfy { $0.target === h })
+        #expect(items.contains { $0.title == "Paste 2 Items Here" } && items.contains { $0.title == "Hide Hidden Files" })
+        #expect(!items.contains { $0.title == "Cut" })
+        let yml = items.first { $0.title == "YML File (.yml)" }
+        #expect(yml.flatMap { rcNewFileOption(tag: $0.tag, s) } == "ext:yml")
+        #expect(rcNewFileOption(tag: 999, s) == nil)
     }
 
     @Test func requestThroughSymlinkIntoLibraryIsRefused() throws {

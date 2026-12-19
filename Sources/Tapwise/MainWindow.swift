@@ -318,16 +318,14 @@ struct FeatureRow<Demo: View>: View {
     }
 }
 
-/// A choice row: what it does and a pop-up menu. Dimmed while the feature it tunes is off.
+/// A choice row: what it does and a pop-up menu.
 struct ChoiceRow: View {
     let choice: Choice
     @AppStorage private var value: Double
-    @AppStorage private var on: Bool
 
-    init(_ choice: Choice, tunes toggle: Toggle_) {
+    init(_ choice: Choice) {
         self.choice = choice
         _value = AppStorage(wrappedValue: choice.standard, choice.key)
-        _on = AppStorage(wrappedValue: true, toggle.key)
     }
 
     var body: some View {
@@ -342,7 +340,6 @@ struct ChoiceRow: View {
         .pickerStyle(.menu)
         .accessibilityLabel(choice.title)
         .accessibilityHint(choice.detail)
-        .disabled(!on)
         .padding(.vertical, 4)
     }
 }
@@ -369,8 +366,8 @@ struct TappingPage: View {
                 }
             }
             Section("Customize") {
-                ChoiceRow(.doubleTap, tunes: Prefs.gestures[1])
-                ChoiceRow(.typing, tunes: Prefs.gestures[0])
+                ChoiceRow(.doubleTap)
+                ChoiceRow(.typing)
             }
         }
     }
@@ -392,8 +389,8 @@ struct DraggingPage: View {
                 }
             }
             Section("Customize") {
-                ChoiceRow(.keepDragKey, tunes: Prefs.gestures[2])
-                ChoiceRow(.dragTiming, tunes: Prefs.gestures[2])
+                ChoiceRow(.keepDragKey)
+                ChoiceRow(.dragTiming)
             }
         }
     }

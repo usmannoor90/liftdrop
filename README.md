@@ -93,7 +93,7 @@ The **Try It** page in the TouchSnap window is a practice board that shows what 
 <p align="center"><img src="docs/media/cut-paste.gif" width="640" alt="Recorded in Finder: three photos cut with ⌘X spring a pill out of the notch with a card for each, and ⌘V moves them; then cut again, × keeps one, and ⌘V moves the other two"></p>
 
 1. Select files and press **⌘X** (or right-click → Cut). A pill springs out of the notch with a card for each file.
-2. Open another folder and press **⌘V** (or right-click → Paste Here). Finder moves them, and **⌘Z** undoes it.
+2. Open another folder and press **⌘V** (or right-click → Paste Here) to move them. After ⌘V, **⌘Z** undoes the move; after Paste Here it can’t.
 3. Changed your mind? **×** on a card leaves that file where it is; **Esc** cancels the whole cut.
 
 With more than four files, click **+N** to see them all. In other apps the pill stays small, as a reminder, on whichever desktop you’re on. If it covers something in Finder, its **⌃ arrow** makes it small, just the count; click it to open it again. To always start small, turn off **Open the pill full size** on the Cut & Paste page. While renaming or searching, ⌘X and ⌘V work on text as usual. Nothing is ever replaced without Finder asking first.
@@ -165,7 +165,9 @@ Touch again quickly after the tap (within 0.14 s), a tap-*tap* rhythm. Or choose
 
 <details><summary><b>The right-click items don't show</b></summary>
 
-TouchSnap must be in Applications. On its **Right-Click Menu** page, click **Turn On in System Settings…** and switch TouchSnap on under Finder. The menu works in Finder windows, in other apps’ upload and save windows, and on the Desktop on recent macOS.
+TouchSnap must be in Applications. On its **Right-Click Menu** page, click **Turn On in System Settings…** and switch TouchSnap on under Finder. Already on? Switch the menu off and on again on TouchSnap's page: updates up to 2.11.0 could stop it. The menu works in Finder windows, in other apps’ upload and save windows, and on the Desktop on recent macOS.
+
+In iCloud Drive, macOS leaves them out, so TouchSnap shows its own menu there with the same items; **Finder Menu…** at the end opens Finder's. If an empty folder there shows only Finder's menu, turn on Finder's **View → Show Path Bar**. Other synced folders (Dropbox, OneDrive, Google Drive) may not show them at all. ⌘X and ⌘V don't use the menu.
 </details>
 
 <details><summary><b>Return, Delete or ⌘X stopped working in Finder</b></summary>

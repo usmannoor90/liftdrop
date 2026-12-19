@@ -10,21 +10,15 @@ final class RightClickActions {
     static let shared = RightClickActions()
     private let queue = DispatchQueue(label: "Tapwise.rightClick")
     /// Whether Finder shows hidden files. Read from Finder's setting when it has one.
-    private var showingHidden = RightClickActions.finderShowsHidden() ?? false
+    private(set) var showingHidden = RightClickActions.finderShowsHidden() ?? false
 
     /// Requests must be signed with the secret only the extension can read (see RCVerifier).
     private var verifier = RCVerifier(secret: nil)
 
     func start() {
         verifier = RCVerifier(secret: Self.loadOrCreateSecret())
-        // After an update the old extension keeps running and speaking the old way:
-        // stop it, and Finder starts the new one on its next menu.
-        // shortcut: if the old extension started the app, its waiting click is dropped (it couldn't sign it anyway), fine while that's once per update.
-        let version = Bundle.main.infoDictionary?["CFBundleVersion"] as? String
-        if UserDefaults.standard.string(forKey: "extensionVersion") != version {
-            Self.stopExtension()
-            UserDefaults.standard.set(version, forKey: "extensionVersion")
-        }
+        // Never stop the extension after an update: macOS has already swapped in the new one,
+        // and Finder doesn't start a killed one again (the menu was gone until Finder restarted).
         let dnc = DistributedNotificationCenter.default()
         dnc.addObserver(forName: .init(RCNames.request), object: nil, queue: .main) { [weak self] n in
             // Any local program can post this: decode strictly, act only on known actions.
@@ -39,7 +33,7 @@ final class RightClickActions {
     }
 
     /// The secret on file, or a new random one, readable only by this user (and so
-    /// by the extension). A new one means the running extension has the old one.
+    /// by the extension, which reads it again for each request).
     private static func loadOrCreateSecret() -> String? {
         let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(RCNames.tokenPath)
         if let s = try? String(contentsOf: url, encoding: .utf8), s.count >= 64 { return s }
@@ -53,20 +47,13 @@ final class RightClickActions {
         } catch {
             return nil  // no secret on file: every request is refused rather than trusted
         }
-        stopExtension()
         return secret
     }
 
-    private static func stopExtension() {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
-        p.arguments = ["-x", "TapwiseFinder"]
-        try? p.run()
-    }
-
-    private func handle(_ req: RCRequest) {
+    func handle(_ req: RCRequest) {
         // Clicks come from Finder or from another app's file picker (an upload or
-        // save window). Signed by the extension, and never in system or Library folders.
+        // save window), signed by the extension, or from our own menu (CloudMenu).
+        // Never in system or Library folders.
         let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
         guard rcRequestAllowed(req, home: home) else {
             // Say so: /tmp is really /private/tmp, so a silent refusal there looks like a broken menu.

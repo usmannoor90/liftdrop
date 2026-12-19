@@ -158,11 +158,18 @@ func endStaleTouches() {
     }
 }
 
+/// A drag is kept going with no finger down: no frames is normal, and reattaching would drop the item.
+private func carryingDrag() -> Bool {
+    stateLock.lock()
+    defer { stateLock.unlock() }
+    return gestures.values.contains { $0.carriedSince != nil }
+}
+
 /// Why the trackpad handle looks dead, or nil if it looks fine.
 func needsReattach(_ mono: Double, _ nextReattach: Double) -> String? {
     if reattachRequested { return "touch data stopped mid-touch" }
     if mono - lastFrameAny > NO_FRAMES_REATTACH_SECONDS && mono >= nextReattach
-        && env.secondsSincePointerInput() < 0.5 {
+        && env.secondsSincePointerInput() < 0.5 && !carryingDrag() {
         return "no touch data from the trackpad while the cursor moves"
     }
     return nil

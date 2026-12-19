@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Self.termSource.resume()
         RightClickActions.shared.start()
         CutBoard.shared.start()
+        CloudMenu.shared.start()
         // First launch, or something still needs doing: open General (setup).
         if !UserDefaults.standard.bool(forKey: "welcomed") || !SetupCheck.allGood {
             UserDefaults.standard.set(true, forKey: "welcomed")

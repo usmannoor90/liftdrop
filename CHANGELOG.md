@@ -3,6 +3,18 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.12.0] - 2026-12-19
+### Added
+- The right-click menu now works in iCloud Drive. macOS leaves TouchSnap's items out there, so TouchSnap shows its own menu with the same items, and "Finder Menu…" at the end opens Finder's. Hold ⌥ to go straight to Finder's menu.
+
+### Fixed
+- The right-click menu no longer disappears from Finder after an update. TouchSnap stopped its own new Finder extension, and Finder didn't start it again.
+- A long drag no longer drops early if you scroll or move the cursor with a mouse while no finger is on the trackpad.
+- The choices under Customize are never greyed out. "Ignore taps while typing" also affects two-finger right-clicks, but couldn't be changed with Tap to click off.
+- After right-click Paste Here, the pill no longer says ⌘Z undoes the move. Finder can only undo a move made with ⌘V.
+- Right-click Paste Here keeps an app's or package's extension when the name is taken: "Notes 2.app", not "Notes.app 2".
+- The double-click speed switch now says that turning it off keeps the 0.5 s, and the README says where the right-click menu may not show (Dropbox and other synced folders).
+
 ## [2.11.0] - 2026-12-19
 ### Added
 - Long drags: hold fn while you tap-tap-drag and lifting your finger no longer drops the item. Put your finger back down to carry on, and let go of fn to drop. Pick another key or turn it off on the Dragging page.

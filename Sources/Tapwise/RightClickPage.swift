@@ -567,7 +567,7 @@ struct KeysPage: View {
 struct CutPastePage: View {
     var body: some View {
         PageScaffold(page: .cutPaste,
-                     summary: "Move files the Windows way: cut them, then paste them in another folder. Finder does the move, so \u{2318}Z undoes it.",
+                     summary: "Move files the Windows way: cut them, then paste them in another folder. After \u{2318}V, \u{2318}Z undoes the move.",
                      tips: ["Select files in Finder and press \u{2318}X (or right-click \u{2192} Cut). They get a scissors badge and stay put for now.",
                             "Open another folder and press \u{2318}V (or right-click \u{2192} Paste Here) to move them there.",
                             "Changed your mind? Press Esc in Finder, or the \u{00D7} on the pill at the top of the screen."]) {
