@@ -60,7 +60,7 @@ public enum RCPlace: String, Codable, CaseIterable {
 }
 
 /// The user's choices for one action.
-public struct RCActionRule: Codable, Equatable {
+public struct RCActionRule: Encodable, Equatable {
     public var on: Bool
     public var places: Set<RCPlace>
     /// Lower-case extensions without the dot; empty means every file type.
@@ -79,7 +79,7 @@ public struct RCActionRule: Codable, Equatable {
 }
 
 /// An app the user added: "Open in <name>" in Finder's menu.
-public struct RCApp: Codable, Equatable, Identifiable {
+public struct RCApp: Encodable, Equatable, Identifiable {
     public var id: String
     public var name: String
     /// The .app bundle; Tapwise launches only apps listed here.
@@ -97,19 +97,6 @@ public struct RCApp: Codable, Equatable, Identifiable {
         self.rule = rule
         self.pinned = pinned
         self.smart = smart
-    }
-}
-
-extension RCApp {
-    private enum Keys: String, CodingKey { case id, name, path, rule, pinned, smart }
-    public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: Keys.self)
-        id = try c.decode(String.self, forKey: .id)
-        name = try c.decode(String.self, forKey: .name)
-        path = try c.decode(String.self, forKey: .path)
-        rule = try c.decode(RCActionRule.self, forKey: .rule)
-        pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
-        smart = try c.decodeIfPresent(Bool.self, forKey: .smart) ?? true
     }
 }
 
@@ -352,13 +339,24 @@ public func rcIsFolder(_ path: String) -> Bool {
 
 /// Requests come over a channel any local program can post to. Refuse any that
 /// touch system or Library folders (login items, app containers), after
-/// resolving ".." and symlinks.
+/// resolving ".." and symlinks. The user's cloud files live in Library too: those are fine.
 public func rcRequestAllowed(_ req: RCRequest, home: String) -> Bool {
     let blocked = [home + "/Library", "/Library", "/System", "/usr", "/bin", "/sbin", "/private", "/etc", "/var", "/cores", "/opt"]
+    let cloud = [home + "/Library/Mobile Documents/", home + "/Library/CloudStorage/"]  // iCloud Drive; Dropbox, OneDrive…
+    if req.action == .cut, req.items.contains(where: { rcIsCloudAppFolder($0, home: home) }) { return false }
     return ([req.target] + req.items).allSatisfy { p in
         let r = URL(fileURLWithPath: p).standardizedFileURL.resolvingSymlinksInPath().path
-        return !blocked.contains { r == $0 || r.hasPrefix($0 + "/") }
+        return cloud.contains(where: r.hasPrefix) || !blocked.contains { r == $0 || r.hasPrefix($0 + "/") }
     }
+}
+
+/// An app's own folder in iCloud Drive ("TextEdit" is com~apple~TextEdit/Documents),
+/// or iCloud Drive itself: moving one away would take the app's files from it.
+public func rcIsCloudAppFolder(_ path: String, home: String) -> Bool {
+    let root = home + "/Library/Mobile Documents/"
+    guard path.hasPrefix(root) else { return false }
+    let parts = path.dropFirst(root.count).split(separator: "/")
+    return parts.count == 1 || parts.count == 2 && parts[0] != "com~apple~CloudDocs" && parts[1] == "Documents"
 }
 
 /// App bundles, Photos libraries and other packages look like folders but must
@@ -635,8 +633,9 @@ public func rcMove(_ items: [URL], into dir: URL, fm: FileManager = .default) ->
         guard let attrs = try? fm.attributesOfItem(atPath: item.path) else {
             failed.append((item, CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: item.path]))); continue
         }
-        let itemIsDir = attrs[.type] as? FileAttributeType == .typeDirectory
-        let ext = itemIsDir || item.pathExtension.isEmpty ? nil : item.pathExtension
+        // An app or other package is a folder too, but its extension must stay last.
+        let plainFolder = attrs[.type] as? FileAttributeType == .typeDirectory && !rcIsPackage(item)
+        let ext = plainFolder || item.pathExtension.isEmpty ? nil : item.pathExtension
         let base = ext == nil ? item.lastPathComponent : item.deletingPathExtension().lastPathComponent
         let dest = rcUniqueURL(in: dir, base: base, ext: ext) { fm.fileExists(atPath: $0.path) }
         // moveItem refuses an existing destination, so a race can't replace anything.

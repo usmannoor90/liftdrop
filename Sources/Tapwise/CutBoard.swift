@@ -68,15 +68,15 @@ final class CutBoard: ObservableObject {
         watch = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] t in
             tries += 1
             if !moving.contains(where: { FileManager.default.fileExists(atPath: $0.path) }) {
-                t.invalidate(); self?.pill.moved(moving.count)
+                t.invalidate(); self?.pill.moved(moving.count, byFinder: true)
             } else if tries > 20 {
                 t.invalidate(); self?.pill.hide()
             }
         }
     }
 
-    /// Right-click Paste Here finished.
-    func movedByPasteHere(_ count: Int) { if count > 0 { pill.moved(count) } }
+    /// Right-click Paste Here finished. TouchSnap moved the files, so Finder's ⌘Z can't undo it.
+    func movedByPasteHere(_ count: Int) { if count > 0 { pill.moved(count, byFinder: false) } }
 
     /// The × on one file in the pill: the rest stay cut, and on the clipboard.
     func remove(_ url: URL) { cut(items.filter { $0 != url }) }
@@ -221,7 +221,8 @@ final class CutPill {
     }
 
     /// The paste finished: a green check, then the pill tucks away.
-    func moved(_ count: Int) {
+    func moved(_ count: Int, byFinder: Bool) {
+        model.canUndo = byFinder
         present(true) { self.model.moved = count }
         let w = DispatchWorkItem { [weak self] in self?.hide() }
         hideLater = w
@@ -307,6 +308,7 @@ final class PillModel: ObservableObject {
     @Published var urls: [URL] = []
     @Published var previews: [URL: NSImage] = [:]
     @Published var moved: Int?
+    @Published var canUndo = false  // Finder moved them, so its ⌘Z puts them back
     @Published var expanded = false  // "+N" clicked: every cut file in a list
     @Published var small = false  // just the count, so it hides less of the window below
     @Published var away = false  // another app is in front: small, as a reminder
@@ -352,7 +354,9 @@ struct CutPillView: View {
                         .foregroundStyle(.white, .green)
                     Text(n == 1 ? "Moved 1 item" : "Moved \(n) items").font(.system(size: 13, weight: .semibold))
                     Spacer()
-                    Text("\u{2318}Z in Finder to undo").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                    if model.canUndo {
+                        Text("\u{2318}Z in Finder to undo").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                    }
                 }
                 .transition(.blurFade)
             } else if model.isSmall {

@@ -59,6 +59,19 @@ extension Engine_ {
             g.reset()
             stateLock.lock(); gestures = [:]; stateLock.unlock()
         }
+        @Test func mouseUseDoesNotReattachDuringACarriedDrag() {
+            let f = Fake(), g = f.install()
+            carry(f, g)
+            stateLock.lock(); gestures = [UnsafeMutableRawPointer(bitPattern: 1)!: g]; stateLock.unlock()
+            reattachRequested = false
+            lastFrameAny = f.T
+            env.secondsSincePointerInput = { 0.1 }  // a mouse scrolls or moves the cursor
+            f.gap(NO_FRAMES_REATTACH_SECONDS + 1)
+            #expect(needsReattach(f.T, 0) == nil, "no finger down is normal here; reattaching would drop the item")
+            g.reset()
+            #expect(needsReattach(f.T, 0) != nil, "checked again once the drag is over")
+            stateLock.lock(); gestures = [:]; stateLock.unlock()
+        }
         @Test func keyAloneNeverDrags() {
             #expect(run { f, g in f.dragKey = true; f.frames(g, 1, 0.08); f.fireTimers() } == TAP)
             #expect(run { f, g in f.dragKey = true; f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2) } == [])

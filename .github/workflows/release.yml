@@ -27,6 +27,9 @@ jobs:
           if [ -n "$TAPWISE_P12_BASE64" ]; then
             export TAPWISE_P12="$RUNNER_TEMP/tapwise.p12"
             echo "$TAPWISE_P12_BASE64" | base64 --decode > "$TAPWISE_P12"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            # Copies already installed refuse an update that isn't signed with the certificate.
+            echo "::error::The TAPWISE_P12_BASE64 secret is missing: not releasing an unsigned build"; exit 1
           fi
           scripts/build-app.sh
       - name: Publish release

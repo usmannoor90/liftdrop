@@ -6,7 +6,7 @@ import TapwiseCore
 /// it builds the menu and copies text itself, and hands anything that changes
 /// files to the Tapwise app as a distributed notification.
 @objc(TapwiseFinderSync)
-final class TapwiseFinderSync: FIFinderSync {
+final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
     private var settings = RCSettings.default
     private var pending: [RCRequest] = []   // requests waiting for Tapwise to start
     private var giveUp: DispatchWorkItem?
@@ -117,124 +117,13 @@ final class TapwiseFinderSync: FIFinderSync {
         guard Self.isCurrentCopy(), Self.claimMenu() else { return nil }
         guard kind == .contextualMenuForItems || kind == .contextualMenuForContainer else { return nil }
         let selected = kind == .contextualMenuForItems ? (FIFinderSyncController.default().selectedItemURLs() ?? []) : []
-        // From the URLs alone (hasDirectoryPath): Finder waits for this menu, so no disk reads.
-        let files = selected.filter { !$0.hasDirectoryPath }
-        let place: RCPlace = selected.isEmpty ? .empty : files.isEmpty ? .folder : .file
-        // What each app must open: the window's folder, or every selected item.
-        let kinds = selected.isEmpty ? [RCOpenCheck.folder] : selected.map { $0.hasDirectoryPath ? RCOpenCheck.folder : $0.pathExtension }
-        var (items, more) = settings.menu(at: place, extensions: files.map(\.pathExtension)) { [openCheck] in
-            openCheck.canOpen($0, kinds: kinds)
-        }
-        // New items go into one folder: not offered on several folders at once.
-        if place == .folder, selected.count > 1 {
-            items.removeAll { $0 == .action(.newFile) || $0 == .action(.newFolder) || $0 == .action(.paste) }
-        }
-        if cutCount == 0 { items.removeAll { $0 == .action(.paste) } }
-
-        let m = NSMenu(title: "")
-        for item in items {
-            switch item {
-            case .action(let a):
-                let i = NSMenuItem(title: a.title, action: Self.selector[a], keyEquivalent: "")
-                i.image = NSImage(systemSymbolName: a.symbol, accessibilityDescription: nil)
-                if a == .paste, cutCount > 1 { i.title = "Paste \(cutCount) Items Here" }
-                if a == .hiddenFiles {
-                    i.title = rcHiddenFilesTitle(showing: showingHidden)
-                    i.image = NSImage(systemSymbolName: showingHidden ? "eye.slash" : "eye", accessibilityDescription: nil)
-                }
-                if a == .newFile {
-                    guard let sub = newFileMenu() else { continue }
-                    i.action = nil
-                    i.submenu = sub
-                }
-                m.addItem(i)
-            case .app(let app):
-                m.addItem(appItem(app, title: item.title))
-            }
-        }
-        if settings.enabled, !more.isEmpty || settings.showChooseApp {
-            let i = NSMenuItem(title: "Open in", action: nil, keyEquivalent: "")
-            i.image = NSImage(systemSymbolName: RCAction.openIn.symbol, accessibilityDescription: nil)
-            let sub = NSMenu(title: "")
-            for app in more { sub.addItem(appItem(app, title: app.name)) }
-            if settings.showChooseApp {
-                if !more.isEmpty { sub.addItem(.separator()) }
-                sub.addItem(NSMenuItem(title: "Choose App\u{2026}", action: #selector(chooseApp(_:)), keyEquivalent: ""))
-            }
-            i.submenu = sub
-            m.addItem(i)
-        }
-        return m.items.isEmpty ? nil : m
-    }
-
-    private func appItem(_ app: RCApp, title: String) -> NSMenuItem {
-        let i = NSMenuItem(title: title, action: #selector(openIn(_:)), keyEquivalent: "")
-        i.image = Self.icon(app.path)
-        // Finder copies menu items across processes: only the tag survives.
-        i.tag = settings.apps.firstIndex(of: app)!
-        return i
-    }
-
-    private static var icons: [String: NSImage] = [:]
-
-    /// The app's own icon at menu size, cached: Finder waits for the menu.
-    private static func icon(_ path: String) -> NSImage {
-        if let i = icons[path] { return i }
-        let i = NSWorkspace.shared.icon(forFile: path)
-        i.size = NSSize(width: 16, height: 16)
-        icons[path] = i
-        return i
-    }
-
-    private static let selector: [RCAction: Selector] = [
-        .newFile: #selector(newFile(_:)), .newFolder: #selector(newFolder(_:)),
-        .copyPath: #selector(copyPath(_:)), .copyName: #selector(copyName(_:)),
-        .cut: #selector(cut(_:)), .paste: #selector(paste(_:)),
-        .hiddenFiles: #selector(hiddenFiles(_:)),
-    ]
-
-    /// Grouped like QuickRight's: a greyed heading per group, an icon per type.
-    private func newFileMenu() -> NSMenu? {
-        let sub = NSMenu(title: RCAction.newFile.title)
-        for g in RCFileGroup.allCases {
-            let types = settings.newFileTypes(in: g)
-            guard !types.isEmpty else { continue }
-            // Disabled item as heading: NSMenuItem.sectionHeader needs macOS 14.
-            let h = NSMenuItem(title: g.title, action: nil, keyEquivalent: "")
-            h.isEnabled = false
-            sub.addItem(h)
-            for t in types {
-                let i = NSMenuItem(title: t.title, action: #selector(newFile(_:)), keyEquivalent: "")
-                i.image = NSImage(systemSymbolName: t.symbol, accessibilityDescription: nil)
-                // Finder copies menu items across processes: only the tag survives.
-                i.tag = RCFileType.allCases.firstIndex(of: t)!
-                sub.addItem(i)
-            }
-        }
-        if !settings.customFileTypes.isEmpty {
-            let h = NSMenuItem(title: "Your Types", action: nil, keyEquivalent: "")
-            h.isEnabled = false
-            sub.addItem(h)
-            for (n, e) in settings.customFileTypes.enumerated() {
-                let i = NSMenuItem(title: "\(e.uppercased()) File (.\(e))", action: #selector(newFile(_:)), keyEquivalent: "")
-                i.image = NSImage(systemSymbolName: "doc", accessibilityDescription: nil)
-                i.tag = Self.customTag + n
-                sub.addItem(i)
-            }
-        }
-        return sub.items.isEmpty ? nil : sub
-    }
-
-    private func isSingleFolderSelected() -> Bool {
-        guard let items = FIFinderSyncController.default().selectedItemURLs(), items.count == 1 else { return false }
-        return items[0].hasDirectoryPath
+        return rcBuildMenu(settings, selected: selected, cutCount: cutCount, showingHidden: showingHidden, openCheck: openCheck)
     }
 
     /// Where new items go: the right-clicked folder, else the window's folder.
     private func createTarget() -> URL? {
         let c = FIFinderSyncController.default()
-        if isSingleFolderSelected() { return c.selectedItemURLs()?.first }
-        return c.targetedURL()
+        return rcCreateTarget(selected: c.selectedItemURLs() ?? [], folder: c.targetedURL())
     }
 
     // MARK: Actions done here
@@ -242,33 +131,18 @@ final class TapwiseFinderSync: FIFinderSync {
     @objc func copyPath(_ sender: AnyObject?) {
         let c = FIFinderSyncController.default()
         let urls = c.selectedItemURLs() ?? []
-        var paths = (urls.isEmpty ? [c.targetedURL()].compactMap { $0 } : urls).map(\.path)
-        if NSEvent.modifierFlags.contains(.option) { paths = paths.map(rcWindowsPath) }
-        copy(paths.joined(separator: "\n"))
+        rcCopyPaths(urls.isEmpty ? [c.targetedURL()].compactMap { $0 } : urls, windows: NSEvent.modifierFlags.contains(.option))
     }
 
     @objc func copyName(_ sender: AnyObject?) {
-        copy((FIFinderSyncController.default().selectedItemURLs() ?? []).map(\.lastPathComponent).joined(separator: "\n"))
-    }
-
-    private func copy(_ s: String) {
-        guard !s.isEmpty else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(s, forType: .string)
+        rcCopyText((FIFinderSyncController.default().selectedItemURLs() ?? []).map(\.lastPathComponent).joined(separator: "\n"))
     }
 
     // MARK: Actions done by Tapwise
 
-    /// Tags from here on are the user's own types, by position.
-    private static let customTag = 1000
-
     @objc func newFile(_ sender: AnyObject?) {
-        guard let item = sender as? NSMenuItem else { return }
-        if RCFileType.allCases.indices.contains(item.tag) {
-            send(.newFile, option: RCFileType.allCases[item.tag].rawValue)
-        } else if settings.customFileTypes.indices.contains(item.tag - Self.customTag) {
-            send(.newFile, option: "ext:" + settings.customFileTypes[item.tag - Self.customTag])
-        }
+        guard let item = sender as? NSMenuItem, let option = rcNewFileOption(tag: item.tag, settings) else { return }
+        send(.newFile, option: option)
     }
 
     @objc func newFolder(_ sender: AnyObject?) { send(.newFolder, option: nil) }

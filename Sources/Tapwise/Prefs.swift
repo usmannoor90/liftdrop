@@ -30,7 +30,7 @@ enum Prefs {
                 detail: "Like Windows Explorer. Renaming, the search box and \u{2318}Delete (Move to Trash) still work as usual.",
                 symbol: "folder", path: \.finderKeys),
         Toggle_(key: "raiseDoubleClick", title: "Raise double-click speed to 0.5 s",
-                detail: "Taps click when your finger lifts, so double-taps are a bit slower than double-clicks. This lets Finder accept them. Restart Finder once after turning it on.",
+                detail: "Taps click when your finger lifts, so double-taps are a bit slower than double-clicks. This lets Finder accept them. Restart Finder once after turning it on. Turning it off later keeps the 0.5 s; change it in System Settings.",
                 symbol: "cursorarrow.click.2", path: \.raiseDoubleClick),
     ]
     static let cut = [

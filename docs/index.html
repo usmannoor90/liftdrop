@@ -32,7 +32,7 @@
   "applicationCategory": "UtilitiesApplication",
   "description": "Free macOS app. Fixes the MacBook trackpad drag delay: tap-and-drag releases the instant you lift your finger, taps click instantly, two-finger tap right-clicks, like a Windows Precision Touchpad.",
   "downloadUrl": "https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip",
-  "softwareVersion": "2.11.0",
+  "softwareVersion": "2.12.0",
   "license": "https://opensource.org/licenses/MIT",
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
   "codeRepository": "https://github.com/usmannoor90/touchsnap"
@@ -748,19 +748,19 @@ grid.addEventListener('click',e=>{const el=e.target.closest('.item'),i=el?+el.da
   if(i!=null&&(e.metaKey||e.ctrlKey)){if(sel!=null&&!multi.size)multi.add(sel);multi.has(i)?multi.delete(i):multi.add(i);sel=i}else{multi.clear();sel=i}draw()});
 // The cut pill, like TouchSnap's under the notch: a card per cut file, × takes one out.
 const pillEl=$('#pill');let keys=false,pt;
-function pill(moved){clearTimeout(pt);if(moved){pillEl.innerHTML='<div class="hd"><span class="ok">✓</span>Moved '+moved+(moved>1?' items':' item')+'<span class="k">⌘Z in Finder to undo</span></div>';pillEl.classList.add('on');pt=setTimeout(()=>pillEl.classList.remove('on'),1800);return}
+function pill(moved,undo){clearTimeout(pt);if(moved){pillEl.innerHTML='<div class="hd"><span class="ok">✓</span>Moved '+moved+(moved>1?' items':' item')+(undo?'<span class="k">⌘Z in Finder to undo</span>':'')+'</div>';pillEl.classList.add('on');pt=setTimeout(()=>pillEl.classList.remove('on'),1800);return}
   if(!cut.length){pillEl.classList.remove('on');return}
   pillEl.innerHTML='<div class="hd">✂️ '+cut.length+(cut.length>1?' items':' item')+' cut<span class="k">⌘V to move here · esc to cancel</span></div><div class="cards">'+cut.map(n=>{const it=items.find(i=>i.n===n);return '<div class="card"><b'+(it&&it.k==='folder'?' class="f"':'')+'></b>'+esc(n)+'<button class="x" type="button" data-n="'+esc(n)+'" aria-label="Don’t move '+esc(n)+'">✕</button></div>'}).join('')+'</div>';
   pillEl.classList.add('on')}
-function paste(it){if(!cut.length)return;if(!it||it.k!=='folder'){say('Pick a folder to move them into');return}
+function paste(it,undo){if(!cut.length)return;if(!it||it.k!=='folder'){say('Pick a folder to move them into');return}
   if(cut.includes(it.n)){say('Can’t move a folder into itself');return}
-  const n=cut.length;items=items.filter(i=>!cut.includes(i.n));cut=[];sel=null;multi.clear();draw();pill(n);say('Moved into '+it.n)}
+  const n=cut.length;items=items.filter(i=>!cut.includes(i.n));cut=[];sel=null;multi.clear();draw();pill(n,undo);say('Moved into '+it.n)}
 pillEl.addEventListener('click',e=>{const x=e.target.closest('.x');if(!x)return;e.stopPropagation();cut=cut.filter(n=>n!==x.dataset.n);draw();pill()});
 $('#win').addEventListener('mousedown',()=>keys=true);
 document.addEventListener('mousedown',e=>{if(!$('#win').contains(e.target))keys=false});
 document.addEventListener('keydown',e=>{if(!keys)return;const mod=e.metaKey||e.ctrlKey,k=e.key.toLowerCase();
   if(mod&&k==='x'&&sel!=null){e.preventDefault();cut=picked(sel);multi.clear();draw();pill()}
-  else if(mod&&k==='v'&&cut.length){e.preventDefault();paste(sel==null?null:items[sel])}
+  else if(mod&&k==='v'&&cut.length){e.preventDefault();paste(sel==null?null:items[sel],true)}
   else if(e.key==='Escape'&&cut.length){cut=[];draw();pill()}});
 let lp;grid.addEventListener('touchstart',e=>{const t=e.touches[0],el=e.target.closest('.item');lp=setTimeout(()=>open(t.clientX,t.clientY,el?+el.dataset.i:null),450)},{passive:true});
 ['touchend','touchmove'].forEach(ev=>grid.addEventListener(ev,()=>clearTimeout(lp),{passive:true}));
